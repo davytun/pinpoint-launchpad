@@ -20,6 +20,9 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'must_change_password',
+        'invited_at',
+        'last_login_at',
     ];
 
     protected $hidden = [
@@ -36,6 +39,9 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => 'string',
             'two_factor_confirmed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'invited_at' => 'datetime',
+            'must_change_password' => 'boolean',
         ];
     }
 

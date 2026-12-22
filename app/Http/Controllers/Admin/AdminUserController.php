@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TeamMemberInviteMail;
 use App\Models\AuditAssignment;
 use App\Models\AuditLog;
 use App\Models\User;
@@ -10,6 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -27,6 +31,9 @@ class AdminUserController extends Controller
                 'email' => $u->email,
                 'role' => $u->role,
                 'assigned_founders_count' => $u->assigned_founders_count,
+                'last_login_at' => $u->last_login_at?->diffForHumans(),
+                'status' => $u->last_login_at ? 'active' : 'invited',
+                'two_factor_enabled' => $u->hasEnabledTwoFactorAuthentication(),
                 'created_at' => $u->created_at->format('d M Y'),
                 'is_self' => $u->id === Auth::id(),
             ]);
@@ -53,14 +60,71 @@ class AdminUserController extends Controller
             'password' => ['required', 'min:8', 'confirmed'],
         ]);
 
-        User::create([
+        $member = User::create([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => strtolower($request->email),
             'role' => $request->role,
             'password' => Hash::make($request->password),
+            'must_change_password' => true,
         ]);
 
-        return redirect()->route('admin.users.index')->with('success', 'Team member created successfully.');
+        $this->audit($request, 'admin.team.created', $member);
+
+        $sent = $this->sendInvite($request, $member, $request->password);
+
+        return redirect()->route('admin.users.index')->with(
+            $sent ? 'success' : 'error',
+            $sent
+                ? "Team member created and invitation sent to {$member->email}."
+                : "Team member created, but the invitation email could not be sent. Share the temporary password with {$member->name} directly, or use Resend invite.",
+        );
+    }
+
+    public function resendInvite(Request $request, User $user): RedirectResponse
+    {
+        if ($user->last_login_at) {
+            return back()->withErrors(['general' => 'This member has already signed in. Use the password reset flow instead.']);
+        }
+
+        $temporary = Str::password(14, symbols: false);
+        $user->forceFill([
+            'password' => Hash::make($temporary),
+            'must_change_password' => true,
+        ])->save();
+
+        $this->audit($request, 'admin.team.invite_resent', $user);
+
+        return $this->sendInvite($request, $user, $temporary)
+            ? back()->with('success', "Invitation re-sent to {$user->email} with a new temporary password.")
+            : back()->with('error', 'The invitation email could not be sent. Check the mail settings.');
+    }
+
+    private function sendInvite(Request $request, User $member, string $temporaryPassword): bool
+    {
+        try {
+            Mail::to($member->email)->send(new TeamMemberInviteMail($member, $temporaryPassword, $request->user()->name));
+            $member->forceFill(['invited_at' => now()])->save();
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Team invite email failed', ['user_id' => $member->id, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    private function audit(Request $request, string $event, User $target): void
+    {
+        AuditLog::create([
+            'event' => $event,
+            'actor_type' => User::class,
+            'actor_id' => (string) Auth::id(),
+            'auditable_type' => User::class,
+            'auditable_id' => (string) $target->getKey(),
+            'metadata' => ['target_email' => $target->email, 'target_role' => $target->role],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+        ]);
     }
 
     public function edit(User $user): Response
@@ -94,6 +158,8 @@ class AdminUserController extends Controller
             'role' => $request->role,
         ]);
 
+        $this->audit($request, 'admin.team.updated', $user);
+
         return redirect()->route('admin.users.index')->with('success', 'Team member updated.');
     }
 
@@ -105,6 +171,8 @@ class AdminUserController extends Controller
 
         // Reassign any open audit assignments to null before deletion
         AuditAssignment::where('analyst_id', $user->id)->update(['analyst_id' => null]);
+
+        $this->audit(request(), 'admin.team.deleted', $user);
 
         $user->delete();
 

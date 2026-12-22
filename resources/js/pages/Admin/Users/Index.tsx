@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Plus, Trash2, UserPen } from 'lucide-react';
+import { Mail, Plus, Trash2, UserPen } from 'lucide-react';
 
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,9 @@ interface TeamMember {
     email: string;
     role: 'superadmin' | 'analyst' | 'support' | 'compliance' | 'investor_relations';
     assigned_founders_count: number;
+    last_login_at: string | null;
+    status: 'active' | 'invited';
+    two_factor_enabled: boolean;
     created_at: string;
     is_self: boolean;
 }
@@ -43,6 +46,11 @@ const roleLabel: Record<string, string> = {
 
 export default function AdminUsersIndex({ users }: PageProps) {
     const { flash } = usePage<{ flash: { success?: string; error?: string } }>().props;
+
+    function resend(id: number) {
+        if (!confirm('Send a new invitation? This replaces their temporary password.')) return;
+        router.post(route('admin.users.resend-invite', { user: id }));
+    }
 
     function destroy(id: number) {
         if (!confirm('Remove this team member? Their audit assignments will be cleared.')) return;
@@ -100,12 +108,12 @@ export default function AdminUsersIndex({ users }: PageProps) {
                         <table className="w-full border-collapse text-left text-xs">
                             <thead className="sticky top-0 z-10 border-b border-zinc-200/80 bg-zinc-50/95 backdrop-blur-xs">
                                 <tr>
-                                    {['Name', 'Email', 'Role', 'Assigned Founders', 'Joined', 'Actions'].map((h, i) => (
+                                    {['Name', 'Email', 'Role', 'Status', 'Last sign-in', '2FA', 'Actions'].map((h, i) => (
                                         <th
                                             key={h}
                                             className={cn(
                                                 'px-6 py-3 text-[11px] font-bold tracking-wider text-zinc-400 uppercase',
-                                                i === 5 ? 'text-right' : '',
+                                                i === 6 ? 'text-right' : '',
                                             )}
                                         >
                                             {h}
@@ -137,8 +145,18 @@ export default function AdminUsersIndex({ users }: PageProps) {
                                                 {roleLabel[u.role] ?? u.role}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.assigned_founders_count}</td>
-                                        <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.created_at}</td>
+                                        <td className="px-6 py-4">
+                                            <span
+                                                className={cn(
+                                                    'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                                                    u.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700',
+                                                )}
+                                            >
+                                                {u.status === 'active' ? 'Active' : 'Invited'}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.last_login_at ?? 'Never'}</td>
+                                        <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.two_factor_enabled ? 'On' : 'Off'}</td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-1 text-zinc-400">
                                                 <Link
@@ -148,6 +166,15 @@ export default function AdminUsersIndex({ users }: PageProps) {
                                                 >
                                                     <UserPen className="size-4" />
                                                 </Link>
+                                                {u.status === 'invited' && !u.is_self && (
+                                                    <button
+                                                        onClick={() => resend(u.id)}
+                                                        className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-zinc-100 hover:text-zinc-800"
+                                                        title="Resend invite"
+                                                    >
+                                                        <Mail className="size-4" />
+                                                    </button>
+                                                )}
                                                 {!u.is_self && (
                                                     <button
                                                         onClick={() => destroy(u.id)}

@@ -341,6 +341,14 @@ function SidebarContent({
                                     onClick={onNav}
                                 />
                                 <NavItem
+                                    href="/admin/activity"
+                                    icon="solar:history-linear"
+                                    label="Activity"
+                                    active={isActive('/admin/activity')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
                                     href="/admin/settings"
                                     icon="solar:settings-linear"
                                     label="Settings"

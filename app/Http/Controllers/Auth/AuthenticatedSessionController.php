@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\AdminActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,10 @@ class AuthenticatedSessionController extends Controller
         }
 
         $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+        if ($user->canOperateAdmin()) {
+            AdminActivity::record($request, 'staff.login');
+        }
 
         if (config('auth.admin_two_factor_enabled') &&
             $user->canOperateAdmin() &&

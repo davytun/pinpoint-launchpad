@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\AdminActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,6 +62,8 @@ class AdminTwoFactorChallengeController extends Controller
         ]);
         $request->session()->put('admin.two_factor_verified_user', $user->getKey());
         $request->session()->regenerate();
+        $user->forceFill(['last_login_at' => now()])->save();
+        AdminActivity::record($request, 'staff.login');
 
         return redirect()->intended($user->defaultAdminHomeRoute());
     }

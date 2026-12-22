@@ -1,10 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminActivityController;
 use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDocumentController;
 use App\Http\Controllers\Admin\AdminFounderController;
 use App\Http\Controllers\Admin\AdminMessageController;
+use App\Http\Controllers\Admin\AdminPasswordController;
 use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\AdminTwoFactorChallengeController;
 use App\Http\Controllers\Admin\AdminTwoFactorSetupController;
@@ -91,7 +93,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     });
 });
 
-Route::prefix('admin')->name('admin.')->middleware('admin.2fa.configured')->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'admin.password.changed', 'admin.activity'])->group(function () {
+
+    Route::get('/password', [AdminPasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/password', [AdminPasswordController::class, 'update'])->middleware('throttle:6,1')->name('password.update');
 
     // Platform dashboard — superadmin only (wrong-desk staff redirected by admin.side)
     Route::get('/', [AdminDashboardController::class, 'index'])
@@ -118,6 +123,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.2fa.configured')->grou
 
         Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
         Route::patch('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
+        Route::get('/activity', [AdminActivityController::class, 'index'])->name('activity.index');
         Route::get('/revenue', [AdminDashboardController::class, 'revenue'])->name('revenue');
 
         Route::prefix('blog')->name('blog.')->group(function () {
@@ -137,6 +143,7 @@ Route::prefix('admin')->name('admin.')->middleware('admin.2fa.configured')->grou
             Route::post('/', [AdminUserController::class, 'store'])->name('store');
             Route::get('/{user}/edit', [AdminUserController::class, 'edit'])->name('edit');
             Route::patch('/{user}', [AdminUserController::class, 'update'])->name('update');
+            Route::post('/{user}/resend-invite', [AdminUserController::class, 'resendInvite'])->middleware('throttle:10,1')->name('resend-invite');
             Route::delete('/{user}/two-factor', [AdminUserController::class, 'resetTwoFactor'])->name('two-factor.destroy');
             Route::delete('/{user}', [AdminUserController::class, 'destroy'])->name('destroy');
         });

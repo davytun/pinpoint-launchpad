@@ -95,6 +95,21 @@ interface PendingPiaRequest {
     created_at: string | null;
 }
 
+interface Comparison {
+    current: number;
+    previous: number;
+    change_pct: number | null;
+}
+
+interface CeoOverviewData {
+    period_label: string;
+    revenue: { NGN: Comparison; USD: Comparison };
+    inquiries: Comparison;
+    assessments: Comparison;
+    active_users: { founders: number; investors: number; staff: number };
+    team_activity: { id: number; actor: string; label: string; subject: string | null; ago: string }[];
+}
+
 interface PageProps {
     metrics: Metrics;
     recent_activity: ActivityItem[];
@@ -107,6 +122,7 @@ interface PageProps {
         pending_interests: number;
     } | null;
     pending_pia_requests?: PendingPiaRequest[];
+    ceo_overview?: CeoOverviewData | null;
     user_role: 'superadmin' | 'analyst' | 'support' | 'compliance' | 'investor_relations';
     date_range?: string;
     desk?: 'platform' | 'founder' | 'investors';
@@ -321,6 +337,94 @@ function DeskCard({ children, className }: { children: ReactNode; className?: st
     return (
         <div className={cn('overflow-hidden rounded-xl border border-zinc-200/70 bg-white shadow-[0_4px_24px_-8px_rgba(15,23,42,0.08)]', className)}>
             {children}
+        </div>
+    );
+}
+
+function ChangeChip({ pct }: { pct: number | null }) {
+    if (pct === null) return <span className="text-[11px] text-zinc-400">vs last month: n/a</span>;
+    const up = pct >= 0;
+    return (
+        <span className={cn('text-[11px] font-semibold', up ? 'text-emerald-600' : 'text-rose-600')}>
+            {up ? '▲' : '▼'} {Math.abs(pct)}% <span className="font-normal text-zinc-400">vs last month</span>
+        </span>
+    );
+}
+
+function CeoOverview({ data }: { data: CeoOverviewData }) {
+    const users = data.active_users;
+    const totalUsers = users.founders + users.investors + users.staff;
+    const cards: { label: string; value: string; sub: ReactNode; href: string }[] = [
+        {
+            label: `Revenue · ${data.period_label}`,
+            value: fmtCurrency(data.revenue.NGN.current, 'NGN'),
+            sub: (
+                <>
+                    <span className="mr-2 text-[11px] text-zinc-500">{fmtCurrency(data.revenue.USD.current, 'USD')}</span>
+                    <ChangeChip pct={data.revenue.NGN.change_pct} />
+                </>
+            ),
+            href: '/admin/revenue',
+        },
+        { label: 'New inquiries', value: String(data.inquiries.current), sub: <ChangeChip pct={data.inquiries.change_pct} />, href: '/admin/pia-requests' },
+        { label: 'New assessments', value: String(data.assessments.current), sub: <ChangeChip pct={data.assessments.change_pct} />, href: '/admin/assessments' },
+        {
+            label: 'Active users',
+            value: String(totalUsers),
+            sub: (
+                <span className="text-[11px] text-zinc-500">
+                    {users.founders} founders · {users.investors} investors · {users.staff} staff
+                </span>
+            ),
+            href: '/admin/activity',
+        },
+    ];
+
+    return (
+        <div className="mb-6">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+                {cards.map((c) => (
+                    <Link key={c.label} href={c.href} className="block">
+                        <DeskCard className="h-full transition-shadow hover:shadow-[0_8px_28px_-10px_rgba(15,23,42,0.12)]">
+                            <div className="p-4 sm:p-5">
+                                <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">{c.label}</span>
+                                <p className="mt-3 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">{c.value}</p>
+                                <div className="mt-2.5 flex flex-wrap items-center">{c.sub}</div>
+                            </div>
+                        </DeskCard>
+                    </Link>
+                ))}
+            </div>
+            <p className="mt-2 px-1 text-[11px] text-zinc-400">
+                Month to date. Inquiries = contact messages + payment requests. Active = signed in within 30 days (staff: 7 days).
+            </p>
+
+            <DeskCard className="mt-4">
+                <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+                    <div>
+                        <h2 className="text-[15px] font-semibold text-zinc-950">Team activity</h2>
+                        <p className="mt-0.5 text-[12px] text-zinc-500">What your team did most recently</p>
+                    </div>
+                    <Link href="/admin/activity" className="rounded-lg bg-zinc-100 px-3 py-1.5 text-[12px] font-semibold text-zinc-700 hover:bg-zinc-200/80">
+                        View all
+                    </Link>
+                </div>
+                {data.team_activity.length === 0 ? (
+                    <p className="px-5 py-8 text-center text-[13px] text-zinc-500">No team activity yet.</p>
+                ) : (
+                    <ul className="divide-y divide-zinc-100">
+                        {data.team_activity.map((a) => (
+                            <li key={a.id} className="flex items-baseline justify-between gap-4 px-5 py-3">
+                                <p className="min-w-0 truncate text-[13px] text-zinc-700">
+                                    <span className="font-semibold text-zinc-950">{a.actor}</span> · {a.label}
+                                    {a.subject && <span className="text-zinc-500"> — {a.subject}</span>}
+                                </p>
+                                <span className="shrink-0 text-[11.5px] text-zinc-400">{a.ago}</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </DeskCard>
         </div>
     );
 }
@@ -751,6 +855,7 @@ export default function AdminDashboard({
     needs_attention = [],
     system_alerts = [],
     dealflow_handoff = null,
+    ceo_overview = null,
     user_role,
     date_range = 'all',
     desk = 'platform',
@@ -889,6 +994,8 @@ export default function AdminDashboard({
                             )}
                         </div>
                     </div>
+
+                    {desk === 'platform' && ceo_overview && <CeoOverview data={ceo_overview} />}
 
                     {desk === 'platform' && isSuperAdmin && (
                         <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">

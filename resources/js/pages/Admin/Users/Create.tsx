@@ -7,10 +7,17 @@ export default function AdminUsersCreate() {
     const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
-        role: 'analyst' as 'superadmin' | 'analyst' | 'compliance' | 'investor_relations',
+        role: 'superadmin' as 'superadmin' | 'analyst' | 'compliance' | 'investor_relations',
         password: '',
         password_confirmation: '',
     });
+
+    function generatePassword() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        const bytes = crypto.getRandomValues(new Uint32Array(14));
+        const pw = Array.from(bytes, (b) => chars[b % chars.length]).join('');
+        setData((d) => ({ ...d, password: pw, password_confirmation: pw }));
+    }
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -34,7 +41,7 @@ export default function AdminUsersCreate() {
 
                 <div className="mb-6">
                     <h1 className="text-zinc-955 text-2xl font-extrabold">Add Team Member</h1>
-                    <p className="text-zinc-555 mt-1 text-sm">Create a new admin account</p>
+                    <p className="text-zinc-555 mt-1 text-sm">They'll receive an email with these login details and must choose a new password on first sign-in.</p>
                 </div>
 
                 <form onSubmit={submit} className="max-w-lg space-y-5">
@@ -77,9 +84,9 @@ export default function AdminUsersCreate() {
                     </div>
 
                     <div>
-                        <label className="mb-1.5 block text-xs font-bold tracking-widest text-zinc-500 uppercase">Password</label>
+                        <label className="mb-1.5 flex items-center justify-between text-xs font-bold tracking-widest text-zinc-500 uppercase">Temporary Password<button type="button" onClick={generatePassword} className="text-[11px] font-semibold tracking-normal text-[#3A54A5] normal-case hover:underline">Generate</button></label>
                         <input
-                            type="password"
+                            type="text"
                             value={data.password}
                             onChange={(e) => setData('password', e.target.value)}
                             className={inputClass}

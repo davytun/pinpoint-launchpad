@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditAssignment;
+use App\Models\AuditLog;
+use App\Models\ContactMessage;
 use App\Models\DiagnosticSession;
 use App\Models\Founder;
 use App\Models\FounderProfile;
@@ -14,6 +16,9 @@ use App\Models\MessageThread;
 use App\Models\Payment;
 use App\Models\PiaApplication;
 use App\Models\SpotlightEntry;
+use App\Models\User;
+use App\Support\AdminActivity;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -331,11 +336,84 @@ class AdminDashboardController extends Controller
             'needs_attention' => $needsAttention,
             'system_alerts' => $systemAlerts,
             'dealflow_handoff' => $dealflowHandoff,
+            'ceo_overview' => ($showPlatform && $user->isSuperAdmin()) ? $this->ceoOverview() : null,
             'pending_pia_requests' => $pendingPiaRequests,
             'user_role' => $user->role,
             'date_range' => $dateRange,
             'desk' => $desk,
         ]);
+    }
+
+    /**
+     * CEO snapshot: this calendar month against last month. Revenue stays split by
+     * currency (never summed). "Inquiries" = contact-form messages plus diagnostic
+     * payment requests; "assessments" = assessment-page applications.
+     *
+     * @return array<string, mixed>
+     */
+    private function ceoOverview(): array
+    {
+        $thisStart = now()->startOfMonth();
+        $lastStart = now()->subMonthNoOverflow()->startOfMonth();
+        $lastEnd = $thisStart->copy();
+
+        $compare = function (callable $count) use ($thisStart, $lastStart, $lastEnd): array {
+            $current = (int) $count($thisStart, null);
+            $previous = (int) $count($lastStart, $lastEnd);
+
+            return [
+                'current' => $current,
+                'previous' => $previous,
+                'change_pct' => $previous > 0 ? (int) round((($current - $previous) / $previous) * 100) : null,
+            ];
+        };
+
+        $between = fn ($query, string $column, Carbon $from, ?Carbon $to) => $query
+            ->where($column, '>=', $from)
+            ->when($to, fn ($q) => $q->where($column, '<', $to));
+
+        $revenue = [];
+        foreach (['NGN', 'USD'] as $currency) {
+            $revenue[$currency] = $compare(fn ($from, $to) => $between(
+                Payment::query()->where('status', 'paid')->where('currency', $currency), 'paid_at', $from, $to
+            )->sum('total_amount'));
+        }
+
+        $activeSince = now()->subDays(30);
+        $staffSince = now()->subDays(7);
+
+        $team = AuditLog::query()
+            ->where('actor_type', User::class)
+            ->where('event', '!=', 'staff.login')
+            ->where(function ($q) {
+                foreach (AdminActivity::FEED_PATTERNS as $pattern) {
+                    $q->orWhere('event', 'like', $pattern);
+                }
+            })
+            ->latest()->latest('id')->limit(8)->get();
+        $actors = User::whereIn('id', $team->pluck('actor_id')->unique())->pluck('name', 'id');
+
+        return [
+            'period_label' => $thisStart->format('F Y'),
+            'revenue' => $revenue,
+            'inquiries' => $compare(fn ($from, $to) => $between(ContactMessage::query(), 'created_at', $from, $to)->count()
+                + $between(PiaApplication::query()->where('source', 'diagnostic_tier_selection'), 'created_at', $from, $to)->count()),
+            'assessments' => $compare(fn ($from, $to) => $between(
+                PiaApplication::query()->where('source', 'assessment_page'), 'created_at', $from, $to
+            )->count()),
+            'active_users' => [
+                'founders' => Founder::where('last_login_at', '>=', $activeSince)->count(),
+                'investors' => Investor::where('last_login_at', '>=', $activeSince)->count(),
+                'staff' => User::where('last_login_at', '>=', $staffSince)->count(),
+            ],
+            'team_activity' => $team->map(fn (AuditLog $log) => [
+                'id' => $log->id,
+                'actor' => $actors[(int) $log->actor_id] ?? 'Removed member',
+                'label' => AdminActivity::label($log->event),
+                'subject' => $log->metadata['subject'] ?? $log->metadata['target_email'] ?? null,
+                'ago' => $log->created_at->diffForHumans(),
+            ])->values()->all(),
+        ];
     }
 
     /**

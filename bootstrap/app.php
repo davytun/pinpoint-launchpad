@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminPasswordChanged;
 use App\Http\Middleware\EnsureAdminSide;
 use App\Http\Middleware\EnsureAdminTwoFactorConfigured;
 use App\Http\Middleware\EnsureFounderAuthenticated;
@@ -10,6 +11,7 @@ use App\Http\Middleware\EnsureSignatureComplete;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\FounderSessionTimeout;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LogAdminActivity;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
@@ -41,6 +43,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'require.role' => RequireRole::class,
             'admin.side' => EnsureAdminSide::class,
             'admin.2fa.configured' => EnsureAdminTwoFactorConfigured::class,
+            'admin.activity' => LogAdminActivity::class,
+            'admin.password.changed' => EnsureAdminPasswordChanged::class,
             'payment.complete' => EnsurePaymentComplete::class,
             'signature.complete' => EnsureSignatureComplete::class,
             'auth.founder' => EnsureFounderAuthenticated::class,

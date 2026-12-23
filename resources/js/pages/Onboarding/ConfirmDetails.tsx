@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 interface PageProps {
     email: string;
     tier_label: string;
+    default_full_name?: string;
+    default_company_name?: string;
     info?: string | null;
 }
 
@@ -38,10 +40,10 @@ function Field({
     );
 }
 
-export default function ConfirmDetails({ email, tier_label, info }: PageProps) {
+export default function ConfirmDetails({ email, tier_label, default_full_name = '', default_company_name = '', info }: PageProps) {
     const { data, setData, post, processing, errors } = useForm({
-        full_name: '',
-        company_name: '',
+        full_name: default_full_name,
+        company_name: default_company_name,
     });
 
     function submit(e: React.FormEvent) {

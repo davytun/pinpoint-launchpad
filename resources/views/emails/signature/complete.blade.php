@@ -2,7 +2,7 @@
 
   <h1 style="color: #111827; font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.025em;">Agreement Signed ✓</h1>
   
-  <p style="margin-bottom: 24px;">Hi there,</p>
+  <p style="margin-bottom: 24px;">Hi {{ $signer_name ?: 'there' }},</p>
   
   <p style="margin-bottom: 32px;">
     Your Pinpoint Investment Warrant has been successfully signed and is now legally binding. Your audit has been queued for analyst assignment.

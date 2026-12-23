@@ -28,9 +28,16 @@ class SignatureCompleteMail extends Mailable
 
     public function content(): Content
     {
+        $signerName = trim((string) (
+            $this->signature->signer_full_name
+            ?: $this->signature->signer_name
+            ?: ''
+        ));
+
         return new Content(
             view: 'emails.signature.complete',
             with: [
+                'signer_name' => $signerName !== '' ? $signerName : null,
                 'tier_label' => $this->tierLabel,
                 'signer_email' => $this->signature->signer_email,
                 'signed_at' => $this->signature->signed_at,

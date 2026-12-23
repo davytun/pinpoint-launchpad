@@ -6,7 +6,7 @@
 
   <h1 style="color: #111827; font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.025em;">Moving your venture to the Fast-Track.</h1>
   
-  <p style="margin-bottom: 24px;">Hi there,</p>
+  <p style="margin-bottom: 24px;">Hi {{ $session->name ?: 'there' }},</p>
   
   <p style="margin-bottom: 24px;">
     We have reviewed your PARAGON Self-Scan. A score of <strong>{{ $session->score }}/100</strong> is rare at this stage—specifically your performance across <strong>{{ $session->topTwoPillars() }}</strong>. I have flagged your venture for our High-Priority Fast-Track.

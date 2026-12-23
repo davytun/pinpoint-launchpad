@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import LandingCta from '@/components/landing/landing-cta';
 import { CountrySelect } from '@/components/country-select';
@@ -10,19 +10,26 @@ import { cn } from '@/lib/utils';
 
 const labelCls = 'mb-1.5 block text-sm font-medium text-zinc-700';
 
-export default function AssessmentApplicationForm() {
-    const { props } = usePage<{ flash?: { success?: string; error?: string } }>();
+export default function AssessmentApplicationForm({ initialStage = '' }: { initialStage?: string }) {
+    const { props } = usePage<{ flash?: { success?: string; error?: string; assessment_submitted?: string } }>();
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [form, setForm] = useState({
         name: '',
         email: '',
         company: '',
         country: '',
-        stage: '',
+        stage: initialStage,
         raise_target: '',
         message: '',
     });
     const [errors, setErrors] = useState<Record<string, string>>({});
+
+    useEffect(() => {
+        if (initialStage) {
+            setForm((prev) => ({ ...prev, stage: initialStage }));
+            setErrors((prev) => ({ ...prev, stage: '' }));
+        }
+    }, [initialStage]);
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
         setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -50,14 +57,14 @@ export default function AssessmentApplicationForm() {
             errors[field] ? 'border-red-300 focus:border-red-400' : 'border-zinc-200 focus:border-[#3A54A5]/40',
         );
 
-    if (props.flash?.success) {
+    if (props.flash?.assessment_submitted) {
         return (
             <div className="rounded-2xl border border-zinc-200/90 bg-white px-8 py-14 text-center">
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#E4EAF8] text-[#2F468B]">
                     <Check className="h-6 w-6 stroke-[2.5]" aria-hidden />
                 </div>
                 <h3 className="font-display text-xl font-bold text-zinc-950">Application received</h3>
-                <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">{props.flash.success}</p>
+                <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-500">{props.flash.assessment_submitted}</p>
             </div>
         );
     }

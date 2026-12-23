@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\AssessmentApplicationUpdateMail;
 use App\Mail\PaymentAdminNotificationMail;
 use App\Mail\PaymentConfirmationMail;
 use App\Mail\PiaApplicationAdminMail;
@@ -271,8 +272,17 @@ class CheckoutController extends Controller
             ]);
         }
 
+        try {
+            Mail::to($application->email)->send(new AssessmentApplicationUpdateMail($application, 'received'));
+        } catch (\Throwable $e) {
+            Log::error('Failed to send assessment applicant confirmation', [
+                'application_id' => $application->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
         return redirect()->route('assessment')
-            ->with('success', 'Application received. A member of our team will be in touch within 48 hours.');
+            ->with('assessment_submitted', 'Application received. A member of our team will be in touch within 48 hours.');
     }
 
     /**

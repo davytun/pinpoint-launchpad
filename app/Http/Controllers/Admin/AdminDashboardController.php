@@ -593,6 +593,7 @@ class AdminDashboardController extends Controller
                     'description' => "Diagnostic done — score {$s->score}",
                     'time' => $s->completed_at?->diffForHumans(),
                     'email' => $s->email,
+                    'href' => "/admin/founder/self-scans/{$s->id}",
                 ];
             }
 

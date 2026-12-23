@@ -1,7 +1,7 @@
 import { PinpointLogo } from '@/components/pinpoint-logo';
 import PrivacyConsent from '@/components/privacy-consent';
 import { Link, useForm } from '@inertiajs/react';
-import { Facebook, Linkedin, Twitter } from 'lucide-react';
+import { Facebook, Instagram, Linkedin, Twitter } from 'lucide-react';
 import React from 'react';
 
 export default function Footer() {
@@ -101,16 +101,25 @@ export default function Footer() {
                         {/* Social Icons */}
                         <div className="flex items-center gap-3 pt-2">
                             <a
-                                href="https://linkedin.com"
+                                href="https://www.instagram.com/pinpoint_launchpad?cnvx=MWh6MGdtbDZ5cmg4ag=="
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
-                                aria-label="LinkedIn"
+                                aria-label="Instagram"
                             >
-                                <Linkedin className="h-3.5 w-3.5" />
+                                <Instagram className="h-3.5 w-3.5" />
                             </a>
                             <a
-                                href="https://x.com"
+                                href="https://www.facebook.com/share/1H64rrzUKS/"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
+                                aria-label="Facebook"
+                            >
+                                <Facebook className="h-3.5 w-3.5" />
+                            </a>
+                            <a
+                                href="https://x.com/PinpointLaunchp"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
@@ -119,13 +128,13 @@ export default function Footer() {
                                 <Twitter className="h-3.5 w-3.5" />
                             </a>
                             <a
-                                href="https://facebook.com"
+                                href="https://www.linkedin.com/company/pinpointlaunchpad/"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
-                                aria-label="Facebook"
+                                aria-label="LinkedIn"
                             >
-                                <Facebook className="h-3.5 w-3.5" />
+                                <Linkedin className="h-3.5 w-3.5" />
                             </a>
                         </div>
                     </div>

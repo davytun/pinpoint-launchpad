@@ -2,7 +2,7 @@
 
   <h1 style="color: #111827; font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.025em;">Set Up Your Dashboard</h1>
   
-  <p style="margin-bottom: 24px;">Hi there,</p>
+  <p style="margin-bottom: 24px;">Hi {{ $name ?: 'there' }},</p>
   
   <p style="margin-bottom: 32px;">
     Your agreement has been signed and your audit is now queued. To track your progress and manage your profile, you'll need to set up your dashboard access.

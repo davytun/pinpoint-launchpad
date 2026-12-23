@@ -79,6 +79,7 @@ function ParagonAccordion() {
 }
 
 export default function AssessmentLanding() {
+    const [selectedStage, setSelectedStage] = useState('');
     const heroTitle = 'Most founders who fail to raise never find out why.';
     const accent = 'never find out why';
     const accentAt = heroTitle.toLowerCase().indexOf(accent);
@@ -287,6 +288,7 @@ export default function AssessmentLanding() {
                                     tone={tier.featured ? 'navy' : 'outline'}
                                     direction="up-right"
                                     className="mt-5 w-full justify-between"
+                                    onClick={() => setSelectedStage(tier.key)}
                                 >
                                     Apply for this stage
                                 </LandingCta>
@@ -328,7 +330,7 @@ export default function AssessmentLanding() {
                                 ))}
                             </ol>
                         </div>
-                        <AssessmentApplicationForm />
+                        <AssessmentApplicationForm initialStage={selectedStage} />
                     </div>
                 </div>
             </section>

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -26,6 +28,12 @@ class DiagnosticSession extends Model
         'cooldown_until',
         'completed_at',
         'ip_address',
+        'validity_status',
+        'validity_note',
+        'validated_at',
+        'validated_by',
+        'contacted_at',
+        'contacted_by',
     ];
 
     protected $casts = [
@@ -33,6 +41,8 @@ class DiagnosticSession extends Model
         'pillar_scores' => 'array',
         'cooldown_until' => 'datetime',
         'completed_at' => 'datetime',
+        'validated_at' => 'datetime',
+        'contacted_at' => 'datetime',
     ];
 
     protected static function booted(): void
@@ -80,6 +90,31 @@ class DiagnosticSession extends Model
             'high' => 'Investor Ready',
             default => 'Unknown',
         };
+    }
+
+    public function validatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'validated_by');
+    }
+
+    public function contactedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'contacted_by');
+    }
+
+    public function payment(): HasOne
+    {
+        return $this->hasOne(Payment::class, 'diagnostic_session_id');
+    }
+
+    public function founder(): HasOne
+    {
+        return $this->hasOne(Founder::class, 'diagnostic_session_id');
+    }
+
+    public function qualifiesForAssessment(): bool
+    {
+        return in_array($this->score_band, ['mid_high', 'high'], true);
     }
 
     public function primaryGap(): string

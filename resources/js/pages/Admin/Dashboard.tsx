@@ -83,6 +83,7 @@ interface ActivityItem {
     description: string;
     time: string;
     email: string | null;
+    href?: string | null;
 }
 
 interface PendingPiaRequest {
@@ -817,27 +818,60 @@ function FounderDeskHome({
                     </DeskCard>
 
                     <DeskCard className="flex-1">
-                        <div className="border-b border-zinc-100 px-5 py-4">
-                            <h2 className="text-[15px] font-semibold text-zinc-950">What&apos;s been happening</h2>
-                            <p className="mt-0.5 text-[12px] text-zinc-500">Recent updates on your founders</p>
+                        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+                            <div>
+                                <h2 className="text-[15px] font-semibold text-zinc-950">What&apos;s been happening</h2>
+                                <p className="mt-0.5 text-[12px] text-zinc-500">Recent updates on your founders</p>
+                            </div>
+                            <Link
+                                href="/admin/founder/self-scans"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] font-semibold text-[#3A54A5] transition-colors hover:bg-[#F4F6FA]"
+                            >
+                                <span>Self-Scans</span>
+                                <SolarIcon name="solar:alt-arrow-right-linear" className="size-3.5" />
+                            </Link>
                         </div>
 
                         {recent_activity.length === 0 ? (
                             <div className="px-5 py-10 text-center text-[13px] text-zinc-500">Nothing new yet.</div>
                         ) : (
                             <ul className="divide-y divide-zinc-100">
-                                {recent_activity.slice(0, 5).map((item, i) => (
-                                    <li key={i} className="flex items-start gap-3 px-5 py-3.5">
-                                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F6FA] text-zinc-500">
-                                            <SolarIcon name={activityIcon[item.type] ?? 'solar:record-linear'} className="size-3.5" />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-[13px] leading-snug font-medium text-zinc-900">{item.description}</p>
-                                            {item.email && <p className="mt-1 truncate text-[11px] text-zinc-500">{item.email}</p>}
-                                        </div>
-                                        <span className="shrink-0 pt-0.5 text-[11px] font-medium text-zinc-400">{item.time}</span>
-                                    </li>
-                                ))}
+                                {recent_activity.slice(0, 5).map((item, i) => {
+                                    const content = (
+                                        <>
+                                            <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#F4F6FA] text-zinc-500">
+                                                <SolarIcon name={activityIcon[item.type] ?? 'solar:record-linear'} className="size-3.5" />
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-[13px] leading-snug font-medium text-zinc-900">{item.description}</p>
+                                                {item.email && <p className="mt-1 truncate text-[11px] text-zinc-500">{item.email}</p>}
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+                                                <span className="text-[11px] font-medium text-zinc-400">{item.time}</span>
+                                                {item.href && (
+                                                    <SolarIcon
+                                                        name="solar:alt-arrow-right-linear"
+                                                        className="size-3.5 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-600"
+                                                    />
+                                                )}
+                                            </div>
+                                        </>
+                                    );
+                                    return (
+                                        <li key={i}>
+                                            {item.href ? (
+                                                <Link
+                                                    href={item.href}
+                                                    className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8F9FC]"
+                                                >
+                                                    {content}
+                                                </Link>
+                                            ) : (
+                                                <div className="flex items-start gap-3 px-5 py-3.5">{content}</div>
+                                            )}
+                                        </li>
+                                    );
+                                })}
                             </ul>
                         )}
                     </DeskCard>
@@ -1292,6 +1326,11 @@ export default function AdminDashboard({
                                             <RevenueAreaChart data={metrics.monthly_revenue!} thisMonth={metrics.revenue_this_month ?? 0} />
                                         </DeskCard>
                                     )}
+                                    {metrics.funnel && (
+                                        <DeskCard className="overflow-hidden">
+                                            <FunnelChart data={metrics.funnel} />
+                                        </DeskCard>
+                                    )}
                                 </div>
                                 <div className="flex flex-col gap-4">
                                     {(metrics.audit_breakdown?.length ?? 0) > 0 && (
@@ -1300,7 +1339,7 @@ export default function AdminDashboard({
                                         </DeskCard>
                                     )}
                                     {metrics.revenue_by_tier && (
-                                        <DeskCard>
+                                        <DeskCard className="flex-1">
                                             <div className="border-b border-zinc-100 px-5 py-4">
                                                 <h2 className="text-[15px] font-semibold text-zinc-950">Revenue by tier</h2>
                                             </div>
@@ -1314,11 +1353,6 @@ export default function AdminDashboard({
                                                     </div>
                                                 ))}
                                             </div>
-                                        </DeskCard>
-                                    )}
-                                    {metrics.funnel && (
-                                        <DeskCard className="overflow-hidden">
-                                            <FunnelChart data={metrics.funnel} />
                                         </DeskCard>
                                     )}
                                 </div>
@@ -1338,23 +1372,49 @@ export default function AdminDashboard({
                                 </div>
                             ) : (
                                 <ul className="divide-y divide-zinc-100">
-                                    {recent_activity.slice(0, 8).map((item, i) => (
-                                        <li key={i} className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8F9FC]">
-                                            <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#F4F6FA] text-zinc-400">
-                                                <SolarIcon name={activityIcon[item.type] ?? 'solar:record-linear'} className="size-3.5" />
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-x-2">
-                                                    <span className="text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
-                                                        {activityTypeLabel[item.type] ?? item.type}
-                                                    </span>
-                                                    <p className="truncate text-[13.5px] font-semibold text-zinc-900">{item.description}</p>
+                                    {recent_activity.slice(0, 8).map((item, i) => {
+                                        const content = (
+                                            <>
+                                                <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-[#F4F6FA] text-zinc-400">
+                                                    <SolarIcon name={activityIcon[item.type] ?? 'solar:record-linear'} className="size-3.5" />
                                                 </div>
-                                                {item.email && <p className="mt-1 truncate text-xs font-medium text-zinc-500">{item.email}</p>}
-                                            </div>
-                                            <span className="shrink-0 text-[11px] font-medium text-zinc-400">{item.time}</span>
-                                        </li>
-                                    ))}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-x-2">
+                                                        <span className="text-[11px] font-medium tracking-wider text-zinc-400 uppercase">
+                                                            {activityTypeLabel[item.type] ?? item.type}
+                                                        </span>
+                                                        <p className="truncate text-[13.5px] font-semibold text-zinc-900">{item.description}</p>
+                                                    </div>
+                                                    {item.email && <p className="mt-1 truncate text-xs font-medium text-zinc-500">{item.email}</p>}
+                                                </div>
+                                                <div className="flex shrink-0 items-center gap-1.5">
+                                                    <span className="text-[11px] font-medium text-zinc-400">{item.time}</span>
+                                                    {item.href && (
+                                                        <SolarIcon
+                                                            name="solar:alt-arrow-right-linear"
+                                                            className="size-3.5 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-600"
+                                                        />
+                                                    )}
+                                                </div>
+                                            </>
+                                        );
+                                        return (
+                                            <li key={i}>
+                                                {item.href ? (
+                                                    <Link
+                                                        href={item.href}
+                                                        className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8F9FC]"
+                                                    >
+                                                        {content}
+                                                    </Link>
+                                                ) : (
+                                                    <div className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8F9FC]">
+                                                        {content}
+                                                    </div>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
                                 </ul>
                             )}
                         </DeskCard>

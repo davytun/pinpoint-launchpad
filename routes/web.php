@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminFounderController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\AdminPasswordController;
 use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\AdminSelfScanController;
 use App\Http\Controllers\Admin\AdminTwoFactorChallengeController;
 use App\Http\Controllers\Admin\AdminTwoFactorSetupController;
 use App\Http\Controllers\Admin\AdminUserController;
@@ -120,6 +121,9 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
         Route::get('/assessments', [AssessmentApplicationController::class, 'index'])->name('assessments.index');
         Route::patch('/assessments/{application}/review', [AssessmentApplicationController::class, 'markInReview'])->name('assessments.review');
         Route::patch('/assessments/{application}/scope-sent', [AssessmentApplicationController::class, 'markScopeSent'])->name('assessments.scope-sent');
+        Route::post('/assessments/{application}/email', [AssessmentApplicationController::class, 'sendEmail'])->name('assessments.email')->middleware('throttle:20,1');
+        Route::post('/assessments/{application}/payment-received', [AssessmentApplicationController::class, 'confirmPaymentReceived'])->name('assessments.payment-received');
+        Route::post('/assessments/{application}/resend-agreement', [AssessmentApplicationController::class, 'resendAgreement'])->name('assessments.resend-agreement');
 
         Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
         Route::patch('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
@@ -176,6 +180,17 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/assessments', [AssessmentApplicationController::class, 'index'])->name('founder.assessments.index');
             Route::patch('/assessments/{application}/review', [AssessmentApplicationController::class, 'markInReview'])->name('founder.assessments.review');
             Route::patch('/assessments/{application}/scope-sent', [AssessmentApplicationController::class, 'markScopeSent'])->name('founder.assessments.scope-sent');
+            Route::post('/assessments/{application}/email', [AssessmentApplicationController::class, 'sendEmail'])->name('founder.assessments.email')->middleware('throttle:20,1');
+            Route::post('/assessments/{application}/payment-received', [AssessmentApplicationController::class, 'confirmPaymentReceived'])->name('founder.assessments.payment-received');
+            Route::post('/assessments/{application}/resend-agreement', [AssessmentApplicationController::class, 'resendAgreement'])->name('founder.assessments.resend-agreement');
+
+            Route::prefix('self-scans')->name('self-scans.')->group(function () {
+                Route::get('/', [AdminSelfScanController::class, 'index'])->name('index');
+                Route::get('/{diagnosticSession}', [AdminSelfScanController::class, 'show'])->name('show');
+                Route::patch('/{diagnosticSession}/validity', [AdminSelfScanController::class, 'updateValidity'])->name('validity');
+                Route::patch('/{diagnosticSession}/contacted', [AdminSelfScanController::class, 'toggleContacted'])->name('contacted');
+                Route::post('/{diagnosticSession}/email', [AdminSelfScanController::class, 'sendEmail'])->name('email')->middleware('throttle:20,1');
+            });
 
             Route::get('/founders', [AdminFounderController::class, 'index'])->name('founders.index');
             Route::get('/founders/{founder}/panel', [AdminFounderController::class, 'panel'])->name('founders.panel');

@@ -48,4 +48,13 @@ return [
         'webhook_secret' => env('BOLDSIGN_WEBHOOK_SECRET'),
     ],
 
+    'invoice' => [
+        'due_days' => (int) env('INVOICE_DUE_DAYS', 7),
+        'bank_name' => env('INVOICE_BANK_NAME', ''),
+        'account_name' => env('INVOICE_ACCOUNT_NAME', 'Pinpoint Launchpad Ltd'),
+        'account_number' => env('INVOICE_ACCOUNT_NUMBER', ''),
+        'routing_or_swift' => env('INVOICE_ROUTING_OR_SWIFT', ''),
+        'instructions' => env('INVOICE_PAYMENT_INSTRUCTIONS', 'Please reply to this email or contact support@pinpointlaunchpad.com to confirm your transfer and include the invoice number as your payment reference.'),
+    ],
+
 ];

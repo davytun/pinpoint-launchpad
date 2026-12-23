@@ -2,7 +2,7 @@
 
   <h1 style="color: #111827; font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.025em;">Payment Confirmed ✓</h1>
   
-  <p style="margin-bottom: 24px;">Hi there,</p>
+  <p style="margin-bottom: 24px;">Hi {{ $name ?: 'there' }},</p>
   
   <p style="margin-bottom: 32px;">
     Your payment of <strong>{{ $currency_symbol }}{{ number_format($total_amount) }}</strong> has been received. Your place in the PARAGON Certification programme is now secured and your audit is being queued.

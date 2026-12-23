@@ -202,6 +202,7 @@ export default function DiagnosticIndex({ questions, total_questions }: PageProp
     const [currentIndex, setCurrentIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<number, string>>({});
     const [direction, setDirection] = useState<1 | -1>(1);
+    const [isTransitioning, setIsTransitioning] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [started, setStarted] = useState(false);
     const [basicsSubmitted, setBasicsSubmitted] = useState(false);
@@ -520,14 +521,15 @@ export default function DiagnosticIndex({ questions, total_questions }: PageProp
         );
     }
 
-    const isLast = currentIndex === total_questions - 1;
+    const isLast = currentIndex >= questions.length - 1;
     const progressPct = (currentIndex / total_questions) * 100;
     const pillarColor = PILLAR_COLORS[question.pillar] ?? '#64748B';
 
     function selectAnswer(value: string) {
         // Hard gate — synchronous, no async race
-        if (lockedRef.current || isSubmitting) return;
+        if (lockedRef.current || isTransitioning || isSubmitting) return;
         lockedRef.current = true;
+        setIsTransitioning(true);
 
         const newAnswers = { ...answers, [question.id]: value };
         setAnswers(newAnswers);
@@ -548,33 +550,33 @@ export default function DiagnosticIndex({ questions, total_questions }: PageProp
                         describe_you: describeYou,
                         looking_to_raise: lookingToRaise,
                     },
-                        {
-                            onSuccess: () => {
-                                window.localStorage.removeItem(DRAFT_KEY);
-                            },
-                            onError: () => {
-                                setIsSubmitting(false);
-                                lockedRef.current = false;
-                            },
+                    {
+                        onSuccess: () => {
+                            window.localStorage.removeItem(DRAFT_KEY);
                         },
+                        onError: () => {
+                            setIsSubmitting(false);
+                            setIsTransitioning(false);
+                            lockedRef.current = false;
+                        },
+                    },
                 );
             }, 200);
         } else {
             setDirection(1);
             setTimeout(() => {
-                setCurrentIndex((i) => i + 1);
-                lockedRef.current = false;
+                setCurrentIndex((i) => Math.min(i + 1, questions.length - 1));
             }, 350);
         }
     }
 
     function goBack() {
-        if (currentIndex === 0 || lockedRef.current || isSubmitting) return;
+        if (currentIndex === 0 || lockedRef.current || isTransitioning || isSubmitting) return;
         lockedRef.current = true;
+        setIsTransitioning(true);
         setDirection(-1);
         setTimeout(() => {
-            setCurrentIndex((i) => i - 1);
-            lockedRef.current = false;
+            setCurrentIndex((i) => Math.max(i - 1, 0));
         }, 350);
     }
 
@@ -692,7 +694,21 @@ export default function DiagnosticIndex({ questions, total_questions }: PageProp
                     {/* ── Question card ── */}
                     <div className="relative" style={{ minHeight: 280 }}>
                         <AnimatePresence mode="wait" custom={direction}>
-                            <motion.div key={question.id} custom={direction} variants={slideVariants} initial="enter" animate="center" exit="exit">
+                            <motion.div
+                                key={question.id}
+                                custom={direction}
+                                variants={slideVariants}
+                                initial="enter"
+                                animate="center"
+                                exit="exit"
+                                onAnimationStart={(definition) => {
+                                    if (definition === 'center') {
+                                        lockedRef.current = false;
+                                        setIsTransitioning(false);
+                                    }
+                                }}
+                                className={cn(isTransitioning && 'pointer-events-none')}
+                            >
                                 <div className="dx-card overflow-hidden rounded-[1.25rem] md:rounded-[1.75rem]">
                                     <div className="p-6 sm:p-10">
                                         {/* Question text */}

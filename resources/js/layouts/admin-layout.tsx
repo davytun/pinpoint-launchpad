@@ -387,6 +387,14 @@ function SidebarContent({
                                     onClick={onNav}
                                 />
                                 <NavItem
+                                    href="/admin/founder/self-scans"
+                                    icon="solar:radar-2-linear"
+                                    label="Self-Scans"
+                                    active={isActive('/admin/founder/self-scans')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
                                     href="/admin/founder/messages"
                                     icon="solar:inbox-linear"
                                     label="Messages"
@@ -521,26 +529,39 @@ function SidebarContent({
                     </nav>
                 </div>
 
-                <div className="mt-auto shrink-0 border-t border-zinc-200/60 pt-2 pb-1">
+                <div className="mt-auto shrink-0 border-t border-zinc-200/60 pt-2.5 pb-1">
                     {collapsed ? (
-                        <Tooltip delayDuration={150}>
-                            <TooltipTrigger asChild>
-                                <button
-                                    onClick={logout}
-                                    className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-zinc-950 text-xs font-bold text-white shadow-2xs transition-opacity hover:opacity-85"
-                                >
-                                    {user?.name?.[0] ?? 'A'}
-                                </button>
-                            </TooltipTrigger>
-                            <TooltipContent side="right" sideOffset={12} className="flex flex-col gap-0.5">
-                                <p className="text-xs font-bold">{user?.name ?? 'Admin'}</p>
-                                <p className="text-[10px] text-zinc-400">{user?.email ?? ''}</p>
-                                <p className="mt-1 text-[10px] font-semibold text-red-400">Click to Sign Out</p>
-                            </TooltipContent>
-                        </Tooltip>
+                        <div className="flex flex-col items-center gap-2">
+                            <Tooltip delayDuration={150}>
+                                <TooltipTrigger asChild>
+                                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-950 text-xs font-bold text-white shadow-2xs">
+                                        {user?.name?.[0] ?? 'A'}
+                                    </div>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" sideOffset={12} className="flex flex-col gap-0.5">
+                                    <p className="text-xs font-bold">{user?.name ?? 'Admin'}</p>
+                                    <p className="text-[10px] text-zinc-400">{user?.email ?? ''}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                            <Tooltip delayDuration={150}>
+                                <TooltipTrigger asChild>
+                                    <button
+                                        type="button"
+                                        onClick={logout}
+                                        aria-label="Sign Out"
+                                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200/90 bg-white text-zinc-600 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+                                    >
+                                        <Icon icon="solar:logout-2-linear" className="size-4.5" />
+                                    </button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" sideOffset={12}>
+                                    <p className="text-xs font-semibold">Sign Out</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </div>
                     ) : (
-                        <div className="group flex items-center justify-between gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-[#EAEAEA]/70">
-                            <div className="flex min-w-0 items-center gap-3">
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-3 rounded-2xl px-3 py-2">
                                 <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-xs font-bold text-white shadow-2xs">
                                     {user?.name?.[0] ?? 'A'}
                                 </div>
@@ -550,11 +571,12 @@ function SidebarContent({
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={logout}
-                                title="Sign Out"
-                                className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-[#E1E1E4] hover:text-zinc-900"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3 py-2 text-[13px] font-semibold text-zinc-700 shadow-2xs transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                             >
                                 <Icon icon="solar:logout-2-linear" className="size-4" />
+                                <span>Sign Out</span>
                             </button>
                         </div>
                     )}
@@ -724,15 +746,25 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         <Menu className="size-5" />
                     </button>
                     <img src="/pinpoint-logo.png" alt="Pinpoint" className="h-5 w-auto object-contain" />
-                    {showMobileMessages && unreadMessages > 0 && (
-                        <Link
-                            href="/admin/founder/messages"
-                            className="ml-auto flex items-center gap-1.5 rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold text-white"
+                    <div className="ml-auto flex items-center gap-2">
+                        {showMobileMessages && unreadMessages > 0 && (
+                            <Link
+                                href="/admin/founder/messages"
+                                className="flex items-center gap-1.5 rounded-full bg-zinc-900 px-2.5 py-0.5 text-[11px] font-bold text-white"
+                            >
+                                <Icon icon="solar:inbox-linear" className="size-3.5" />
+                                {unreadMessages}
+                            </Link>
+                        )}
+                        <button
+                            type="button"
+                            onClick={logout}
+                            className="flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                         >
-                            <Icon icon="solar:inbox-linear" className="size-3.5" />
-                            {unreadMessages}
-                        </Link>
-                    )}
+                            <Icon icon="solar:logout-2-linear" className="size-3.5" />
+                            <span>Sign Out</span>
+                        </button>
+                    </div>
                 </header>
 
                 <div className="relative z-0 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>

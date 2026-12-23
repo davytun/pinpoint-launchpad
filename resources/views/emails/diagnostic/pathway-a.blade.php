@@ -6,7 +6,7 @@
 
 {{-- Greeting --}}
 <p style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#374151;line-height:1.5;">
-    Hi there,
+    Hi {{ $session->name ?: 'there' }},
 </p>
 
 {{-- Headline --}}

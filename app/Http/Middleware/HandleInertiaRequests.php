@@ -4,10 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Support\NotificationPresenter;
 use App\Support\Seo;
+use Closure;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\Response;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -28,6 +30,24 @@ class HandleInertiaRequests extends Middleware
     public function version(Request $request): ?string
     {
         return parent::version($request);
+    }
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = parent::handle($request, $next);
+
+        $vary = $response->headers->get('Vary');
+        $varyValues = $vary ? array_map('trim', explode(',', $vary)) : [];
+        if (! in_array('X-Inertia', $varyValues, true)) {
+            $varyValues[] = 'X-Inertia';
+            $response->headers->set('Vary', implode(', ', $varyValues));
+        }
+
+        if ($request->header('X-Inertia')) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        }
+
+        return $response;
     }
 
     /**
@@ -52,7 +72,7 @@ class HandleInertiaRequests extends Middleware
             'seo' => Seo::forRequest($request),
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
-                'user' => $staff,
+                'user' => $staff?->only(['id', 'name', 'email', 'role']),
                 'founder' => $founder?->only(['id', 'email', 'full_name', 'company_name', 'avatar']),
                 'investor' => $investor?->only(['id', 'email', 'account_status', 'kyc_status']),
             ],
@@ -61,6 +81,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => $request->session()->get('error'),
                 'info' => $request->session()->get('info'),
                 'agreement_url' => $request->session()->get('agreement_url'),
+                'assessment_submitted' => $request->session()->get('assessment_submitted'),
             ],
             'admin_unread_messages' => $staff?->canAccessFounderAdmin()
                 ? $staff->adminUnreadMessagesCount()

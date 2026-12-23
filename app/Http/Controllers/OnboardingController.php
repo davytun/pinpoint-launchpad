@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\FounderSetupInviteMail;
 use App\Models\Founder;
 use App\Models\Payment;
+use App\Models\PiaApplication;
 use App\Models\Signature;
 use App\Services\BoldSignService;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ class OnboardingController extends Controller
     public function continueFromInvite(Request $request): mixed
     {
         $token = $request->query('token');
-        $invite = is_string($token) ? Cache::pull('pia_agreement_invite_'.$token) : null;
+        $invite = is_string($token) ? Cache::get('pia_agreement_invite_'.$token) : null;
 
         if (! is_array($invite) || empty($invite['payment_id'])) {
             return redirect()->route('assessment')
@@ -35,6 +36,9 @@ class OnboardingController extends Controller
         }
 
         $request->session()->put('payment_id', $payment->id);
+        if (! empty($invite['pia_application_id'])) {
+            $request->session()->put('pia_application_id', $invite['pia_application_id']);
+        }
         if ($payment->diagnostic_session_id) {
             $request->session()->put('diagnostic_session_id', $payment->diagnostic_session_id);
         }
@@ -102,10 +106,21 @@ class OnboardingController extends Controller
             ]);
         }
 
-        // No confirmed details yet — show pre-signing form
+        // Resolve known founder & company details from DiagnosticSession or PIA application
+        [$knownName, $knownCompany] = $this->resolveKnownFounderDetails($request, $payment);
+
+        // Auto-prepare the BoldSign document when both name and company are already known
+        // (unless the user just declined and needs a chance to edit their details).
+        if ($knownName !== '' && $knownCompany !== '' && ! session('info')) {
+            return $this->prepareSignatureAndRender($request, $payment, $knownName, $knownCompany);
+        }
+
+        // Fallback when details are incomplete — show pre-filled confirmation form
         return Inertia::render('Onboarding/ConfirmDetails', [
             'email' => $payment->customer_email,
             'tier_label' => $tierLabel,
+            'default_full_name' => $knownName,
+            'default_company_name' => $knownCompany,
             'info' => session('info'),
         ]);
     }
@@ -125,12 +140,45 @@ class OnboardingController extends Controller
                 ->with('error', 'Please complete payment first.');
         }
 
+        return $this->prepareSignatureAndRender(
+            $request,
+            $payment,
+            trim((string) $request->full_name),
+            trim((string) $request->company_name),
+        );
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function resolveKnownFounderDetails(Request $request, Payment $payment): array
+    {
+        $name = trim((string) ($payment->diagnosticSession?->name ?? ''));
+        $company = trim((string) ($payment->diagnosticSession?->company_name ?? ''));
+
+        if ($name === '' || $company === '') {
+            $piaId = $request->session()->get('pia_application_id');
+            $pia = $piaId
+                ? PiaApplication::query()->find($piaId)
+                : PiaApplication::query()
+                    ->whereRaw('LOWER(email) = ?', [strtolower((string) $payment->customer_email)])
+                    ->latest('id')
+                    ->first();
+
+            if ($pia) {
+                $name = $name !== '' ? $name : trim((string) $pia->name);
+                $company = $company !== '' ? $company : trim((string) $pia->company);
+            }
+        }
+
+        return [$name, $company];
+    }
+
+    private function prepareSignatureAndRender(Request $request, Payment $payment, string $fullName, string $company): mixed
+    {
         $email = $payment->customer_email;
-        $fullName = $request->full_name;
-        $company = $request->company_name;
         $tierLabel = ucfirst($payment->tier);
 
-        // Create the BoldSign document with real founder details
         $result = $this->boldSign->createDocumentFromTemplate([
             'email' => $email,
             'name' => $fullName,
@@ -141,10 +189,8 @@ class OnboardingController extends Controller
             'date' => now()->format('d M Y'),
         ]);
 
-        // Get embed URL and cache it on the record
         $embedResult = $this->boldSign->getEmbeddedSignUrl($result['document_id'], $email);
 
-        // Create or update the Signature record
         $signature = $payment->signature ?? new Signature(['payment_id' => $payment->id]);
 
         $signature->fill([

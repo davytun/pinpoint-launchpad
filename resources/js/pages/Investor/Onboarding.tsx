@@ -15,7 +15,18 @@ const inputClassName =
     'h-12 rounded-xl border-zinc-200 bg-white text-zinc-950 placeholder:text-zinc-400 focus-visible:border-[#3A54A5] focus-visible:ring-[#3A54A5]/20';
 
 export default function Onboarding() {
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors } = useForm<{
+        investor_type: InvestorType;
+        full_name: string;
+        email: string;
+        phone: string;
+        address: string;
+        company_name: string;
+        password: string;
+        password_confirmation: string;
+        terms_agreed: boolean;
+        aml_confirmed: boolean;
+    }>({
         investor_type: 'individual' as InvestorType,
         full_name: '',
         email: '',
@@ -24,8 +35,8 @@ export default function Onboarding() {
         company_name: '',
         password: '',
         password_confirmation: '',
-        terms_agreed: false,
-        aml_confirmed: false,
+        terms_agreed: false as boolean,
+        aml_confirmed: false as boolean,
     });
 
     const isCorporate = data.investor_type === 'corporate';

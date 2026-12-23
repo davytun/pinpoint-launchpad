@@ -2,6 +2,10 @@
 
 use App\Models\User;
 
+beforeEach(function () {
+    config(['auth.admin_two_factor_enabled' => true]);
+});
+
 test('admin login screen can be rendered', function () {
     $this->get(route('admin.login'))
         ->assertOk()

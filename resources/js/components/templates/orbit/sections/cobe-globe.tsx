@@ -37,7 +37,7 @@ export function CobeGlobe({ className }: { className?: string }) {
                 state.phi = phi;
                 phi += 0.01;
             },
-        });
+        } as unknown as Parameters<typeof createGlobe>[1]);
 
         return () => {
             globe.destroy();

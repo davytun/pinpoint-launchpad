@@ -8,10 +8,10 @@ import SideRays from '@/components/SideRays';
 
 const ease = [0.16, 1, 0.3, 1] as [number, number, number, number];
 
-interface LoginForm {
+type LoginForm = {
     email: string;
     password: string;
-}
+};
 
 export default function AdminLogin({ status }: { status?: string }) {
     const [showPassword, setShowPassword] = useState(false);

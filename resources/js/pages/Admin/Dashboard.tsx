@@ -165,14 +165,14 @@ const revenueChartConfig = {
     },
 } satisfies ChartConfig;
 
-function RevenueAreaChart({ data, thisMonth }: { data: MonthlyRevenue[]; thisMonth: number }) {
+function RevenueAreaChart({ data, thisMonth, currency = 'NGN' }: { data: MonthlyRevenue[]; thisMonth: number; currency?: GrowthCurrency }) {
     return (
         <div className="flex h-[380px] min-w-0 flex-col border border-zinc-200/80 bg-white p-5 sm:p-6">
             <div className="mb-2 flex items-center justify-between">
-                <p className="text-[13px] font-medium text-zinc-500">Monthly Revenue</p>
+                <p className="text-[13px] font-medium text-zinc-500">Monthly Revenue ({currency})</p>
                 <SolarIcon name="solar:graph-up-linear" className="text-zinc-400" />
             </div>
-            <p className="mb-6 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{fmtCurrency(thisMonth)}</p>
+            <p className="mb-6 text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{fmtCurrency(thisMonth, currency)}</p>
             <div className="min-h-40 flex-1">
                 <ChartContainer config={revenueChartConfig} className="h-full w-full">
                     <AreaChart data={data} margin={{ top: 5, right: 0, left: 0, bottom: 0 }}>
@@ -184,7 +184,7 @@ function RevenueAreaChart({ data, thisMonth }: { data: MonthlyRevenue[]; thisMon
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E4E7" opacity={0.5} />
                         <XAxis dataKey="month" tick={{ fill: '#A1A1AA', fontSize: 10 }} axisLine={false} tickLine={false} tickMargin={8} />
-                        <ChartTooltip content={<ChartTooltipContent formatter={(v) => fmtCurrency(Number(v))} hideLabel />} />
+                        <ChartTooltip content={<ChartTooltipContent formatter={(v) => fmtCurrency(Number(v), currency)} hideLabel />} />
                         <Area type="monotone" dataKey="revenue" stroke="#18181B" strokeWidth={2} fillOpacity={1} fill="url(#colorRev)" />
                     </AreaChart>
                 </ChartContainer>
@@ -252,57 +252,6 @@ function AuditDonut({ data }: { data: AuditBreakdownItem[] }) {
     );
 }
 
-// ─── Funnel ───────────────────────────────────────────────────────────────────
-
-function FunnelChart({ data }: { data: FunnelMetrics }) {
-    const max = data.signed_up || 1;
-
-    const steps = [
-        { label: 'Signed Up', value: data.signed_up },
-        { label: 'Diagnostic', value: data.completed_diagnostic },
-        { label: 'Documents', value: data.uploaded_documents },
-        { label: 'Audit Complete', value: data.audit_complete },
-    ];
-
-    return (
-        <div className="min-w-0 border border-zinc-200/80 bg-white p-5 sm:p-6">
-            <div className="mb-6 flex items-center justify-between">
-                <p className="text-[13px] font-medium text-zinc-500">Onboarding Funnel</p>
-                <SolarIcon name="solar:filter-linear" className="text-zinc-400" />
-            </div>
-
-            <div className="space-y-4">
-                {steps.map((step, idx) => {
-                    const percentage = Math.round((step.value / max) * 100);
-                    const prevValue = idx === 0 ? step.value : steps[idx - 1].value;
-                    const dropoff = idx === 0 ? 0 : prevValue > 0 ? Math.round(((prevValue - step.value) / prevValue) * 100) : 0;
-
-                    return (
-                        <div key={step.label} className="relative">
-                            <div className="mb-1.5 flex items-end justify-between">
-                                <span className="text-[13px] font-semibold text-zinc-900">{step.label}</span>
-                                <div className="flex items-center gap-2">
-                                    {idx > 0 && dropoff > 0 && <span className="text-[11px] font-medium text-red-500">-{dropoff}% drop</span>}
-                                    <span className="text-[13px] font-semibold text-zinc-900 tabular-nums">{step.value}</span>
-                                </div>
-                            </div>
-                            <div className="h-1.5 w-full overflow-hidden bg-zinc-100">
-                                <div
-                                    className="h-full transition-all duration-500"
-                                    style={{
-                                        width: `${percentage}%`,
-                                        backgroundColor: `rgba(58, 84, 165, ${1 - idx * 0.18})`,
-                                    }}
-                                />
-                            </div>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
-    );
-}
-
 // ─── System Alerts ────────────────────────────────────────────────────────────
 
 function SystemAlertsWidget({ alerts }: { alerts?: SystemAlert[] }) {
@@ -362,85 +311,6 @@ function ChangeChip({ pct }: { pct: number | null }) {
         <span className={cn('text-[11px] font-semibold', up ? 'text-emerald-600' : 'text-rose-600')}>
             {up ? '▲' : '▼'} {Math.abs(pct)}% <span className="font-normal text-zinc-400">vs last month</span>
         </span>
-    );
-}
-
-function CeoOverview({ data, currency = 'NGN' }: { data: CeoOverviewData; currency?: GrowthCurrency }) {
-    const users = data.active_users;
-    const totalUsers = users.founders + users.investors + users.staff;
-    const otherCurrency: GrowthCurrency = currency === 'NGN' ? 'USD' : 'NGN';
-    const cards: { label: string; value: string; sub: ReactNode; href: string }[] = [
-        {
-            label: `Revenue · ${data.period_label}`,
-            value: fmtCurrency(data.revenue[currency].current, currency),
-            sub: (
-                <>
-                    <span className="mr-2 text-[11px] text-zinc-500">{fmtCurrency(data.revenue[otherCurrency].current, otherCurrency)}</span>
-                    <ChangeChip pct={data.revenue[currency].change_pct} />
-                </>
-            ),
-            href: '/admin/revenue',
-        },
-        { label: 'New inquiries', value: String(data.inquiries.current), sub: <ChangeChip pct={data.inquiries.change_pct} />, href: '/admin/pia-requests' },
-        { label: 'New assessments', value: String(data.assessments.current), sub: <ChangeChip pct={data.assessments.change_pct} />, href: '/admin/assessments' },
-        {
-            label: 'Active users',
-            value: String(totalUsers),
-            sub: (
-                <span className="text-[11px] text-zinc-500">
-                    {users.founders} founders · {users.investors} investors · {users.staff} staff
-                </span>
-            ),
-            href: '/admin/activity',
-        },
-    ];
-
-    return (
-        <div className="mb-6">
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-                {cards.map((c) => (
-                    <Link key={c.label} href={c.href} className="block">
-                        <DeskCard className="h-full transition-shadow hover:shadow-[0_8px_28px_-10px_rgba(15,23,42,0.12)]">
-                            <div className="p-4 sm:p-5">
-                                <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">{c.label}</span>
-                                <p className="mt-3 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">{c.value}</p>
-                                <div className="mt-2.5 flex flex-wrap items-center">{c.sub}</div>
-                            </div>
-                        </DeskCard>
-                    </Link>
-                ))}
-            </div>
-            <p className="mt-2 px-1 text-[11px] text-zinc-400">
-                Month to date. Inquiries = contact messages + payment requests. Active = signed in within 30 days (staff: 7 days).
-            </p>
-
-            <DeskCard className="mt-4">
-                <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
-                    <div>
-                        <h2 className="text-[15px] font-semibold text-zinc-950">Team activity</h2>
-                        <p className="mt-0.5 text-[12px] text-zinc-500">What your team did most recently</p>
-                    </div>
-                    <Link href="/admin/activity" className="rounded-lg bg-zinc-100 px-3 py-1.5 text-[12px] font-semibold text-zinc-700 hover:bg-zinc-200/80">
-                        View all
-                    </Link>
-                </div>
-                {data.team_activity.length === 0 ? (
-                    <p className="px-5 py-8 text-center text-[13px] text-zinc-500">No team activity yet.</p>
-                ) : (
-                    <ul className="divide-y divide-zinc-100">
-                        {data.team_activity.map((a) => (
-                            <li key={a.id} className="flex items-baseline justify-between gap-4 px-5 py-3">
-                                <p className="min-w-0 truncate text-[13px] text-zinc-700">
-                                    <span className="font-semibold text-zinc-950">{a.actor}</span> · {a.label}
-                                    {a.subject && <span className="text-zinc-500"> — {a.subject}</span>}
-                                </p>
-                                <span className="shrink-0 text-[11.5px] text-zinc-400">{a.ago}</span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </DeskCard>
-        </div>
     );
 }
 
@@ -541,12 +411,14 @@ function FounderDeskHome({
     recent_activity,
     isAnalyst,
     isSuperAdmin,
+    currency = 'NGN',
 }: {
     metrics: Metrics;
     needs_attention: NeedsAttentionItem[];
     recent_activity: ActivityItem[];
     isAnalyst: boolean;
     isSuperAdmin: boolean;
+    currency?: GrowthCurrency;
 }) {
     const showFinance = isSuperAdmin && (metrics.revenue_by_currency != null || metrics.revenue_this_month != null);
     const breakdown = metrics.audit_breakdown ?? [];
@@ -708,7 +580,7 @@ function FounderDeskHome({
                         <div>
                             <p className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">This month</p>
                             <p className="mt-2 text-[22px] font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                {fmtCurrency(metrics.revenue_this_month ?? 0)}
+                                {fmtCurrency(metrics.revenue_this_month ?? 0, currency)}
                             </p>
                         </div>
                         <div>
@@ -728,7 +600,7 @@ function FounderDeskHome({
                         <div className="flex flex-wrap gap-2 border-t border-zinc-100 px-5 py-4">
                             {(['foundation', 'growth', 'institutional'] as const).map((tier) => (
                                 <StatusPill key={tier} tone="zinc">
-                                    {tier}: {fmtCurrency(metrics.revenue_by_tier![tier])}
+                                    {tier}: {fmtCurrency(metrics.revenue_by_tier![tier], currency)}
                                 </StatusPill>
                             ))}
                         </div>
@@ -969,6 +841,7 @@ export default function AdminDashboard({
                             recent_activity={recent_activity}
                             isAnalyst={isAnalyst}
                             isSuperAdmin={isSuperAdmin}
+                            currency={currency}
                         />
                     </div>
                 </div>
@@ -1385,7 +1258,7 @@ export default function AdminDashboard({
                                 <MonthlyGrowthCard data={growth} />
                                 {(metrics.monthly_revenue?.length ?? 0) > 0 && (
                                     <DeskCard className="p-5 sm:p-6">
-                                        <RevenueAreaChart data={metrics.monthly_revenue!} thisMonth={metrics.revenue_this_month ?? 0} />
+                                        <RevenueAreaChart data={metrics.monthly_revenue!} thisMonth={metrics.revenue_this_month ?? 0} currency={currency} />
                                     </DeskCard>
                                 )}
                                 <EcosystemFunnelCard funnel={growth.funnel} />

@@ -9,7 +9,6 @@ use App\Observers\PaymentObserver;
 use App\Services\BoldSignService;
 use App\Services\DocumentService;
 use App\Services\MessageService;
-use App\Services\PaystackService;
 use App\Services\ScoringService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Schema;
@@ -30,7 +29,6 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         $this->app->singleton(ScoringService::class);
-        $this->app->singleton(PaystackService::class);
         $this->app->singleton(BoldSignService::class);
         $this->app->singleton(DocumentService::class);
         $this->app->singleton(MessageService::class);

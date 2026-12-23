@@ -18,8 +18,6 @@ export function useNotificationPolling(enabled: boolean, intervalMs = 45000) {
 
             router.reload({
                 only: ['platform_unread_notifications', 'platform_recent_notifications'],
-                preserveScroll: true,
-                preserveState: true,
             });
         };
 

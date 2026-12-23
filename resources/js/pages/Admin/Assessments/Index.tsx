@@ -97,7 +97,7 @@ export default function AssessmentsIndex({ applications, activeStatus, statusCou
         body: '',
         amount: 500,
         currency: 'USD' as 'USD' | 'NGN',
-        attach_invoice: true,
+        attach_invoice: true as boolean,
     });
 
     const paymentForm = useForm({

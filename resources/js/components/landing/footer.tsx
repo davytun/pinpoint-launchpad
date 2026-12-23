@@ -23,7 +23,7 @@ export default function Footer() {
                 <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
                     {/* Brand Column */}
                     <div className="space-y-4">
-                        <PinpointLogo height={26} variant="white" />
+                        <PinpointLogo height={26} variant="dark" />
                         <p className="max-w-xs text-sm leading-relaxed text-zinc-400 md:text-base">
                             Helping founders build investment-readiness profiles investors can review on Pinpoint.
                         </p>

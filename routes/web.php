@@ -394,12 +394,7 @@ Route::get('/cookies', function () {
 Route::prefix('checkout')->name('checkout.')->group(function () {
     Route::get('/', [CheckoutController::class, 'index'])->name('index');
     Route::post('/request', [CheckoutController::class, 'submitDiagnosticPiaRequest'])->name('request')->middleware('throttle:5,1');
-    Route::get('/success', [CheckoutController::class, 'success'])->name('success');
-    Route::get('/cancel', [CheckoutController::class, 'cancel'])->name('cancel');
 });
-
-// Paystack webhook — CSRF excluded in bootstrap/app.php
-Route::post('/webhooks/paystack', [CheckoutController::class, 'webhook'])->name('webhooks.paystack');
 
 Route::prefix('onboarding')->name('onboarding.')->group(function () {
     Route::get('/continue', [OnboardingController::class, 'continueFromInvite'])->name('continue')->middleware('throttle:10,1');

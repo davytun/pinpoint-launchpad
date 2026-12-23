@@ -255,14 +255,17 @@ function RejectKycModal({
         );
     }
 
+    const submitRef = useRef(handleSubmit);
+    submitRef.current = handleSubmit;
+
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
             if (e.key === 'Escape') onClose();
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') handleSubmit();
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submitRef.current();
         }
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [notes, handleSubmit, onClose]);
+    }, [onClose]);
 
     return (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4">

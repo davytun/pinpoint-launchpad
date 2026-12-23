@@ -39,7 +39,7 @@ export function CobeGlobe({ className }: CobeGlobeProps) {
                 state.phi = phi;
                 phi += 0.005; // Slightly slower, smoother rotation
             },
-        });
+        } as unknown as Parameters<typeof createGlobe>[1]);
 
         return () => {
             globe.destroy();

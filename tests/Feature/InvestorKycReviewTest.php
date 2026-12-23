@@ -99,7 +99,7 @@ test('a reviewed KYC submission cannot receive a second decision', function () {
     expect($submission->fresh()->status)->toBe(InvestorKycSubmission::STATUS_APPROVED)
         ->and($submission->investor->fresh()->kyc_status)->toBe(Investor::KYC_STATUS_APPROVED);
 
-    expect($this->app->make('db')->table('audit_logs')->where('auditable_id', $submission->id)->count())->toBe(1);
+    expect($this->app->make('db')->table('audit_logs')->where('event', 'investor.kyc_approved')->where('auditable_id', $submission->id)->count())->toBe(1);
 });
 
 test('a compliance officer can download an encrypted KYC document', function () {

@@ -61,11 +61,11 @@ function statusTone(status: string): 'ok' | 'wait' | 'bad' {
 
 function DiligenceSubmitForm({ profiles }: { profiles: EligibleProfile[] }) {
     const [slug, setSlug] = useState(profiles[0]?.slug ?? '');
-    const form = useForm({
+    const form = useForm<{ category: (typeof CATEGORIES)[number]['value']; subject: string; request_details: string; data_room_required: boolean }>({
         category: 'general_clarification' as (typeof CATEGORIES)[number]['value'],
         subject: '',
         request_details: '',
-        data_room_required: false,
+        data_room_required: false as boolean,
     });
 
     function submit(e: FormEvent) {

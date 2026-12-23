@@ -123,18 +123,22 @@ class AdminDashboardController extends Controller
                 ->count();
         }
 
+        $currency = app(GrowthAnalyticsService::class)->resolveCurrency((string) request('currency', 'NGN'));
+
         // Platform finance + Founder desk finance snapshot (superadmin only).
         if (($showPlatform || $desk === 'founder') && $user->canAccessFinancials()) {
-            $metrics['total_revenue'] = Payment::where('status', 'paid')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount');
+            $paidInCurrency = fn () => Payment::where('status', 'paid')->where('currency', $currency);
+
+            $metrics['total_revenue'] = (int) $paidInCurrency()->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount');
             $metrics['revenue_by_currency'] = self::revenueByCurrency($startDate);
-            $metrics['revenue_this_month'] = Payment::where('status', 'paid')
+            $metrics['revenue_this_month'] = (int) $paidInCurrency()
                 ->whereMonth('paid_at', now()->month)
                 ->whereYear('paid_at', now()->year)
                 ->sum('total_amount');
             $metrics['revenue_by_tier'] = [
-                'foundation' => Payment::where('status', 'paid')->where('tier', 'foundation')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
-                'growth' => Payment::where('status', 'paid')->where('tier', 'growth')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
-                'institutional' => Payment::where('status', 'paid')->where('tier', 'institutional')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
+                'foundation' => (int) $paidInCurrency()->where('tier', 'foundation')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
+                'growth' => (int) $paidInCurrency()->where('tier', 'growth')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
+                'institutional' => (int) $paidInCurrency()->where('tier', 'institutional')->when($startDate, fn ($q) => $q->where('paid_at', '>=', $startDate))->sum('total_amount'),
             ];
 
             $monthly = [];
@@ -142,7 +146,7 @@ class AdminDashboardController extends Controller
                 $date = now()->subMonths($i);
                 $monthly[] = [
                     'month' => $date->format('M'),
-                    'revenue' => (int) Payment::where('status', 'paid')
+                    'revenue' => (int) $paidInCurrency()
                         ->whereMonth('paid_at', $date->month)
                         ->whereYear('paid_at', $date->year)
                         ->sum('total_amount'),
@@ -330,8 +334,6 @@ class AdminDashboardController extends Controller
 
         $pendingPiaRequests = [];
         // Full PIA list lives on /admin/founder/pia-requests — overview only uses pending_pia_count + needs_attention.
-
-        $currency = app(GrowthAnalyticsService::class)->resolveCurrency((string) request('currency', 'NGN'));
 
         return Inertia::render('Admin/Dashboard', [
             'metrics' => $metrics,

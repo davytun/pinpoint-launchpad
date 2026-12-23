@@ -5,6 +5,10 @@ use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PragmaRX\Google2FA\Google2FA;
 
+beforeEach(function () {
+    config(['auth.admin_two_factor_enabled' => true]);
+});
+
 test('operations staff cannot enter an admin desk before configuring two factor authentication', function () {
     $analyst = User::factory()->create(['role' => 'analyst']);
 

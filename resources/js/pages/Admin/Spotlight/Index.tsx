@@ -262,14 +262,17 @@ function SpotlightDrawer({
         );
     }
 
+    const saveCopyRef = useRef(saveCopy);
+    saveCopyRef.current = saveCopy;
+
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
             if (e.key === 'Escape') onClose();
-            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') saveCopy();
+            if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') saveCopyRef.current();
         }
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [oneLiner, summary, onClose, saveCopy]);
+    }, [onClose]);
 
     const canPublish = profile.is_published || profile.publish_requirements.length === 0;
 

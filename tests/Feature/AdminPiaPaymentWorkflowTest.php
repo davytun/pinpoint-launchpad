@@ -196,15 +196,15 @@ test('the secure agreement link establishes the paid founder session once', func
         return true;
     });
 
-    // Invite link is one-shot: consume token, establish session, land on confirm-details.
+    // Invite link remains reusable across clicks and routes to onboarding.sign.
     $this->followingRedirects()
         ->get($agreementMail->agreementUrl)
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('Onboarding/ConfirmDetails'));
+        ->assertInertia(fn ($page) => $page->component('Onboarding/Sign'));
 
     expect(session('payment_id'))->toBe(Payment::query()->sole()->id)
         ->and(session('diagnostic_session_id'))->toBe($diagnostic->id);
 
     $this->get($agreementMail->agreementUrl)
-        ->assertRedirect(route('assessment'));
+        ->assertRedirect(route('onboarding.sign'));
 });

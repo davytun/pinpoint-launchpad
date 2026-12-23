@@ -45,6 +45,17 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Invited through Team Management and not signed in yet. Accounts created before
+     * invitations existed (no invited_at) are never treated as pending.
+     */
+    public function hasPendingInvite(): bool
+    {
+        return $this->invited_at !== null
+            && $this->last_login_at === null
+            && ! $this->hasEnabledTwoFactorAuthentication();
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->role === 'superadmin';

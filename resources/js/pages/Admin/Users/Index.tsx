@@ -1,5 +1,9 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Mail, Plus, Trash2, UserPen } from 'lucide-react';
+import { LoaderCircle, Mail, Plus, Trash2, UserPen } from 'lucide-react';
+import { useState } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -47,14 +51,23 @@ const roleLabel: Record<string, string> = {
 export default function AdminUsersIndex({ users }: PageProps) {
     const { flash } = usePage<{ flash: { success?: string; error?: string } }>().props;
 
-    function resend(id: number) {
-        if (!confirm('Send a new invitation? This replaces their temporary password.')) return;
-        router.post(route('admin.users.resend-invite', { user: id }));
-    }
+    const [pending, setPending] = useState<{ kind: 'resend' | 'delete'; member: TeamMember } | null>(null);
+    const [busy, setBusy] = useState(false);
 
-    function destroy(id: number) {
-        if (!confirm('Remove this team member? Their audit assignments will be cleared.')) return;
-        router.delete(route('admin.users.destroy', { user: id }));
+    function runPending() {
+        if (!pending) return;
+        const options = {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onSuccess: () => setPending(null),
+            onError: () => setPending(null),
+        };
+        if (pending.kind === 'resend') {
+            router.post(route('admin.users.resend-invite', { user: pending.member.id }), {}, options);
+        } else {
+            router.delete(route('admin.users.destroy', { user: pending.member.id }), options);
+        }
     }
 
     return (
@@ -155,7 +168,22 @@ export default function AdminUsersIndex({ users }: PageProps) {
                                                 {u.status === 'active' ? 'Active' : 'Invited'}
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.last_login_at ?? 'Never'}</td>
+                                        <td className="px-6 py-4 text-[12.5px] font-medium">
+                                            {u.last_login_at ? (
+                                                <span className="text-zinc-600">{u.last_login_at}</span>
+                                            ) : u.is_self ? (
+                                                <span className="text-emerald-700">Signed in now</span>
+                                            ) : u.status === 'invited' ? (
+                                                <span className="text-amber-700">Never</span>
+                                            ) : (
+                                                <span
+                                                    className="text-zinc-400"
+                                                    title="Signed in before sign-in tracking was added. It updates the next time they sign in."
+                                                >
+                                                    Not recorded yet
+                                                </span>
+                                            )}
+                                        </td>
                                         <td className="px-6 py-4 text-[12.5px] font-medium text-zinc-600">{u.two_factor_enabled ? 'On' : 'Off'}</td>
                                         <td className="px-6 py-4 text-right">
                                             <div className="flex items-center justify-end gap-1 text-zinc-400">
@@ -168,7 +196,7 @@ export default function AdminUsersIndex({ users }: PageProps) {
                                                 </Link>
                                                 {u.status === 'invited' && !u.is_self && (
                                                     <button
-                                                        onClick={() => resend(u.id)}
+                                                        onClick={() => setPending({ kind: 'resend', member: u })}
                                                         className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-zinc-100 hover:text-zinc-800"
                                                         title="Resend invite"
                                                     >
@@ -177,7 +205,7 @@ export default function AdminUsersIndex({ users }: PageProps) {
                                                 )}
                                                 {!u.is_self && (
                                                     <button
-                                                        onClick={() => destroy(u.id)}
+                                                        onClick={() => setPending({ kind: 'delete', member: u })}
                                                         className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-rose-50 hover:text-rose-600"
                                                         title="Remove"
                                                     >
@@ -193,6 +221,29 @@ export default function AdminUsersIndex({ users }: PageProps) {
                     )}
                 </div>
             </div>
+            <Dialog open={pending !== null} onOpenChange={(open) => !open && !busy && setPending(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{pending?.kind === 'delete' ? `Remove ${pending.member.name}?` : 'Send a new invitation?'}</DialogTitle>
+                        <DialogDescription>
+                            {pending?.kind === 'delete'
+                                ? 'They will lose access immediately and any founders assigned to them will become unassigned.'
+                                : `${pending?.member.name} gets a new temporary password by email. The old one stops working.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="outline" disabled={busy}>
+                                Cancel
+                            </Button>
+                        </DialogClose>
+                        <Button type="button" variant={pending?.kind === 'delete' ? 'destructive' : 'default'} disabled={busy} onClick={runPending}>
+                            {busy && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                            {pending?.kind === 'delete' ? 'Remove member' : 'Send invitation'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AdminLayout>
     );
 }

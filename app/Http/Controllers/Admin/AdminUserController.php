@@ -32,7 +32,7 @@ class AdminUserController extends Controller
                 'role' => $u->role,
                 'assigned_founders_count' => $u->assigned_founders_count,
                 'last_login_at' => $u->last_login_at?->diffForHumans(),
-                'status' => $u->last_login_at ? 'active' : 'invited',
+                'status' => $u->hasPendingInvite() ? 'invited' : 'active',
                 'two_factor_enabled' => $u->hasEnabledTwoFactorAuthentication(),
                 'created_at' => $u->created_at->format('d M Y'),
                 'is_self' => $u->id === Auth::id(),
@@ -57,7 +57,7 @@ class AdminUserController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'unique:users,email'],
             'role' => ['required', 'in:superadmin,analyst,compliance,investor_relations'],
-            'password' => ['required', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'max:72'],
         ]);
 
         $member = User::create([
@@ -82,8 +82,8 @@ class AdminUserController extends Controller
 
     public function resendInvite(Request $request, User $user): RedirectResponse
     {
-        if ($user->last_login_at) {
-            return back()->withErrors(['general' => 'This member has already signed in. Use the password reset flow instead.']);
+        if (! $user->hasPendingInvite()) {
+            return back()->withErrors(['general' => 'Only members who have not signed in yet can be re-invited.']);
         }
 
         $temporary = Str::password(14, symbols: false);

@@ -76,7 +76,8 @@ test('a member with a temporary password is redirected to change it, then releas
 test('resend invite issues a new temporary password only for members who never signed in', function () {
     Mail::fake();
     $ceo = User::factory()->create(['role' => 'superadmin']);
-    $pending = User::factory()->create(['role' => 'analyst', 'last_login_at' => null]);
+    $pending = User::factory()->create(['role' => 'analyst', 'invited_at' => now(), 'last_login_at' => null]);
+    $legacy = User::factory()->create(['role' => 'analyst', 'invited_at' => null, 'last_login_at' => null]);
     $active = User::factory()->create(['role' => 'analyst', 'last_login_at' => now()]);
     $oldHash = $pending->password;
 
@@ -87,4 +88,8 @@ test('resend invite issues a new temporary password only for members who never s
 
     $this->actingAs($ceo)->post(route('admin.users.resend-invite', $active))->assertSessionHasErrors('general');
     Mail::assertSent(TeamMemberInviteMail::class, 1);
+
+    $legacyHash = $legacy->password;
+    $this->actingAs($ceo)->post(route('admin.users.resend-invite', $legacy))->assertSessionHasErrors('general');
+    expect($legacy->fresh()->password)->toBe($legacyHash);
 });

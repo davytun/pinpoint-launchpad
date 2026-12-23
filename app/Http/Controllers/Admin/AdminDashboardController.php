@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\PiaApplication;
 use App\Models\SpotlightEntry;
 use App\Models\User;
+use App\Services\GrowthAnalyticsService;
 use App\Support\AdminActivity;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -330,6 +331,8 @@ class AdminDashboardController extends Controller
         $pendingPiaRequests = [];
         // Full PIA list lives on /admin/founder/pia-requests — overview only uses pending_pia_count + needs_attention.
 
+        $currency = app(GrowthAnalyticsService::class)->resolveCurrency((string) request('currency', 'NGN'));
+
         return Inertia::render('Admin/Dashboard', [
             'metrics' => $metrics,
             'recent_activity' => $recentActivity,
@@ -337,6 +340,8 @@ class AdminDashboardController extends Controller
             'system_alerts' => $systemAlerts,
             'dealflow_handoff' => $dealflowHandoff,
             'ceo_overview' => ($showPlatform && $user->isSuperAdmin()) ? $this->ceoOverview() : null,
+            'growth' => ($showPlatform && $user->isSuperAdmin()) ? app(GrowthAnalyticsService::class)->buildAnalytics($dateRange, $currency) : null,
+            'currency' => $currency,
             'pending_pia_requests' => $pendingPiaRequests,
             'user_role' => $user->role,
             'date_range' => $dateRange,

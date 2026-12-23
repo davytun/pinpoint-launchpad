@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AdminBlogController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AdminDocumentController;
 use App\Http\Controllers\Admin\AdminFounderController;
+use App\Http\Controllers\Admin\AdminGrowthController;
 use App\Http\Controllers\Admin\AdminMessageController;
 use App\Http\Controllers\Admin\AdminPasswordController;
 use App\Http\Controllers\Admin\AdminProfileController;
@@ -128,6 +129,18 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
         Route::get('/settings', [AdminSettingsController::class, 'index'])->name('settings.index');
         Route::patch('/settings', [AdminSettingsController::class, 'update'])->name('settings.update');
         Route::get('/activity', [AdminActivityController::class, 'index'])->name('activity.index');
+        Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth');
+        Route::get('/growth/export', [AdminGrowthController::class, 'export'])->name('growth.export');
+        Route::get('/growth/export-excel', [AdminGrowthController::class, 'exportExcel'])->name('growth.export-excel');
+        Route::get('/growth/export-pdf', [AdminGrowthController::class, 'exportPdf'])->name('growth.export-pdf');
+        Route::prefix('analytics')->name('analytics.')->group(function () {
+            Route::get('/growth', [AdminGrowthController::class, 'index'])->name('growth');
+            Route::get('/users', [AdminGrowthController::class, 'users'])->name('users');
+            Route::get('/financial', [AdminGrowthController::class, 'financial'])->name('financial');
+            Route::get('/founders', [AdminGrowthController::class, 'founders'])->name('founders');
+            Route::get('/outreach', [AdminGrowthController::class, 'outreach'])->name('outreach');
+            Route::get('/exports', [AdminGrowthController::class, 'exports'])->name('exports');
+        });
         Route::get('/revenue', [AdminDashboardController::class, 'revenue'])->name('revenue');
 
         Route::prefix('blog')->name('blog.')->group(function () {

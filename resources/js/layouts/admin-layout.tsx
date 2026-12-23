@@ -280,11 +280,11 @@ function SidebarContent({
                     <nav className="flex flex-col space-y-1">
                         {showPlatformNav && (
                             <>
-                                <NavSection label="Platform" collapsed={collapsed} />
+                                <NavSection label="Overview" collapsed={collapsed} />
                                 <NavItem
                                     href="/admin"
                                     icon="solar:widget-2-linear"
-                                    label="Dashboard"
+                                    label="Overview"
                                     active={isExactActive('/admin')}
                                     collapsed={collapsed}
                                     onClick={onNav}
@@ -300,10 +300,18 @@ function SidebarContent({
                                 />
                                 <NavSection label="Operations" collapsed={collapsed} />
                                 <NavItem
-                                    href="/admin/pia-requests"
-                                    icon="solar:document-add-linear"
-                                    label="Payment requests"
-                                    active={isActive('/admin/pia-requests')}
+                                    href="/admin/founder/founders"
+                                    icon="solar:user-speak-linear"
+                                    label="Founders"
+                                    active={isActive('/admin/founder/founders')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/investors/accounts"
+                                    icon="solar:users-group-rounded-linear"
+                                    label="Investors"
+                                    active={isActive('/admin/investors/accounts')}
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />
@@ -315,23 +323,80 @@ function SidebarContent({
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />
-                                <NavSection label="Admin" collapsed={collapsed} />
                                 <NavItem
                                     href="/admin/revenue"
                                     icon="solar:wallet-money-linear"
-                                    label="Revenue"
+                                    label="Payments"
                                     active={isActive('/admin/revenue')}
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />
                                 <NavItem
-                                    href="/admin/blog"
-                                    icon="solar:document-text-linear"
-                                    label="Blog"
-                                    active={isActive('/admin/blog')}
+                                    href="/admin/pia-requests"
+                                    icon="solar:document-add-linear"
+                                    label="Inquiries & PIA"
+                                    active={isActive('/admin/pia-requests')}
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />
+                                <NavItem
+                                    href="/admin/investors/spotlight"
+                                    icon="solar:crown-star-linear"
+                                    label="Opportunities"
+                                    active={isActive('/admin/investors/spotlight')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavSection label="Analytics & Reports" collapsed={collapsed} />
+                                <NavItem
+                                    href="/admin/analytics/growth"
+                                    icon="solar:chart-2-linear"
+                                    label="Growth"
+                                    active={isActive('/admin/analytics/growth') || isActive('/admin/growth')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/analytics/users"
+                                    icon="solar:users-group-two-rounded-linear"
+                                    label="Users"
+                                    active={isActive('/admin/analytics/users')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/analytics/financial"
+                                    icon="solar:graph-up-linear"
+                                    label="Financial"
+                                    active={isActive('/admin/analytics/financial')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/analytics/founders"
+                                    icon="solar:medal-ribbons-star-linear"
+                                    label="Founder Performance"
+                                    active={isActive('/admin/analytics/founders')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/analytics/outreach"
+                                    icon="solar:chat-round-dots-linear"
+                                    label="Outreach"
+                                    active={isActive('/admin/analytics/outreach')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/analytics/exports"
+                                    icon="solar:download-minimalistic-linear"
+                                    label="Report Exports"
+                                    active={isActive('/admin/analytics/exports')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavSection label="Administration" collapsed={collapsed} />
                                 <NavItem
                                     href="/admin/users"
                                     icon="solar:shield-user-linear"
@@ -343,8 +408,16 @@ function SidebarContent({
                                 <NavItem
                                     href="/admin/activity"
                                     icon="solar:history-linear"
-                                    label="Activity"
+                                    label="Activity Logs"
                                     active={isActive('/admin/activity')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/blog"
+                                    icon="solar:document-text-linear"
+                                    label="Blog"
+                                    active={isActive('/admin/blog')}
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />

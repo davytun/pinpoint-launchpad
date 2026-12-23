@@ -2,6 +2,17 @@ import { Head, Link, router } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis } from 'recharts';
 
+import {
+    CohortsAndAudienceCard,
+    DonutBreakdownCard,
+    EcosystemFunnelCard,
+    formatGrowthCurrency,
+    GrowthExportMenu,
+    MonthlyGrowthCard,
+    ReadinessBandsCard,
+    type GrowthCurrency,
+    type GrowthData,
+} from '@/components/admin/GrowthInsightsSection';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -124,6 +135,8 @@ interface PageProps {
     } | null;
     pending_pia_requests?: PendingPiaRequest[];
     ceo_overview?: CeoOverviewData | null;
+    growth?: GrowthData | null;
+    currency?: GrowthCurrency;
     user_role: 'superadmin' | 'analyst' | 'support' | 'compliance' | 'investor_relations';
     date_range?: string;
     desk?: 'platform' | 'founder' | 'investors';
@@ -352,17 +365,18 @@ function ChangeChip({ pct }: { pct: number | null }) {
     );
 }
 
-function CeoOverview({ data }: { data: CeoOverviewData }) {
+function CeoOverview({ data, currency = 'NGN' }: { data: CeoOverviewData; currency?: GrowthCurrency }) {
     const users = data.active_users;
     const totalUsers = users.founders + users.investors + users.staff;
+    const otherCurrency: GrowthCurrency = currency === 'NGN' ? 'USD' : 'NGN';
     const cards: { label: string; value: string; sub: ReactNode; href: string }[] = [
         {
             label: `Revenue · ${data.period_label}`,
-            value: fmtCurrency(data.revenue.NGN.current, 'NGN'),
+            value: fmtCurrency(data.revenue[currency].current, currency),
             sub: (
                 <>
-                    <span className="mr-2 text-[11px] text-zinc-500">{fmtCurrency(data.revenue.USD.current, 'USD')}</span>
-                    <ChangeChip pct={data.revenue.NGN.change_pct} />
+                    <span className="mr-2 text-[11px] text-zinc-500">{fmtCurrency(data.revenue[otherCurrency].current, otherCurrency)}</span>
+                    <ChangeChip pct={data.revenue[currency].change_pct} />
                 </>
             ),
             href: '/admin/revenue',
@@ -890,6 +904,8 @@ export default function AdminDashboard({
     system_alerts = [],
     dealflow_handoff = null,
     ceo_overview = null,
+    growth = null,
+    currency = 'NGN',
     user_role,
     date_range = 'all',
     desk = 'platform',
@@ -994,7 +1010,7 @@ export default function AdminDashboard({
                                                 key={key}
                                                 type="button"
                                                 onClick={() =>
-                                                    router.get(deskHome, { date_range: key }, { preserveState: true, preserveScroll: true })
+                                                    router.get(deskHome, { date_range: key, currency }, { preserveState: true, preserveScroll: true })
                                                 }
                                                 className={cn(
                                                     'shrink-0 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-all duration-150',
@@ -1008,6 +1024,30 @@ export default function AdminDashboard({
                                         );
                                     })}
                                 </div>
+                            )}
+                            {isSuperAdmin && desk === 'platform' && (
+                                <>
+                                    <div className="flex shrink-0 items-center gap-1 rounded-xl border border-zinc-200/70 bg-white p-1 shadow-[0_4px_24px_-8px_rgba(15,23,42,0.08)]">
+                                        {(['NGN', 'USD'] as const).map((c) => (
+                                            <button
+                                                key={c}
+                                                type="button"
+                                                onClick={() =>
+                                                    router.get(deskHome, { date_range, currency: c }, { preserveState: true, preserveScroll: true })
+                                                }
+                                                className={cn(
+                                                    'shrink-0 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-all duration-150',
+                                                    currency === c
+                                                        ? 'bg-[#F4F6FA] font-semibold text-zinc-950'
+                                                        : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-900',
+                                                )}
+                                            >
+                                                {c}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <GrowthExportMenu dateRange={date_range} currency={currency} />
+                                </>
                             )}
                             {desk === 'investors' ? (
                                 <Link
@@ -1029,63 +1069,120 @@ export default function AdminDashboard({
                         </div>
                     </div>
 
-                    {desk === 'platform' && ceo_overview && <CeoOverview data={ceo_overview} />}
-
-                    {desk === 'platform' && isSuperAdmin && (
-                        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
-                            {[
-                                {
-                                    label: 'Founders',
-                                    value: metrics.total_founders ?? 0,
-                                    href: '/admin/founder/founders',
-                                    icon: 'solar:users-group-rounded-linear',
-                                },
-                                {
-                                    label: 'In progress',
-                                    value: metrics.active_audits ?? 0,
-                                    href: '/admin/founder/founders?status=in_progress',
-                                    icon: 'solar:play-circle-linear',
-                                },
-                                {
-                                    label: 'Pending KYC',
-                                    value: metrics.pending_kyc ?? 0,
-                                    href: '/admin/investors/accounts?kyc_status=pending',
-                                    icon: 'solar:shield-warning-linear',
-                                    pulse: (metrics.pending_kyc ?? 0) > 0,
-                                },
-                                {
-                                    label: 'New messages',
-                                    value: metrics.my_open_messages ?? 0,
-                                    href: '/admin/founder/messages',
-                                    icon: 'solar:inbox-linear',
-                                    pulse: (metrics.my_open_messages ?? 0) > 0,
-                                },
-                            ].map((stat) => (
-                                <Link key={stat.label} href={stat.href} className="block">
-                                    <DeskCard className="h-full transition-shadow hover:shadow-[0_8px_28px_-10px_rgba(15,23,42,0.12)]">
-                                        <div className="p-4 sm:p-5">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">{stat.label}</span>
-                                                <div className="flex items-center gap-1.5">
-                                                    {stat.pulse && (
-                                                        <span className="relative flex h-1.5 w-1.5">
-                                                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3A54A5] opacity-50" />
-                                                            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#3A54A5]" />
-                                                        </span>
-                                                    )}
-                                                    <div className="flex size-8 items-center justify-center rounded-full bg-[#F4F6FA] text-zinc-500">
-                                                        <SolarIcon name={stat.icon} className="size-3.5" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <p className="mt-4 text-[28px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                                {stat.value}
-                                            </p>
+                    {desk === 'platform' && isSuperAdmin && growth && (
+                        <>
+                            {/* Unified 5-metric Executive Summary Strip */}
+                            <DeskCard className="mb-6">
+                                <div className="grid grid-cols-2 divide-y divide-zinc-100 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+                                    <Link href="/admin/analytics/users" className="group block p-4 transition-colors hover:bg-[#FAFBFD] sm:p-5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Total users</span>
+                                            <SolarIcon name="solar:users-group-rounded-linear" className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
                                         </div>
-                                    </DeskCard>
-                                </Link>
-                            ))}
-                        </div>
+                                        <p className="mt-2.5 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
+                                            {growth.ribbon.signups.founders + growth.ribbon.signups.investors}
+                                        </p>
+                                        <p className="mt-2 text-[11.5px] text-zinc-500 tabular-nums">
+                                            {growth.ribbon.signups.founders} founders · {growth.ribbon.signups.investors} investors
+                                        </p>
+                                    </Link>
+                                    <Link href="/admin/analytics/growth" className="group block p-4 transition-colors hover:bg-[#FAFBFD] sm:p-5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">New signups</span>
+                                            <SolarIcon name="solar:graph-up-linear" className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
+                                        </div>
+                                        <p className="mt-2.5 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
+                                            {growth.ribbon.signups.this_month}
+                                        </p>
+                                        <div className="mt-2">
+                                            <ChangeChip pct={growth.ribbon.signups.change_pct} />
+                                        </div>
+                                    </Link>
+                                    <Link href="/admin/analytics/financial" className="group block p-4 transition-colors hover:bg-[#FAFBFD] sm:p-5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Paying customers</span>
+                                            <SolarIcon name="solar:card-send-linear" className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
+                                        </div>
+                                        <p className="mt-2.5 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
+                                            {growth.ribbon.paid.total}
+                                        </p>
+                                        <p className="mt-2 text-[11.5px] font-medium text-emerald-600 tabular-nums">
+                                            {growth.ribbon.paid.conversion_pct}% converted from scans
+                                        </p>
+                                    </Link>
+                                    <Link href="/admin/analytics/financial" className="group block p-4 transition-colors hover:bg-[#FAFBFD] sm:p-5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">
+                                                Total revenue ({currency})
+                                            </span>
+                                            <SolarIcon name="solar:wallet-money-linear" className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
+                                        </div>
+                                        <p className="mt-2.5 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
+                                            {formatGrowthCurrency(growth.ribbon.revenue.total, currency)}
+                                        </p>
+                                        <p className="mt-2 text-[11.5px] text-zinc-500 tabular-nums">
+                                            {formatGrowthCurrency(growth.ribbon.revenue.this_month, currency)} this month
+                                        </p>
+                                    </Link>
+                                    <Link href="/admin/analytics/founders" className="group col-span-2 block p-4 transition-colors hover:bg-[#FAFBFD] sm:col-span-1 sm:p-5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">Completed scans</span>
+                                            <SolarIcon name="solar:radar-2-linear" className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
+                                        </div>
+                                        <p className="mt-2.5 text-[26px] leading-none font-semibold tracking-tight text-zinc-950 tabular-nums">
+                                            {growth.ribbon.paid.diagnostics_total}
+                                        </p>
+                                        <p className="mt-2 text-[11.5px] text-zinc-500 tabular-nums">
+                                            {growth.ribbon.contacted.total} people contacted
+                                        </p>
+                                    </Link>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-100 bg-[#FAFBFD] px-5 py-3">
+                                    <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Right now</span>
+                                    <div className="flex flex-wrap items-center gap-6">
+                                        {[
+                                            { label: 'Active founders', value: metrics.total_founders ?? 0, href: '/admin/founder/founders' },
+                                            { label: 'Audits in progress', value: metrics.active_audits ?? 0, href: '/admin/founder/founders?status=in_progress' },
+                                            { label: 'Investors awaiting approval', value: metrics.pending_kyc ?? 0, href: '/admin/investors/accounts?kyc_status=pending' },
+                                            { label: 'Unread messages', value: metrics.my_open_messages ?? 0, href: '/admin/founder/messages' },
+                                        ].map((op) => (
+                                            <Link key={op.label} href={op.href} className="group flex items-baseline gap-2">
+                                                <span className="text-[14px] font-semibold text-zinc-950 tabular-nums group-hover:text-[#3A54A5]">
+                                                    {op.value}
+                                                </span>
+                                                <span className="text-[12px] font-medium text-zinc-500 group-hover:text-zinc-900">
+                                                    {op.label}
+                                                </span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            </DeskCard>
+                            <DeskCard className="mb-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+                                    <span className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Quick actions</span>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {[
+                                            { label: 'Confirm payments', href: '/admin/pia-requests', icon: 'solar:card-send-linear' },
+                                            { label: 'Review assessments', href: '/admin/assessments', icon: 'solar:clipboard-check-linear' },
+                                            { label: 'Approve investors', href: '/admin/investors/accounts?kyc_status=pending', icon: 'solar:shield-check-linear' },
+                                            { label: 'Invite team', href: '/admin/users/create', icon: 'solar:user-plus-linear' },
+                                            { label: 'Write blog post', href: '/admin/blog/create', icon: 'solar:pen-new-square-linear' },
+                                            { label: 'Export reports', href: '/admin/analytics/exports', icon: 'solar:download-minimalistic-linear' },
+                                        ].map((action) => (
+                                            <Link
+                                                key={action.href}
+                                                href={action.href}
+                                                className="group inline-flex items-center gap-2 rounded-lg border border-zinc-200/80 bg-[#FAFBFD] px-3 py-1.5 text-[12px] font-semibold text-zinc-800 transition-colors hover:border-[#3A54A5]/35 hover:bg-white hover:text-[#3A54A5]"
+                                            >
+                                                <SolarIcon name={action.icon} className="size-3.5 text-zinc-400 group-hover:text-[#3A54A5]" />
+                                                <span>{action.label}</span>
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            </DeskCard>
+                        </>
                     )}
 
                     {desk === 'investors' && (isSuperAdmin || isCompliance || isInvestorRelations) && (
@@ -1282,82 +1379,94 @@ export default function AdminDashboard({
                         </div>
                     )}
 
-                    {showPlatformFinance && (
-                        <>
-                            <DeskCard className="mb-6">
-                                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 px-5 py-4">
-                                    <div>
-                                        <h2 className="text-[15px] font-semibold text-zinc-950">Money collected</h2>
-                                        <p className="mt-0.5 text-[12px] text-zinc-500">What founders have paid so far</p>
-                                    </div>
-                                    <Link
-                                        href="/admin/revenue"
-                                        className="rounded-lg bg-zinc-100 px-3 py-1.5 text-[12px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-200/80"
-                                    >
-                                        See payments
-                                    </Link>
-                                </div>
-                                <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
-                                    <div>
-                                        <p className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">This month</p>
-                                        <p className="mt-2 text-[22px] font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                            {fmtCurrency(metrics.revenue_this_month ?? 0)}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">In naira</p>
-                                        <p className="mt-2 text-[22px] font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                            {fmtCurrency(metrics.revenue_by_currency?.NGN ?? 0, 'NGN')}
-                                        </p>
-                                    </div>
-                                    <div>
-                                        <p className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">In dollars</p>
-                                        <p className="mt-2 text-[22px] font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                            {fmtCurrency(metrics.revenue_by_currency?.USD ?? 0, 'USD')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </DeskCard>
-
-                            <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-                                <div className="flex flex-col gap-4 lg:col-span-2">
-                                    {(metrics.monthly_revenue?.length ?? 0) > 0 && (
-                                        <DeskCard className="p-5 sm:p-6">
-                                            <RevenueAreaChart data={metrics.monthly_revenue!} thisMonth={metrics.revenue_this_month ?? 0} />
-                                        </DeskCard>
-                                    )}
-                                    {metrics.funnel && (
-                                        <DeskCard className="overflow-hidden">
-                                            <FunnelChart data={metrics.funnel} />
-                                        </DeskCard>
-                                    )}
-                                </div>
-                                <div className="flex flex-col gap-4">
-                                    {(metrics.audit_breakdown?.length ?? 0) > 0 && (
-                                        <DeskCard className="p-5 sm:p-6">
-                                            <AuditDonut data={metrics.audit_breakdown!} />
-                                        </DeskCard>
-                                    )}
-                                    {metrics.revenue_by_tier && (
-                                        <DeskCard className="flex-1">
-                                            <div className="border-b border-zinc-100 px-5 py-4">
-                                                <h2 className="text-[15px] font-semibold text-zinc-950">Revenue by tier</h2>
-                                            </div>
-                                            <div className="space-y-0 divide-y divide-zinc-100 p-2">
-                                                {(['foundation', 'growth', 'institutional'] as const).map((tier) => (
-                                                    <div key={tier} className="flex items-center justify-between px-3 py-3">
-                                                        <p className="text-[13px] font-medium text-zinc-500 capitalize">{tier}</p>
-                                                        <p className="text-[15px] font-semibold tracking-tight text-zinc-950 tabular-nums">
-                                                            {fmtCurrency(metrics.revenue_by_tier![tier])}
-                                                        </p>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </DeskCard>
-                                    )}
-                                </div>
+                    {showPlatformFinance && growth && (
+                        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                            <div className="flex flex-col gap-4 lg:col-span-2">
+                                <MonthlyGrowthCard data={growth} />
+                                {(metrics.monthly_revenue?.length ?? 0) > 0 && (
+                                    <DeskCard className="p-5 sm:p-6">
+                                        <RevenueAreaChart data={metrics.monthly_revenue!} thisMonth={metrics.revenue_this_month ?? 0} />
+                                    </DeskCard>
+                                )}
+                                <EcosystemFunnelCard funnel={growth.funnel} />
+                                <ReadinessBandsCard scoreBands={growth.score_bands} />
                             </div>
-                        </>
+
+                            <div className="flex flex-col gap-4">
+                                {(metrics.audit_breakdown?.length ?? 0) > 0 && (
+                                    <DeskCard className="p-5 sm:p-6">
+                                        <AuditDonut data={metrics.audit_breakdown!} />
+                                    </DeskCard>
+                                )}
+                                <DonutBreakdownCard
+                                    title="Plan mix"
+                                    subtitle={`Paid tiers (${currency})`}
+                                    centerValue={growth.plan_mix.reduce((s, p) => s + p.count, 0)}
+                                    centerLabel="Paid"
+                                    items={growth.plan_mix.map((p) => ({
+                                        label: p.label,
+                                        value: p.count,
+                                        color: p.color,
+                                        extra: formatGrowthCurrency(p.revenue, currency),
+                                    }))}
+                                    formatRight={(item) => (
+                                        <span>
+                                            {item.value} <span className="ml-1 text-[11px] font-normal text-zinc-400">{item.extra}</span>
+                                        </span>
+                                    )}
+                                />
+                                <DonutBreakdownCard
+                                    title="Outreach status"
+                                    subtitle="Inquiries, PIA & contacted scans"
+                                    centerValue={growth.outreach_breakdown.reduce((s, o) => s + o.value, 0)}
+                                    centerLabel="Leads"
+                                    items={growth.outreach_breakdown}
+                                    formatRight={(item) => {
+                                        const total = growth.outreach_breakdown.reduce((s, o) => s + o.value, 0);
+                                        const share = total > 0 ? Math.round((item.value / total) * 100) : 0;
+                                        return (
+                                            <span>
+                                                {item.value} <span className="ml-1 text-[11px] font-normal text-zinc-400">{share}%</span>
+                                            </span>
+                                        );
+                                    }}
+                                />
+                                <CohortsAndAudienceCard data={growth} />
+                                {ceo_overview && (
+                                    <DeskCard className="flex-1">
+                                        <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-4">
+                                            <div>
+                                                <h2 className="text-[14px] font-semibold text-zinc-950">Team activity</h2>
+                                                <p className="mt-0.5 text-[11.5px] text-zinc-500">Recent staff actions</p>
+                                            </div>
+                                            <Link
+                                                href="/admin/activity"
+                                                className="rounded-lg bg-zinc-100 px-2.5 py-1 text-[11.5px] font-semibold text-zinc-700 hover:bg-zinc-200/80"
+                                            >
+                                                View all
+                                            </Link>
+                                        </div>
+                                        {ceo_overview.team_activity.length === 0 ? (
+                                            <p className="px-5 py-6 text-center text-[12.5px] text-zinc-400">No team activity yet.</p>
+                                        ) : (
+                                            <ul className="divide-y divide-zinc-100">
+                                                {ceo_overview.team_activity.slice(0, 5).map((a) => (
+                                                    <li key={a.id} className="px-5 py-3">
+                                                        <p className="truncate text-[12.5px] text-zinc-700">
+                                                            <span className="font-semibold text-zinc-950">{a.actor}</span> · {a.label}
+                                                        </p>
+                                                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                                                            <span className="truncate">{a.subject ?? 'Platform'}</span>
+                                                            <span className="shrink-0">{a.ago}</span>
+                                                        </div>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                    </DeskCard>
+                                )}
+                            </div>
+                        </div>
                     )}
 
                     {(desk === 'investors' || desk === 'platform') && (

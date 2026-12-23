@@ -18,7 +18,8 @@ class LogAdminActivity
     /** Read-only routes worth recording. */
     private const SENSITIVE_GETS = ['*.download', '*.preview', 'admin.revenue'];
 
-    private const IGNORED = ['admin.notifications.*', 'admin.messages.poll'];
+    /** Routes that write their own, richer audit entry (or are only noise). */
+    private const IGNORED = ['admin.notifications.*', 'admin.messages.poll', 'admin.users.*'];
 
     public function handle(Request $request, Closure $next): Response
     {

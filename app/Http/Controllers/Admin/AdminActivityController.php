@@ -9,73 +9,118 @@ use App\Support\AdminActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AdminActivityController extends Controller
 {
-    private const RANGES = ['1d' => 1, '7d' => 7, '30d' => 30];
-
     public function index(Request $request): Response
     {
         $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
             'member' => ['nullable', 'integer'],
             'area' => ['nullable', 'string', 'max:50'],
-            'range' => ['nullable', 'in:1d,7d,30d,all'],
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
         ]);
-        $range = $filters['range'] ?? '7d';
-        $since = isset(self::RANGES[$range]) ? now()->subDays(self::RANGES[$range]) : null;
 
-        $base = fn (): Builder => AuditLog::query()
-            ->where('actor_type', User::class)
-            ->where(function (Builder $q) {
-                foreach (AdminActivity::FEED_PATTERNS as $pattern) {
-                    $q->orWhere('event', 'like', $pattern);
-                }
-            })
-            ->when($since, fn ($q) => $q->where('created_at', '>=', $since));
-
-        $query = $base()
+        $logs = $this->feed()
             ->when($filters['member'] ?? null, fn ($q, $id) => $q->where('actor_id', (string) $id))
             ->when($filters['area'] ?? null, function ($q, $area) {
                 match ($area) {
                     'team' => $q->where(fn ($w) => $w->where('event', 'like', 'admin.team.%')->orWhere('event', 'like', 'admin.two_factor.%')),
-                    default => $q->where('event', 'like', AdminActivity::STAFF_PREFIX.$area.($area === 'login' ? '' : '.%')),
+                    'login' => $q->where('event', 'staff.login'),
+                    default => $q->where('event', 'like', AdminActivity::STAFF_PREFIX.$area.'.%'),
                 };
-            });
+            })
+            ->when($filters['from'] ?? null, fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d)->startOfDay()))
+            ->when($filters['to'] ?? null, fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d)->endOfDay()))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $this->search($q, $term))
+            ->latest()->latest('id')->paginate(25)->withQueryString();
 
-        $logs = $query->latest()->latest('id')->paginate(30)->withQueryString();
-        $actors = User::whereIn('id', $logs->getCollection()->pluck('actor_id')->unique())->pluck('name', 'id');
+        $actors = User::whereIn('id', $logs->getCollection()->pluck('actor_id')->unique())->get(['id', 'name', 'email'])->keyBy('id');
 
-        $logs->setCollection($logs->getCollection()->map(fn (AuditLog $log) => [
-            'id' => $log->id,
-            'actor' => $actors[(int) $log->actor_id] ?? 'Removed member',
-            'label' => AdminActivity::label($log->event),
-            'area' => AdminActivity::area($log->event),
-            'subject' => $log->metadata['subject'] ?? $log->metadata['target_email'] ?? null,
-            'ip_address' => $log->ip_address,
-            'time' => $log->created_at->format('d M Y, H:i'),
-            'ago' => $log->created_at->diffForHumans(),
-        ]));
+        $logs->setCollection($logs->getCollection()->map(function (AuditLog $log) use ($actors) {
+            $actor = $actors[(int) $log->actor_id] ?? null;
 
-        $summary = $base()
-            ->where('event', 'not like', 'staff.login')
-            ->selectRaw('actor_id, COUNT(*) as total, MAX(created_at) as last_at')
-            ->groupBy('actor_id')
-            ->orderByDesc('total')
-            ->get()
-            ->map(fn ($row) => [
-                'member' => User::find((int) $row->actor_id)?->name ?? 'Removed member',
-                'actions' => (int) $row->total,
-                'last_active' => Carbon::parse($row->last_at)->diffForHumans(),
-            ]);
+            return [
+                'id' => $log->id,
+                'actor' => $actor?->name ?? 'Removed member',
+                'actor_email' => $actor?->email,
+                'label' => AdminActivity::label($log->event),
+                'area' => AdminActivity::area($log->event),
+                'subject' => $log->metadata['subject'] ?? $log->metadata['target_email'] ?? null,
+                'route' => $log->metadata['route'] ?? $log->event,
+                'method' => $log->metadata['method'] ?? null,
+                'ip_address' => $log->ip_address,
+                'user_agent' => $log->user_agent,
+                'date' => $log->created_at->format('M j, Y'),
+                'clock' => $log->created_at->format('g:i A'),
+                'ago' => $log->created_at->diffForHumans(),
+                'sensitive' => $this->isSensitive($log->event),
+            ];
+        }));
 
         return Inertia::render('Admin/Activity/Index', [
             'logs' => $logs,
-            'summary' => $summary,
+            'kpis' => [
+                'total' => $this->feed()->count(),
+                'today' => $this->feed()->where('created_at', '>=', now()->startOfDay())->count(),
+                'week' => $this->feed()->where('created_at', '>=', now()->subDays(7))->count(),
+                'sensitive_week' => $this->feed()->where('created_at', '>=', now()->subDays(7))
+                    ->where(function (Builder $q) {
+                        foreach (AdminActivity::SENSITIVE_PATTERNS as $pattern) {
+                            $q->orWhere('event', 'like', $pattern);
+                        }
+                    })->count(),
+            ],
             'members' => User::orderBy('name')->get(['id', 'name']),
-            'areas' => ['login', 'assessments', 'pia-requests', 'self-scans', 'founders', 'blog', 'settings', 'team'],
-            'filters' => ['member' => $filters['member'] ?? null, 'area' => $filters['area'] ?? null, 'range' => $range],
+            'areas' => collect(AdminActivity::AREAS)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values(),
+            'filters' => [
+                'q' => $filters['q'] ?? '',
+                'member' => $filters['member'] ?? null,
+                'area' => $filters['area'] ?? null,
+                'from' => $filters['from'] ?? '',
+                'to' => $filters['to'] ?? '',
+            ],
         ]);
+    }
+
+    /** Every staff event shown in the feed. */
+    private function feed(): Builder
+    {
+        return AuditLog::query()
+            ->where('actor_type', User::class)
+            ->where('event', 'not like', 'staff.users.%') // older duplicates of admin.team.* entries
+            ->where(function (Builder $q) {
+                foreach (AdminActivity::FEED_PATTERNS as $pattern) {
+                    $q->orWhere('event', 'like', $pattern);
+                }
+            });
+    }
+
+    /** Matches the member, their email, the regarding text, the event name or the IP address. */
+    private function search(Builder $query, string $term): Builder
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        return $query->where(function (Builder $q) use ($like) {
+            $q->where('ip_address', 'like', $like)
+                ->orWhere('event', 'like', $like)
+                ->orWhere('metadata', 'like', $like)
+                ->orWhereIn('actor_id', User::where('name', 'like', $like)->orWhere('email', 'like', $like)->pluck('id')->map(fn ($id) => (string) $id));
+        });
+    }
+
+    private function isSensitive(string $event): bool
+    {
+        foreach (AdminActivity::SENSITIVE_PATTERNS as $pattern) {
+            if (Str::is($pattern, $event)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

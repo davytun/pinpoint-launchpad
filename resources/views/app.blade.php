@@ -21,6 +21,9 @@
         @if ($seoDescription !== '')
             <meta name="description" content="{{ $seoDescription }}">
         @endif
+        @if (! empty($seo['keywords']))
+            <meta name="keywords" content="{{ $seo['keywords'] }}">
+        @endif
         <meta name="robots" content="{{ $seoRobots }}">
         <link rel="canonical" href="{{ $seoCanonical }}">
         <link rel="describedby" href="{{ $llmsTxtUrl }}" title="LLM context">
@@ -68,5 +71,47 @@
     </head>
     <body class="font-sans antialiased">
         @inertia
+
+        @if (! str_contains($seoRobots, 'noindex'))
+            <noscript>
+                <main style="max-width:780px;margin:40px auto;padding:0 20px;font-family:sans-serif;line-height:1.6;">
+                    <h1>{{ $seoTitle }}</h1>
+                    @if ($seoDescription !== '')
+                        <p>{{ $seoDescription }}</p>
+                    @endif
+                    <nav aria-label="Primary">
+                        <ul>
+                            <li><a href="{{ url('/') }}">Pinpoint Launchpad — Home</a></li>
+                            <li><a href="{{ url('/about') }}">About Pinpoint Launchpad</a></li>
+                            <li><a href="{{ url('/assessment') }}">Pinpoint Investment Assessment (PIA)</a></li>
+                            <li><a href="{{ url('/investor') }}">For Investors (Spotlight)</a></li>
+                            <li><a href="{{ url('/blog') }}">Insights &amp; Articles</a></li>
+                        </ul>
+                    </nav>
+                    @foreach ($seoJsonLd as $block)
+                        @if (($block['@type'] ?? '') === 'FAQPage' && ! empty($block['mainEntity']))
+                            <section>
+                                <h2>Frequently Asked Questions</h2>
+                                @foreach ($block['mainEntity'] as $faq)
+                                    <h3>{{ $faq['name'] ?? '' }}</h3>
+                                    <p>{{ $faq['acceptedAnswer']['text'] ?? '' }}</p>
+                                @endforeach
+                            </section>
+                        @endif
+                    @endforeach
+                    @php $sameAsLinks = array_values(array_filter(config('seo.organization.same_as', []))); @endphp
+                    @if ($sameAsLinks !== [])
+                        <footer>
+                            <h2>Official Social Profiles</h2>
+                            <ul>
+                                @foreach ($sameAsLinks as $socialUrl)
+                                    <li><a href="{{ $socialUrl }}" rel="me noopener noreferrer">{{ $socialUrl }}</a></li>
+                                @endforeach
+                            </ul>
+                        </footer>
+                    @endif
+                </main>
+            </noscript>
+        @endif
     </body>
 </html>

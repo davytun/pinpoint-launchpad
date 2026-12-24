@@ -101,9 +101,9 @@ export default function Footer() {
                         {/* Social Icons */}
                         <div className="flex items-center gap-3 pt-2">
                             <a
-                                href="https://www.instagram.com/pinpoint_launchpad?cnvx=MWh6MGdtbDZ5cmg4ag=="
+                                href="https://www.instagram.com/pinpoint_launchpad"
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel="me noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
                                 aria-label="Instagram"
                             >
@@ -112,7 +112,7 @@ export default function Footer() {
                             <a
                                 href="https://www.facebook.com/share/1H64rrzUKS/"
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel="me noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
                                 aria-label="Facebook"
                             >
@@ -121,7 +121,7 @@ export default function Footer() {
                             <a
                                 href="https://x.com/PinpointLaunchp"
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel="me noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
                                 aria-label="Twitter (X)"
                             >
@@ -130,7 +130,7 @@ export default function Footer() {
                             <a
                                 href="https://www.linkedin.com/company/pinpointlaunchpad/"
                                 target="_blank"
-                                rel="noopener noreferrer"
+                                rel="me noopener noreferrer"
                                 className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-400 transition-colors hover:border-white/20 hover:text-white"
                                 aria-label="LinkedIn"
                             >

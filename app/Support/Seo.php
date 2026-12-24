@@ -65,6 +65,8 @@ class Seo
             $schemaKeys = [];
         }
 
+        $keywords = $overrides['keywords'] ?? $page['keywords'] ?? null;
+
         $jsonLd = self::buildJsonLd(
             schemaKeys: $schemaKeys,
             baseUrl: $baseUrl,
@@ -79,6 +81,7 @@ class Seo
             'title' => $fullTitle,
             'title_part' => is_string($titlePart) ? $titlePart : $siteName,
             'description' => $description,
+            'keywords' => $keywords,
             'canonical' => $canonical,
             'robots' => $robots,
             'og_type' => $ogType,
@@ -224,18 +227,21 @@ class Seo
             '@id' => $orgId,
             'name' => $org['name'] ?? $siteName,
             'legalName' => $org['legal_name'] ?? null,
+            'alternateName' => ! empty($org['alternate_name']) ? $org['alternate_name'] : null,
+            'description' => $org['description'] ?? null,
             'url' => $orgUrl,
             'logo' => [
                 '@type' => 'ImageObject',
                 'url' => $logoUrl,
             ],
             'email' => $org['email'] ?? null,
+            'knowsAbout' => ! empty($org['knows_about']) ? $org['knows_about'] : null,
         ];
         $sameAs = array_values(array_filter($org['same_as'] ?? []));
         if ($sameAs !== []) {
             $organization['sameAs'] = $sameAs;
         }
-        $organization = array_filter($organization, fn ($v) => $v !== null && $v !== '');
+        $organization = array_filter($organization, fn ($v) => $v !== null && $v !== '' && $v !== []);
 
         foreach ($schemaKeys as $key) {
             match ($key) {
@@ -244,6 +250,7 @@ class Seo
                     '@type' => 'WebSite',
                     '@id' => $websiteId,
                     'name' => $siteName,
+                    'alternateName' => 'Pinpoint',
                     'url' => $orgUrl,
                     'publisher' => ['@id' => $orgId],
                     'description' => $description,

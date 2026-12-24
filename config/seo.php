@@ -69,7 +69,7 @@ return [
         'home' => [
             'title' => 'Pinpoint Launchpad — Startup Investment Readiness & Due Diligence',
             'title_is_full' => true,
-            'description' => 'Pinpoint Launchpad helps startup founders verify business readiness, close due diligence gaps, and build investor-grade profiles via the PARAGON Self-Scan, Pinpoint Investment Assessment (PIA), and Spotlight.',
+            'description' => 'Verify your startup\'s investment readiness, close due diligence gaps, and build an investor-grade profile with the PARAGON Self-Scan and PIA.',
             'keywords' => 'Pinpoint Launchpad, startup investment readiness, PARAGON framework, investor due diligence, fundraising readiness assessment, startup verification, Spotlight investors',
             'robots' => 'index, follow',
             'og_type' => 'website',

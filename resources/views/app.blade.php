@@ -70,10 +70,10 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
-        @inertia
-
+        <div id="app" data-page="{{ json_encode($page) }}">
         @if (! str_contains($seoRobots, 'noindex'))
-            <noscript>
+            {{-- Server-rendered fallback for crawlers that don't run JS; React replaces it on mount. --}}
+            <div>
                 <main style="max-width:780px;margin:40px auto;padding:0 20px;font-family:sans-serif;line-height:1.6;">
                     <h1>{{ $seoTitle }}</h1>
                     @if ($seoDescription !== '')
@@ -111,7 +111,8 @@
                         </footer>
                     @endif
                 </main>
-            </noscript>
+            </div>
         @endif
+        </div>
     </body>
 </html>

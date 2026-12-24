@@ -67,16 +67,17 @@ return [
     'pages' => [
 
         'home' => [
-            'title' => 'Prove your startup is ready for investment',
-            'description' => 'Pinpoint Launchpad helps startup founders verify business readiness, close diligence gaps, and build investor-grade profiles via the PARAGON Self-Scan, Pinpoint Investment Assessment (PIA), and Spotlight.',
+            'title' => 'Pinpoint Launchpad — Startup Investment Readiness & Due Diligence',
+            'title_is_full' => true,
+            'description' => 'Pinpoint Launchpad helps startup founders verify business readiness, close due diligence gaps, and build investor-grade profiles via the PARAGON Self-Scan, Pinpoint Investment Assessment (PIA), and Spotlight.',
             'keywords' => 'Pinpoint Launchpad, startup investment readiness, PARAGON framework, investor due diligence, fundraising readiness assessment, startup verification, Spotlight investors',
             'robots' => 'index, follow',
             'og_type' => 'website',
-            'schema' => ['organization', 'website', 'faq'],
+            'schema' => ['organization', 'website', 'site_navigation', 'faq'],
         ],
 
         'about' => [
-            'title' => 'About Pinpoint | Investment readiness for startups',
+            'title' => 'About Pinpoint Launchpad | Built by Infusion Lawyers',
             'title_is_full' => true,
             'description' => 'Pinpoint Launchpad, built by Infusion Lawyers, helps founders prove investment readiness through structured PARAGON assessments and gives vetted investors verified startup profiles they can trust.',
             'keywords' => 'About Pinpoint Launchpad, Infusion Lawyers, startup readiness Nigeria Africa, PARAGON score, investment readiness',
@@ -86,7 +87,8 @@ return [
         ],
 
         'investor.index' => [
-            'title' => 'See startups that have been reviewed, not just pitched',
+            'title' => 'For Investors — Reviewed Startup Dealflow | Pinpoint Launchpad',
+            'title_is_full' => true,
             'description' => 'Join Pinpoint Launchpad as an investor to browse PARAGON-reviewed startups on Spotlight, inspect readiness scores and diligence gaps, and request data-room access.',
             'keywords' => 'Pinpoint Launchpad investors, Spotlight startups, vetted startup dealflow, PARAGON readiness score, startup data room',
             'robots' => 'index, follow',
@@ -95,7 +97,8 @@ return [
         ],
 
         'assessment' => [
-            'title' => 'Pinpoint Investment Assessment',
+            'title' => 'Pinpoint Investment Assessment (PIA) | Pinpoint Launchpad',
+            'title_is_full' => true,
             'description' => 'The Pinpoint Investment Assessment (PIA) is an analyst-led startup due diligence review against the 7-pillar PARAGON framework, delivering a structured Assessment Report and investor-readiness gap list.',
             'keywords' => 'Pinpoint Investment Assessment, PIA, startup due diligence audit, PARAGON framework, fundraising preparation',
             'robots' => 'index, follow',
@@ -104,7 +107,8 @@ return [
         ],
 
         'blog.index' => [
-            'title' => 'Insights and articles',
+            'title' => 'Insights & Guides on Startup Readiness | Pinpoint Launchpad',
+            'title_is_full' => true,
             'description' => 'Articles from Pinpoint Launchpad on investment readiness, founder preparation, and how investors review startups on the platform.',
             'robots' => 'index, follow',
             'og_type' => 'website',

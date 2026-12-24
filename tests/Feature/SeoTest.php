@@ -90,7 +90,7 @@ it('renders homepage with unique seo meta and json-ld', function () {
     $response = $this->get('/');
 
     $response->assertOk();
-    $response->assertSee('Prove your startup is ready for investment | Pinpoint Launchpad', false);
+    $response->assertSee('Pinpoint Launchpad — Startup Investment Readiness &amp; Due Diligence', false);
     $response->assertSee('name="description"', false);
     $response->assertSee('rel="canonical"', false);
     $response->assertSee('https://pinpointlaunchpad.com/', false);
@@ -114,11 +114,11 @@ it('marks diagnostic pages as noindex', function () {
 
 it('renders indexable marketing pages with canonical and og tags', function () {
     $cases = [
-        '/' => ['Prove your startup is ready for investment', 'FAQPage'],
-        '/about' => ['About Pinpoint | Investment readiness for startups', 'WebPage'],
-        '/investor' => ['See startups that have been reviewed', 'FAQPage'],
-        '/assessment' => ['Pinpoint Investment Assessment', 'Service'],
-        '/blog' => ['Insights and articles', 'Blog'],
+        '/' => ['Pinpoint Launchpad — Startup Investment Readiness', 'FAQPage'],
+        '/about' => ['About Pinpoint Launchpad', 'WebPage'],
+        '/investor' => ['For Investors — Reviewed Startup Dealflow', 'FAQPage'],
+        '/assessment' => ['Pinpoint Investment Assessment (PIA)', 'Service'],
+        '/blog' => ['Insights &amp; Guides on Startup Readiness', 'Blog'],
         '/terms' => ['Terms of Service', 'WebPage'],
         '/privacy' => ['Privacy Notice', 'WebPage'],
         '/cookies' => ['Cookies Policy', 'WebPage'],

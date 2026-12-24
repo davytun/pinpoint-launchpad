@@ -255,6 +255,16 @@ class Seo
                     'publisher' => ['@id' => $orgId],
                     'description' => $description,
                 ],
+                'site_navigation' => $blocks[] = [
+                    '@type' => 'ItemList',
+                    'itemListElement' => [
+                        ['@type' => 'SiteNavigationElement', 'position' => 1, 'name' => 'For Founders', 'url' => $baseUrl.'/'],
+                        ['@type' => 'SiteNavigationElement', 'position' => 2, 'name' => 'Pinpoint Investment Assessment', 'url' => $baseUrl.'/assessment'],
+                        ['@type' => 'SiteNavigationElement', 'position' => 3, 'name' => 'For Investors', 'url' => $baseUrl.'/investor'],
+                        ['@type' => 'SiteNavigationElement', 'position' => 4, 'name' => 'About Pinpoint Launchpad', 'url' => $baseUrl.'/about'],
+                        ['@type' => 'SiteNavigationElement', 'position' => 5, 'name' => 'Insights & Blog', 'url' => $baseUrl.'/blog'],
+                    ],
+                ],
                 'faq' => $blocks[] = self::faqPage(config('seo.faqs.home', [])),
                 'faq_investor' => $blocks[] = self::faqPage(config('seo.faqs.investor', [])),
                 'service' => $blocks[] = [

@@ -119,3 +119,14 @@ test('boldsign payload field ids match the generated agreement template', functi
         return $ids === $expected && str_contains($request['title'], 'Founder Services Agreement');
     });
 });
+
+test('chat widget loads on public pages only and can be switched off', function () {
+    config(['services.chatling.id' => '1952514156']);
+
+    $this->get('/')->assertOk()->assertSee('chatling.ai/js/embed.js', false)->assertSee('1952514156', false);
+    $this->get('/founder/login')->assertOk()->assertDontSee('chatling.ai/js/embed.js', false);
+    $this->get('/investor/login')->assertOk()->assertDontSee('chatling.ai/js/embed.js', false);
+
+    config(['services.chatling.id' => null]);
+    $this->get('/')->assertOk()->assertDontSee('chatling.ai/js/embed.js', false);
+});

@@ -114,5 +114,18 @@
             </div>
         @endif
         </div>
+        @php
+            $chatlingId = config('services.chatling.id');
+            // Public marketing pages only: no staff, founder, investor or signing screens.
+            $hideChat = request()->is(
+                'admin*', 'founder/*', 'investor/*', 'onboarding/*', 'dashboard*', 'login', 'register',
+                'forgot-password', 'reset-password/*', 'verify-email*', 'email/*', 'confirm-password',
+                'tester-guide*', 'orbit-demo*'
+            );
+        @endphp
+        @if (filled($chatlingId) && ! $hideChat)
+            <script>window.chtlConfig = { chatbotId: "{{ $chatlingId }}" }</script>
+            <script async data-id="{{ $chatlingId }}" id="chtl-script" type="text/javascript" src="https://chatling.ai/js/embed.js"></script>
+        @endif
     </body>
 </html>

@@ -280,7 +280,8 @@ export default function Privacy() {
                             <ul className="text-zinc-650 list-disc space-y-2 pl-6">
                                 <li>
                                     (a) <strong>Service providers (processors)</strong> who process personal data on our behalf and on our
-                                    instructions, such as hosting, payment, email, analytics, identity-verification, and screening providers, each
+                                    instructions, such as hosting, payment, email, analytics, identity-verification, and screening providers, and the
+                                    provider of our website chat assistant (Chatling), which processes the messages you type into the chat, each
                                     under a written contract that meets the requirements of section 29 of the NDPA;
                                 </li>
                                 <li>
@@ -485,7 +486,7 @@ export default function Privacy() {
                         </section>
 
                         <div className="border-t border-zinc-200 pt-6 text-xs font-semibold text-zinc-500">
-                            This policy was last updated on 1 August 2026.
+                            This policy was last updated on 25 December 2026.
                         </div>
                     </div>
                 </main>

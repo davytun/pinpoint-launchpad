@@ -42,6 +42,11 @@ return [
         'webhook_secret' => env('BOLDSIGN_WEBHOOK_SECRET'),
     ],
 
+    // Website chat assistant (Chatling). Leave CHATLING_ID empty to switch the widget off.
+    'chatling' => [
+        'id' => env('CHATLING_ID'),
+    ],
+
     'invoice' => [
         'due_days' => (int) env('INVOICE_DUE_DAYS', 7),
         'bank_name' => env('INVOICE_BANK_NAME', ''),

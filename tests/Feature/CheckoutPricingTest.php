@@ -17,14 +17,14 @@ class CheckoutPricingTest extends TestCase
 
         $localTiers = $method->invoke($controller, true);
         $this->assertSame('Domestic & Local Founders', $localTiers[0]['label']);
-        $this->assertSame(350000, $localTiers[0]['base_price']);
-        $this->assertSame(350000, $localTiers[0]['total']);
-        $this->assertSame(350000, $localTiers[0]['naira_equivalent']);
+        $this->assertSame(450000, $localTiers[0]['base_price']);
+        $this->assertSame(450000, $localTiers[0]['total']);
+        $this->assertSame(450000, $localTiers[0]['naira_equivalent']);
 
         $internationalTiers = $method->invoke($controller, false);
         $this->assertSame('Diaspora & International', $internationalTiers[0]['label']);
-        $this->assertSame(500, $internationalTiers[0]['base_price']);
-        $this->assertSame(500, $internationalTiers[0]['total']);
-        $this->assertSame(350000, $internationalTiers[0]['naira_equivalent']);
+        $this->assertSame(600, $internationalTiers[0]['base_price']);
+        $this->assertSame(600, $internationalTiers[0]['total']);
+        $this->assertSame(450000, $internationalTiers[0]['naira_equivalent']);
     }
 }

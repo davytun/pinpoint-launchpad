@@ -41,9 +41,9 @@ class AssessmentApplicationUpdateMail extends Mailable
     {
         $stageLabel = ucfirst((string) $this->application->stage);
         $feeLabel = match ($this->application->stage) {
-            'concept' => '$500 (one-off fee)',
-            'seed' => '$1,500 (one-off fee)',
-            'growth' => '$3,500+ (scoped quote)',
+            'concept' => '$600 (fixed fee)',
+            'seed' => '$1,750 (fixed fee)',
+            'growth' => '$3,500 for one market, plus $1,350 for each extra market (fixed fee)',
             default => 'to be confirmed (USD)',
         };
 
@@ -83,9 +83,9 @@ class AssessmentApplicationUpdateMail extends Mailable
         $currency = strtoupper($this->invoiceCurrency) === 'NGN' ? 'NGN' : 'USD';
         $symbol = $currency === 'NGN' ? '₦' : '$';
         $amount = $this->invoiceAmount ?? match ($this->application->stage) {
-            'seed' => 1500,
+            'seed' => 1750,
             'growth' => 3500,
-            default => 500,
+            default => 600,
         };
 
         $stageName = match ($this->application->stage) {

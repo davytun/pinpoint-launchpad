@@ -26,6 +26,10 @@ class Founder extends Authenticatable
         'payment_id',
         'signature_id',
         'last_login_at',
+        'agreement_version',
+        'agreement_accepted_at',
+        'agreement_accepted_ip',
+        'marketing_opt_in',
     ];
 
     protected $hidden = [
@@ -36,6 +40,8 @@ class Founder extends Authenticatable
     protected $casts = [
         'email_verified_at' => 'datetime',
         'last_login_at' => 'datetime',
+        'agreement_accepted_at' => 'datetime',
+        'marketing_opt_in' => 'boolean',
         'password' => 'hashed',
     ];
 

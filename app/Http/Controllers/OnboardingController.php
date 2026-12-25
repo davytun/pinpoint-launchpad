@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\PiaApplication;
 use App\Models\Signature;
 use App\Services\BoldSignService;
+use App\Support\FounderAgreement;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -78,7 +79,7 @@ class OnboardingController extends Controller
             ]);
 
             return redirect()->route('onboarding.sign')
-                ->with('info', 'You declined the previous agreement. Please review your details and sign to proceed with your audit.');
+                ->with('info', 'You declined the previous agreement. Please review your details and sign to proceed with your assessment.');
         }
 
         $tierLabel = $payment->tier_label;
@@ -109,11 +110,8 @@ class OnboardingController extends Controller
         // Resolve known founder & company details from DiagnosticSession or PIA application
         [$knownName, $knownCompany] = $this->resolveKnownFounderDetails($request, $payment);
 
-        // Auto-prepare the BoldSign document when both name and company are already known
-        // (unless the user just declined and needs a chance to edit their details).
-        if ($knownName !== '' && $knownCompany !== '' && ! session('info')) {
-            return $this->prepareSignatureAndRender($request, $payment, $knownName, $knownCompany);
-        }
+        // The Order Form (Schedule 2) needs RC number, position and jurisdictions,
+        // which we never hold up front — so details are always confirmed before signing.
 
         // Fallback when details are incomplete — show pre-filled confirmation form
         return Inertia::render('Onboarding/ConfirmDetails', [
@@ -121,6 +119,7 @@ class OnboardingController extends Controller
             'tier_label' => $tierLabel,
             'default_full_name' => $knownName,
             'default_company_name' => $knownCompany,
+            'default_country' => $payment->diagnosticSession?->country ?? '',
             'info' => session('info'),
         ]);
     }
@@ -130,6 +129,13 @@ class OnboardingController extends Controller
         $request->validate([
             'full_name' => ['required', 'string', 'min:2', 'max:100'],
             'company_name' => ['required', 'string', 'min:2', 'max:150'],
+            'rc_number' => ['required', 'string', 'min:3', 'max:50'],
+            'position' => ['required', 'string', 'min:2', 'max:100'],
+            'country' => ['required', 'string', 'min:2', 'max:100'],
+            'jurisdictions' => ['required', 'string', 'min:2', 'max:255'],
+            'authority_confirmed' => ['accepted'],
+        ], [
+            'authority_confirmed.accepted' => 'Please confirm that you are authorized to bind the company.',
         ]);
 
         $paymentId = $request->session()->get('payment_id');
@@ -145,6 +151,12 @@ class OnboardingController extends Controller
             $payment,
             trim((string) $request->full_name),
             trim((string) $request->company_name),
+            [
+                'rc_number' => trim((string) $request->rc_number),
+                'position' => trim((string) $request->position),
+                'country' => trim((string) $request->country),
+                'jurisdictions' => trim((string) $request->jurisdictions),
+            ],
         );
     }
 
@@ -174,18 +186,24 @@ class OnboardingController extends Controller
         return [$name, $company];
     }
 
-    private function prepareSignatureAndRender(Request $request, Payment $payment, string $fullName, string $company): mixed
+    private function prepareSignatureAndRender(Request $request, Payment $payment, string $fullName, string $company, array $order): mixed
     {
         $email = $payment->customer_email;
-        $tierLabel = ucfirst($payment->tier);
+        $tierLabel = $payment->tier_label;
+        $agreementTier = FounderAgreement::tierName($payment->tier);
+        $symbol = $payment->currency === 'NGN' ? '₦' : 'US$';
 
         $result = $this->boldSign->createDocumentFromTemplate([
             'email' => $email,
             'name' => $fullName,
             'founder_name' => $fullName,
             'company_name' => $company,
-            'tier_selected' => $tierLabel.' Audit',
-            'amount_paid' => number_format($payment->total_amount, 2),
+            'tier_selected' => $agreementTier,
+            'rc_number' => $order['rc_number'],
+            'country' => $order['country'],
+            'authorized_position' => $order['position'],
+            'jurisdictions' => $order['jurisdictions'],
+            'fee' => $symbol.number_format($payment->total_amount, 2).' '.($payment->currency ?: 'USD'),
             'date' => now()->format('d M Y'),
         ]);
 
@@ -204,6 +222,13 @@ class OnboardingController extends Controller
             'signer_full_name' => $fullName,
             'signer_company_name' => $company,
             'details_confirmed' => true,
+            'rc_number' => $order['rc_number'],
+            'signer_position' => $order['position'],
+            'country' => $order['country'],
+            'jurisdictions' => $order['jurisdictions'],
+            'agreement_version' => FounderAgreement::version(),
+            'accepted_ip' => $request->ip(),
+            'accepted_user_agent' => substr((string) $request->userAgent(), 0, 500),
             'embed_url' => $embedResult['url'],
             'embed_url_expires_at' => $embedResult['expires_at'],
             'metadata' => [

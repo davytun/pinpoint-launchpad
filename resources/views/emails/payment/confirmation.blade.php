@@ -46,7 +46,7 @@
 
   <p style="font-weight: 700; color: #111827; margin-bottom: 12px; text-transform: uppercase; font-size: 13px; letter-spacing: 0.05em;">Your Next Step:</p>
   <p style="margin-bottom: 24px;">
-    To begin your analyst-led audit, please sign the Success Fee and Confidentiality Agreement. This protects your trade secrets and authorises our team to verify your financials.
+    To begin your analyst-led audit, please sign the Pinpoint Founder Services Agreement. It sets out the fixed fee, protects your confidential information and authorises our team to review your materials.
   </p>
 
   <div style="text-align: center; margin-bottom: 32px; margin-top: 32px;">

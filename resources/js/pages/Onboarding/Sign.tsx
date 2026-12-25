@@ -42,8 +42,8 @@ const TRUST = [
     },
     {
         icon: <Percent className="size-[14px] text-[#3A54A5]" />,
-        title: 'The 2% Rule',
-        body: 'A standard advisory warrant — we only win when you raise.',
+        title: 'Fixed fees only',
+        body: 'No success fee, commission or equity — we are never paid from what you raise.',
     },
     {
         icon: <Lock className="size-[14px] text-zinc-400" />,
@@ -190,7 +190,7 @@ export default function OnboardingSign({ embed_url, signer_email, tier_label, do
                                     Secure your position in the PIN&nbsp;Network.
                                 </h1>
                                 <p className="mt-2 text-[12px] leading-relaxed text-zinc-500">
-                                    Read and sign the Success Fee &amp; Confidentiality Agreement to begin your analyst-led audit.
+                                    Read and sign the Founder Services Agreement and Order Form to begin your analyst-led assessment. Fees are fixed &mdash; never a share of what you raise.
                                 </p>
                             </div>
                         </FadeUp>
@@ -238,7 +238,7 @@ export default function OnboardingSign({ embed_url, signer_email, tier_label, do
                     >
                         {/* Desktop sub-header above iframe */}
                         <div className="hidden shrink-0 items-center justify-between border-b border-zinc-200 bg-zinc-50 px-5 py-2.5 lg:flex">
-                            <span className="text-zinc-550 text-[10px] font-semibold tracking-[0.22em] uppercase">Pinpoint Investment Warrant</span>
+                            <span className="text-zinc-550 text-[10px] font-semibold tracking-[0.22em] uppercase">Founder Services Agreement</span>
                             <div className="flex items-center gap-1.5 text-[9px] font-medium tracking-[0.16em] text-zinc-400 uppercase">
                                 <Lock className="size-2.5 text-zinc-400" />
                                 <span>Private signing session</span>
@@ -283,7 +283,7 @@ export default function OnboardingSign({ embed_url, signer_email, tier_label, do
                             ) : (
                                 <iframe
                                     src={embed_url}
-                                    title="Pinpoint Investment Warrant"
+                                    title="Founder Services Agreement"
                                     className="absolute inset-0 border-0 bg-white"
                                     width="100%"
                                     height="100%"

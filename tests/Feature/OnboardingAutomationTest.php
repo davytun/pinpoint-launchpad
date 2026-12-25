@@ -1,12 +1,14 @@
 <?php
 
+use App\Console\Commands\GenerateAgreementTemplate;
 use App\Models\DiagnosticSession;
 use App\Models\Payment;
 use App\Services\BoldSignService;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-test('pia agreement invite link remains reusable across clicks and auto-prepares boldsign when details are known', function () {
+test('pia agreement invite link remains reusable across clicks and prepares the order form agreement once details are confirmed', function () {
     $session = DiagnosticSession::create([
         'email' => 'david@example.com',
         'name' => 'David Akintunde',
@@ -40,7 +42,12 @@ test('pia agreement invite link remains reusable across clicks and auto-prepares
     $mockBoldSign = Mockery::mock(BoldSignService::class);
     $mockBoldSign->shouldReceive('createDocumentFromTemplate')
         ->once()
-        ->withArgs(fn (array $args) => $args['founder_name'] === 'David Akintunde' && $args['company_name'] === 'Pinpoint Test Co')
+        ->withArgs(fn (array $args) => $args['founder_name'] === 'David Akintunde'
+            && $args['company_name'] === 'Pinpoint Test Co'
+            && $args['rc_number'] === 'RC 1234567'
+            && $args['authorized_position'] === 'CEO'
+            && $args['tier_selected'] === 'Assessment: Seed/Early Traction'
+            && $args['fee'] === 'US$50,000.00 USD')
         ->andReturn(['document_id' => 'bs_doc_123']);
     $mockBoldSign->shouldReceive('getEmbeddedSignUrl')
         ->once()
@@ -59,11 +66,56 @@ test('pia agreement invite link remains reusable across clicks and auto-prepares
     $this->get(route('onboarding.continue', ['token' => $token]))
         ->assertRedirect(route('onboarding.sign'));
 
-    // Sign route auto-prepares BoldSign and skips ConfirmDetails
+    // Order Form details (RC number, position, jurisdictions) are always collected first
     $this->get(route('onboarding.sign'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('Onboarding/ConfirmDetails'));
+
+    // Authority confirmation is mandatory
+    $this->post(route('onboarding.confirm-details'), [
+        'full_name' => 'David Akintunde', 'company_name' => 'Pinpoint Test Co', 'rc_number' => 'RC 1234567',
+        'position' => 'CEO', 'country' => 'Nigeria', 'jurisdictions' => 'Nigeria',
+    ])->assertSessionHasErrors('authority_confirmed');
+
+    $this->post(route('onboarding.confirm-details'), [
+        'full_name' => 'David Akintunde', 'company_name' => 'Pinpoint Test Co', 'rc_number' => 'RC 1234567',
+        'position' => 'CEO', 'country' => 'Nigeria', 'jurisdictions' => 'Nigeria', 'authority_confirmed' => true,
+    ])
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Onboarding/Sign')
             ->where('document_id', 'bs_doc_123')
             ->where('embed_url', 'https://app.boldsign.com/sign/bs_doc_123'));
+
+    $signature = $payment->fresh()->signature;
+    expect($signature->rc_number)->toBe('RC 1234567')
+        ->and($signature->agreement_version)->toBe(config('legal.founder_agreement_version'));
+});
+
+test('founder services agreement renders from the markdown source', function () {
+    $this->get(route('founder-agreement'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('FounderServicesAgreement')
+            ->where('version', config('legal.founder_agreement_version'))
+            ->where('html', fn ($html) => str_contains($html, 'Part 1 — Definitions')
+                && str_contains($html, 'Schedule 2 — Order Form')));
+});
+
+test('boldsign payload field ids match the generated agreement template', function () {
+    config(['services.boldsign.api_key' => 'key', 'services.boldsign.template_id' => 'tpl', 'services.boldsign.base_url' => 'https://api.boldsign.test']);
+    Http::fake(['*' => Http::response(['documentId' => 'doc_1'])]);
+
+    (new BoldSignService)->createDocumentFromTemplate([
+        'email' => 'a@example.test', 'name' => 'A Founder', 'founder_name' => 'A Founder', 'company_name' => 'Acme Ltd',
+        'tier_selected' => 'Assessment: Concept/Pre-seed', 'rc_number' => 'RC 1', 'country' => 'Nigeria',
+        'authorized_position' => 'CEO', 'jurisdictions' => 'Nigeria', 'fee' => '₦600,000.00 NGN', 'date' => '24 Dec 2026',
+    ]);
+
+    Http::assertSent(function ($request) {
+        $ids = collect($request['roles'][0]['existingFormFields'])->pluck('id')->sort()->values()->all();
+        $expected = collect(GenerateAgreementTemplate::FIELDS)->sort()->values()->all();
+
+        return $ids === $expected && str_contains($request['title'], 'Founder Services Agreement');
+    });
 });

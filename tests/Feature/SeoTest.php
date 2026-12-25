@@ -101,7 +101,8 @@ it('renders homepage with unique seo meta and json-ld', function () {
     $response->assertSee('https://www.linkedin.com/company/pinpointlaunchpad/', false);
     $response->assertSee('https://x.com/PinpointLaunchp', false);
     $response->assertSee('knowsAbout', false);
-    $response->assertSee('<noscript>', false);
+    $response->assertSee('<nav aria-label="Primary">', false);
+    $response->assertSee('<h1>', false);
     $response->assertDontSee('content="noindex', false);
 });
 

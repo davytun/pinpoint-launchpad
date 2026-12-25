@@ -196,11 +196,11 @@ test('the secure agreement link establishes the paid founder session once', func
         return true;
     });
 
-    // Invite link remains reusable across clicks and routes to onboarding.sign.
+    // Invite link remains reusable across clicks and routes to onboarding.sign (which asks for Order Form details first).
     $this->followingRedirects()
         ->get($agreementMail->agreementUrl)
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->component('Onboarding/Sign'));
+        ->assertInertia(fn ($page) => $page->component('Onboarding/ConfirmDetails'));
 
     expect(session('payment_id'))->toBe(Payment::query()->sole()->id)
         ->and(session('diagnostic_session_id'))->toBe($diagnostic->id);

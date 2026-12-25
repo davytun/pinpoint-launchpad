@@ -36,20 +36,25 @@ class BoldSignService
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
         ])->post("{$this->baseUrl}/v1/template/send?templateId={$this->templateId}", [
-            'title' => "Pinpoint Investment Warrant — {$data['company_name']}",
-            'message' => 'Please sign the Success Fee and Confidentiality Agreement to begin your PARAGON audit.',
+            'title' => "Pinpoint Founder Services Agreement — {$data['company_name']}",
+            'message' => 'Please review and sign the Pinpoint Founder Services Agreement and Order Form to begin your Pinpoint Investment Assessment.',
             'roles' => [
                 [
                     'roleIndex' => 1,
                     'signerName' => $data['name'],
                     'signerEmail' => $data['email'],
                     'signerType' => 'Signer',
+                    // Ids must match GenerateAgreementTemplate::FIELDS (Schedule 2 Order Form).
                     'existingFormFields' => [
-                        ['id' => 'founder_name',  'value' => $data['founder_name'],      'isReadOnly' => true],
-                        ['id' => 'company_name',  'value' => $data['company_name'],      'isReadOnly' => true],
-                        ['id' => 'tier_selected', 'value' => $data['tier_selected'],     'isReadOnly' => true],
-                        ['id' => 'amount_paid',   'value' => '$'.$data['amount_paid'], 'isReadOnly' => true],
-                        ['id' => 'date',          'value' => $data['date'],              'isReadOnly' => true],
+                        ['id' => 'client_name',          'value' => $data['company_name'],        'isReadOnly' => true],
+                        ['id' => 'rc_number',            'value' => $data['rc_number'],           'isReadOnly' => true],
+                        ['id' => 'country',              'value' => $data['country'],             'isReadOnly' => true],
+                        ['id' => 'authorized_user',      'value' => $data['founder_name'],        'isReadOnly' => true],
+                        ['id' => 'authorized_position',  'value' => $data['authorized_position'], 'isReadOnly' => true],
+                        ['id' => 'tier_selected',        'value' => $data['tier_selected'],       'isReadOnly' => true],
+                        ['id' => 'jurisdictions',        'value' => $data['jurisdictions'],       'isReadOnly' => true],
+                        ['id' => 'fee',                  'value' => $data['fee'],                 'isReadOnly' => true],
+                        ['id' => 'date',                 'value' => $data['date'],                'isReadOnly' => true],
                     ],
                 ],
             ],
@@ -194,7 +199,7 @@ class BoldSignService
             if ($response->successful()) {
                 // Provider document IDs are external input. A digest keeps the
                 // storage filename deterministic without allowing path segments.
-                $path = 'signatures/piw_'.hash('sha256', $documentId).'.pdf';
+                $path = 'signatures/fsa_'.hash('sha256', $documentId).'.pdf';
                 Storage::disk('local')->put($path, $response->body());
 
                 return $path;

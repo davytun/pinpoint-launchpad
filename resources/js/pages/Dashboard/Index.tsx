@@ -72,7 +72,7 @@ export default function DashboardIndex({ tier, amount_paid, signed_at, email }: 
                     <p className="mb-2 text-[10px] font-bold tracking-[0.26em] text-emerald-400/70 uppercase">Agreement Confirmed</p>
                     <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight text-white sm:text-4xl">You're in.</h1>
                     <p className="mx-auto mt-3 max-w-md text-[14px] leading-relaxed text-white/40">
-                        Your Pinpoint Investment Warrant has been signed and your PARAGON audit has been queued.
+                        Your Pinpoint Founder Services Agreement has been signed and your PARAGON audit has been queued.
                     </p>
                 </motion.div>
 

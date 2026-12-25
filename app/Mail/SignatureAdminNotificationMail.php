@@ -21,7 +21,7 @@ class SignatureAdminNotificationMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'PIW Signed — New Founder Ready for Analyst Assignment',
+            subject: 'Founder Services Agreement Signed — New Founder Ready for Analyst Assignment',
         );
     }
 

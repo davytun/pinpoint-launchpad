@@ -19,8 +19,8 @@ use Inertia\Response;
 class PiaApplicationController extends Controller
 {
     private const TIER_AMOUNTS = [
-        'NGN' => ['foundation' => 350000, 'growth' => 2090000, 'institutional' => 4850000],
-        'USD' => ['foundation' => 500, 'growth' => 1500, 'institutional' => 3500],
+        'NGN' => ['foundation' => 450000, 'growth' => 2090000, 'institutional' => 4850000],
+        'USD' => ['foundation' => 600, 'growth' => 1750, 'institutional' => 3500],
     ];
 
     public function index(Request $request): Response

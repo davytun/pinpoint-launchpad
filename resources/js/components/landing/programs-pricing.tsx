@@ -8,6 +8,7 @@ type Plan = {
     unit: string;
     note?: string;
     description: string;
+    bestFor?: string;
     features: string[];
     cta: string;
     href: string;
@@ -18,16 +19,19 @@ const PLANS: Plan[] = [
     {
         name: 'Concept / Pre-Seed',
         badge: 'Stage 01',
-        price: '₦350,000',
-        unit: 'from',
-        note: 'Or $500 for diaspora & international founders',
-        description: 'Perfect for founders validating an idea before approaching investors. See where you stand and what to fix.',
+        price: '₦450,000',
+        unit: 'fixed fee',
+        note: 'Founders in Nigeria. Everywhere else: $600 (USD)',
+        description: 'Get your foundations right before your first investor conversation.',
+        bestFor: 'founders preparing for angel or pre-seed conversations.',
         features: [
-            'Full PARAGON scan (weighted to Potential)',
-            '1 founder interview (60 min)',
-            'Analyst-delivered 12-15 page report',
-            '1 debrief call (10-12 hours total)',
-            'Turnaround: 7 working days',
+            'Legal foundations checked: incorporation, ownership and cap table, core IP and your primary licence',
+            'Data protection basics confirmed',
+            'PARAGON readiness score across all seven dimensions, calibrated to your stage',
+            'Structured founder Q&A on the platform, with nothing to schedule',
+            'Clear report, with findings ranked by what investors care about most',
+            'Step-by-step action plan, a video walkthrough of your results, and access to our weekly readiness clinic',
+            'Eligible for a Verified Profile you can share with investors',
         ],
         cta: 'Start Assessment',
         href: '/assessment',
@@ -35,15 +39,20 @@ const PLANS: Plan[] = [
     {
         name: 'Seed / Early Traction',
         badge: 'Stage 02',
-        price: '$1,500',
+        price: '$1,750',
         unit: 'fixed fee',
-        description: 'For growing startups with ARR under $500k, preparing for a first institutional cheque.',
+        note: 'Priced in US dollars',
+        description: 'Show that your traction holds up under diligence.',
+        bestFor: 'startups with paying customers preparing for a seed round.',
         features: [
-            'Everything in Stage 01',
-            'Financial review (up to 24 months)',
-            'Unit-economics and LTV: CAC build',
-            'Cap table & founding docs review',
-            'Partner-reviewed 25-30 page report',
+            'Everything in Stage 1',
+            'Key contracts checked for the clauses investors probe: change of control, exclusivity and IP',
+            "Governance records and shareholders' agreement reviewed",
+            'Fully diluted cap table, including SAFEs, convertible notes and option pool',
+            'Revenue, burn and headline metrics tied to your own records',
+            'Unit economics and LTV:CAC calculated on a standard basis from your data',
+            'Regulatory check for your primary activity, plus litigation and registry searches',
+            'Legal findings reviewed by a qualified partner law firm',
         ],
         cta: 'Start Assessment',
         href: '/assessment',
@@ -52,15 +61,21 @@ const PLANS: Plan[] = [
     {
         name: 'Seed+ / Growth',
         badge: 'Stage 03',
-        price: '$3,500+',
-        unit: 'floor',
-        description: 'For founders with ARR above $500k raising a larger round or growth equity. Deepest verification depth.',
+        price: '$3,500',
+        unit: 'one market',
+        note: 'Priced in US dollars. Plus $1,350 for each extra market',
+        description: 'Investor-grade readiness for complex and cross-border businesses.',
+        bestFor: 'growth-stage startups preparing for Series A or expanding across borders.',
         features: [
-            'Everything in Stage 02',
-            'Full data-room review',
-            'Corporate and governance analysis',
-            'Material contract & IP review',
-            'Board-ready presentation (Partner-led)',
+            'Everything in Stage 2',
+            'In-depth review of your primary market, including one regulated activity, by a local partner law firm',
+            'Additional markets added at a fixed price per market',
+            'Regulatory deep-dive: licence conditions, compliance filings and regulator correspondence',
+            'Group structure, intercompany arrangements and investor rights from earlier rounds',
+            'Material contracts and IP reviewed across every market you operate in',
+            "Data room scored for readiness against Pinpoint's standard index",
+            'Two-page executive summary for boards and investment committees',
+            'Senior review of every report',
         ],
         cta: 'Start Assessment',
         href: '/assessment',
@@ -105,6 +120,7 @@ export default function ProgramsPricing() {
                             {plan.note ? <p className="mt-1.5 text-xs text-zinc-400">{plan.note}</p> : null}
 
                             <p className="mt-4 text-sm leading-relaxed text-zinc-500">{plan.description}</p>
+                            {plan.bestFor ? <p className="mt-2 text-xs text-zinc-400 italic">Best for: {plan.bestFor}</p> : null}
 
                             <div className="mt-6 flex-1 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
                                 <p className="text-sm font-semibold text-[#1B2A4A]">What&apos;s included</p>

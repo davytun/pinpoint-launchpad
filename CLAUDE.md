@@ -120,6 +120,10 @@ Middleware: `RequireRole` (`require.role`), `EnsureAdminSide` (`admin.side:centr
 
 Primary: diagnostic → PIA request (`/checkout/request`) → offline admin confirm → BoldSign → founder setup. Paystack initiate is removed; webhook/success remain only for historical references (`paystack_reference` may store offline IDs like `offline-pia-{id}`).
 
+### Founder Services Agreement
+
+The agreement text lives in one place: `resources/legal/founder-services-agreement.md`. After editing it, bump `legal.founder_agreement_version` in `config/legal.php`, run `php artisan agreement:generate-template`, upload `storage/app/founder-services-agreement-template.pdf` to BoldSign, place the signature/date fields, and update `BOLDSIGN_TEMPLATE_ID`. Field ids sent by `BoldSignService` must match `GenerateAgreementTemplate::FIELDS` (covered by a test). The public copy is at `/founder-services-agreement`.
+
 ### Layouts
 
 Admin uses `resources/js/layouts/admin-layout.tsx` (three desk shells). Founder uses `founder-layout.tsx`. Investor pages use `InvestorHeader`. Auth pages use `auth-layout.tsx`.

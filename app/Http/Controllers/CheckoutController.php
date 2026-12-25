@@ -24,11 +24,11 @@ class CheckoutController extends Controller
                 'key' => 'foundation',
                 'label' => $isNaira ? 'Domestic & Local Founders' : 'Diaspora & International',
                 'tagline' => $isNaira
-                    ? 'Domestic founders in Nigeria pay ₦350,000 ($250) for the full PARAGON assessment.'
-                    : 'Diaspora and international founders pay $500 for the full PARAGON assessment.',
-                'base_price' => $isNaira ? 350000 : 500,
-                'total' => $isNaira ? 350000 : 500,
-                'naira_equivalent' => 350000,
+                    ? 'Domestic founders in Nigeria pay ₦450,000 for the full PARAGON assessment.'
+                    : 'Diaspora and international founders pay $600 for the full PARAGON assessment.',
+                'base_price' => $isNaira ? 450000 : 600,
+                'total' => $isNaira ? 450000 : 600,
+                'naira_equivalent' => 450000,
                 'features' => [
                     'Full PARAGON scan (weighted to Potential)',
                     '1 founder interview (60 min)',
@@ -44,8 +44,8 @@ class CheckoutController extends Controller
                 'key' => 'growth',
                 'label' => 'Seed / Early Traction',
                 'tagline' => 'Working model, ARR under $500k, ready for a first institutional cheque.',
-                'base_price' => $isNaira ? 2090000 : 1500,
-                'total' => $isNaira ? 2090000 : 1500,
+                'base_price' => $isNaira ? 2090000 : 1750,
+                'total' => $isNaira ? 2090000 : 1750,
                 'naira_equivalent' => 2090000,
                 'features' => [
                     'Everything in Stage 01',
@@ -83,8 +83,7 @@ class CheckoutController extends Controller
                     'Scope confirmed and quoted before invoice.',
                 ],
                 'is_featured' => false,
-                'redeemable' => true,
-                'redeemable_tooltip' => 'Our Success Guarantee: Upon the close of a funding round via the PIN Network, your assessment fee is fully credited toward your 2% success fee, effectively making this professional audit free.',
+                'redeemable' => false,
             ],
         ];
     }

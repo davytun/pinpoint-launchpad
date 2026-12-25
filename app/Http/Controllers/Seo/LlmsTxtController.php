@@ -28,7 +28,7 @@ class LlmsTxtController extends Controller
             '- **Organization:** Pinpoint Launchpad Ltd (built by Infusion Lawyers)',
             '- **Framework:** PARAGON (Potential, Agility, Risk, Alignment, Governance, Operations, Network)',
             '- **Free Diagnostic:** Self-Scan (~25 questions, instant provisional PARAGON score, private to founder)',
-            '- **Paid Assessment (PIA):** Analyst-led review with written Assessment Report (Concept from NGN 350,000 / $500; Seed $1,500; Growth $3,500+)',
+            '- **Paid Assessment (PIA):** Analyst-led review with written Assessment Report (Concept NGN 450,000 for founders in Nigeria, $600 everywhere else; Seed $1,750; Growth $3,500 for one market plus $1,350 per extra market)',
             '- **Investor Discovery:** KYC-approved investors browse published startup profiles on Spotlight and request data-room access or mediated founder calls',
             '- **Contact:** support@pinpointlaunchpad.com',
             '',

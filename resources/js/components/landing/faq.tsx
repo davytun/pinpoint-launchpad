@@ -31,7 +31,7 @@ const FAQS_DATA = [
     },
     {
         q: 'How much does it cost?',
-        a: 'Self-Scan is free. Paid Assessment tiers start from ₦350,000 / $500 for Concept, $1,500 for Seed, and $3,500+ for Growth. Fees are fixed for assessment work and are not contingent on whether you raise capital.',
+        a: 'Self-Scan is free. Paid Assessment tiers are ₦450,000 for founders in Nigeria ($600 everywhere else) for Concept, $1,750 for Seed, and $3,500 for Growth (one market, plus $1,350 for each extra market). Fees are fixed for assessment work and are not contingent on whether you raise capital.',
     },
 ];
 

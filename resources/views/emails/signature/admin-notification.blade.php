@@ -1,8 +1,8 @@
-<x-email-layout :subject="'PIW Signed — New Founder Ready for Analyst Assignment'" :recipient-email="'Admin'">
+<x-email-layout :subject="'Founder Services Agreement Signed — New Founder Ready for Analyst Assignment'" :recipient-email="'Admin'">
 
   <h1 style="color: #111827; font-size: 24px; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.025em;">New Founder Signed</h1>
   
-  <p style="margin-bottom: 24px;">A founder has signed their Pinpoint Investment Warrant and is ready for analyst assignment.</p>
+  <p style="margin-bottom: 24px;">A founder has signed their Founder Services Agreement and is ready for analyst assignment.</p>
 
   {{-- Founder details table --}}
   <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #F9FAFB; border-radius: 8px; border: 1px solid #F3F4F6; margin-bottom: 32px;">

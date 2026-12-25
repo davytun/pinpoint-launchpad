@@ -35,6 +35,8 @@ export default function FounderSetup({ email, token, full_name, company_name }: 
         company_name: company_name ?? '',
         password: '',
         password_confirmation: '',
+        accept_agreement: false as boolean,
+        marketing_opt_in: false as boolean,
     });
 
     function handleSubmit(e: React.FormEvent) {
@@ -174,6 +176,38 @@ export default function FounderSetup({ email, token, full_name, company_name }: 
                         </div>
 
                         <PrivacyConsent variant="capture" className="pt-1" />
+
+                        <div className="space-y-3">
+                            <label className="flex items-start gap-3 text-[13px] leading-relaxed text-zinc-700">
+                                <input
+                                    type="checkbox"
+                                    checked={data.accept_agreement}
+                                    onChange={(e) => setData('accept_agreement', e.target.checked)}
+                                    className="mt-1 size-4 shrink-0 rounded border-zinc-300 accent-[#3A54A5]"
+                                />
+                                <span>
+                                    I confirm that I am at least 18 years old and authorized to act for this business. On its behalf, I accept the{' '}
+                                    <a href={route('founder-agreement')} target="_blank" rel="noreferrer" className="font-semibold text-[#3A54A5] underline underline-offset-4">
+                                        Pinpoint Founder Services Agreement
+                                    </a>{' '}
+                                    and acknowledge the{' '}
+                                    <a href={route('privacy')} target="_blank" rel="noreferrer" className="font-semibold text-[#3A54A5] underline underline-offset-4">
+                                        Privacy Notice
+                                    </a>
+                                    . I understand that Pinpoint is not a law firm or investment intermediary, does not guarantee investment, and charges only fixed fees.
+                                </span>
+                            </label>
+                            {errors.accept_agreement && <p className="text-[12px] text-red-600">{errors.accept_agreement}</p>}
+                            <label className="flex items-start gap-3 text-[13px] leading-relaxed text-zinc-700">
+                                <input
+                                    type="checkbox"
+                                    checked={data.marketing_opt_in}
+                                    onChange={(e) => setData('marketing_opt_in', e.target.checked)}
+                                    className="mt-1 size-4 shrink-0 rounded border-zinc-300 accent-[#3A54A5]"
+                                />
+                                <span>I agree to receive updates, guides, and offers from Pinpoint. I can unsubscribe at any time.</span>
+                            </label>
+                        </div>
 
                         <button
                             type="submit"

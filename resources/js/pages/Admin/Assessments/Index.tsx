@@ -60,15 +60,15 @@ const filterTabs: { key: 'all' | Status; label: string }[] = [
 ];
 
 const STAGE_FEE_COPY: Record<string, string> = {
-    concept: '$500 (one-off fee)',
-    seed: '$1,500 (one-off fee)',
-    growth: '$3,500+ (scoped quote)',
+    concept: '$600 (fixed fee)',
+    seed: '$1,750 (fixed fee)',
+    growth: '$3,500 for one market, plus $1,350 for each extra market (fixed fee)',
 };
 
 const TIER_OPTIONS = [
-    { key: 'foundation', stage: 'Stage 01', label: 'Concept / Pre-Seed', priceLabel: '$500', usd: 500, ngn: 350000 },
-    { key: 'growth', stage: 'Stage 02', label: 'Seed / Early Traction', priceLabel: '$1,500', usd: 1500, ngn: 2090000 },
-    { key: 'institutional', stage: 'Stage 03', label: 'Seed+ / Growth', priceLabel: '$3,500+', usd: 3500, ngn: 4850000 },
+    { key: 'foundation', stage: 'Stage 01', label: 'Concept / Pre-Seed', priceLabel: '$600', usd: 600, ngn: 450000 },
+    { key: 'growth', stage: 'Stage 02', label: 'Seed / Early Traction', priceLabel: '$1,750', usd: 1750, ngn: 2090000 },
+    { key: 'institutional', stage: 'Stage 03', label: 'Seed+ / Growth', priceLabel: '$3,500 + $1,350/extra market', usd: 3500, ngn: 4850000 },
 ] as const;
 
 function defaultTierForStage(stage: string): 'foundation' | 'growth' | 'institutional' {

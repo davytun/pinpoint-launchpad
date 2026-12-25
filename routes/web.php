@@ -49,6 +49,7 @@ use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapController;
 use App\Http\Controllers\VerificationController;
 use App\Models\BlogPost;
+use App\Support\FounderAgreement;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -382,6 +383,18 @@ Route::get('/terms', function () {
 Route::get('/privacy', function () {
     return Inertia::render('Privacy');
 })->name('privacy');
+
+Route::get('/founder-services-agreement', function () {
+    return Inertia::render('FounderServicesAgreement', [
+        'html' => FounderAgreement::html([
+            'client_name' => '[Client name]', 'rc_number' => '[RC number]', 'country' => '[Country]',
+            'authorized_user' => '[Authorized User]', 'authorized_position' => '[Position]',
+            'tier_selected' => '[Service and tier]', 'jurisdictions' => '[Jurisdictions]',
+            'fee' => '[Fee]', 'date' => '[Date]',
+        ]),
+        'version' => FounderAgreement::version(),
+    ]);
+})->name('founder-agreement');
 
 Route::get('/investor-terms', function () {
     return Inertia::render('InvestorTerms');

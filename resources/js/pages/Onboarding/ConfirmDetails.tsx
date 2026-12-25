@@ -1,5 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
-import { AlertTriangle, ArrowRight, Building2, LockKeyhole, Mail, User } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Briefcase, Building2, FileText, Globe2, LockKeyhole, Mail, MapPin, User } from 'lucide-react';
 
 import { PinpointLogo } from '@/components/pinpoint-logo';
 import PrivacyConsent from '@/components/privacy-consent';
@@ -11,6 +11,7 @@ interface PageProps {
     tier_label: string;
     default_full_name?: string;
     default_company_name?: string;
+    default_country?: string;
     info?: string | null;
 }
 
@@ -40,10 +41,15 @@ function Field({
     );
 }
 
-export default function ConfirmDetails({ email, tier_label, default_full_name = '', default_company_name = '', info }: PageProps) {
+export default function ConfirmDetails({ email, tier_label, default_full_name = '', default_company_name = '', default_country = '', info }: PageProps) {
     const { data, setData, post, processing, errors } = useForm({
         full_name: default_full_name,
         company_name: default_company_name,
+        rc_number: '',
+        position: '',
+        country: default_country,
+        jurisdictions: '',
+        authority_confirmed: false as boolean,
     });
 
     function submit(e: React.FormEvent) {
@@ -59,7 +65,7 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
 
     return (
         <DiagnosticLayout glowColor="#3A54A5" hideWordmark>
-            <Head title="Prepare your PIA agreement | PARAGON Certification" />
+            <Head title="Prepare your agreement | Pinpoint" />
 
             <div className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 py-7 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
                 <header className="flex items-center justify-between">
@@ -75,7 +81,7 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
                                 Confirm the details for your agreement.
                             </h1>
                             <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-zinc-600">
-                                Use the founder and company names exactly as they should appear in the PIA agreement.
+                                These details fill the Order Form (Schedule 2) of your Founder Services Agreement. Use the legal names exactly as registered.
                             </p>
                         </div>
 
@@ -97,7 +103,7 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
                                 )}
 
                                 <form onSubmit={submit} className="space-y-6">
-                                    <Field label="Full name" hint="The founder who will sign the PIA agreement" icon={User} error={errors.full_name}>
+                                    <Field label="Full name" hint="The director or officer who will sign" icon={User} error={errors.full_name}>
                                         <input
                                             type="text"
                                             value={data.full_name}
@@ -111,7 +117,7 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
 
                                     <Field
                                         label="Company or venture name"
-                                        hint="Use the company’s legal name, or its operating name if it is not yet incorporated"
+                                        hint="Use the company’s registered legal name"
                                         icon={Building2}
                                         error={errors.company_name}
                                     >
@@ -125,6 +131,51 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
                                         />
                                     </Field>
 
+                                    <Field label="RC / registration number" hint="Your CAC RC number, or the registration number in your country of incorporation" icon={FileText} error={errors.rc_number}>
+                                        <input
+                                            type="text"
+                                            value={data.rc_number}
+                                            onChange={(e) => setData('rc_number', e.target.value)}
+                                            placeholder="e.g. RC 1234567"
+                                            disabled={processing}
+                                            className={fieldClassName(errors.rc_number)}
+                                        />
+                                    </Field>
+
+                                    <div className="grid gap-6 sm:grid-cols-2">
+                                        <Field label="Country of incorporation" icon={MapPin} error={errors.country}>
+                                            <input
+                                                type="text"
+                                                value={data.country}
+                                                onChange={(e) => setData('country', e.target.value)}
+                                                placeholder="e.g. Nigeria"
+                                                disabled={processing}
+                                                className={fieldClassName(errors.country)}
+                                            />
+                                        </Field>
+                                        <Field label="Your position" hint="Director, officer or other authorized person" icon={Briefcase} error={errors.position}>
+                                            <input
+                                                type="text"
+                                                value={data.position}
+                                                onChange={(e) => setData('position', e.target.value)}
+                                                placeholder="e.g. Chief Executive Officer"
+                                                disabled={processing}
+                                                className={fieldClassName(errors.position)}
+                                            />
+                                        </Field>
+                                    </div>
+
+                                    <Field label="Jurisdictions in scope" hint="Where the business operates or holds regulated activities" icon={Globe2} error={errors.jurisdictions}>
+                                        <input
+                                            type="text"
+                                            value={data.jurisdictions}
+                                            onChange={(e) => setData('jurisdictions', e.target.value)}
+                                            placeholder="e.g. Nigeria"
+                                            disabled={processing}
+                                            className={fieldClassName(errors.jurisdictions)}
+                                        />
+                                    </Field>
+
                                     <Field label="Email address" hint="We will use this address for the secure signing link" icon={Mail}>
                                         <input
                                             type="email"
@@ -133,6 +184,26 @@ export default function ConfirmDetails({ email, tier_label, default_full_name = 
                                             className="w-full cursor-not-allowed rounded-xl border border-zinc-200 bg-zinc-100/80 px-4 py-3.5 text-[15px] text-zinc-600 outline-none"
                                         />
                                     </Field>
+
+                                    <div className="space-y-2">
+                                        <label className="flex items-start gap-3 text-sm leading-relaxed text-zinc-700">
+                                            <input
+                                                type="checkbox"
+                                                checked={data.authority_confirmed}
+                                                onChange={(e) => setData('authority_confirmed', e.target.checked)}
+                                                disabled={processing}
+                                                className="mt-1 size-4 shrink-0 rounded border-zinc-300 accent-[#3A54A5]"
+                                            />
+                                            <span>
+                                                I confirm I am at least 18 and authorized to bind this business to the{' '}
+                                                <a href={route('founder-agreement')} target="_blank" rel="noreferrer" className="font-bold text-[#3A54A5] underline underline-offset-4">
+                                                    Pinpoint Founder Services Agreement
+                                                </a>
+                                                . I understand Pinpoint is not a law firm or investment intermediary, does not guarantee investment, and charges only fixed fees.
+                                            </span>
+                                        </label>
+                                        {errors.authority_confirmed && <p className="text-xs leading-relaxed text-rose-600">{errors.authority_confirmed}</p>}
+                                    </div>
 
                                     <div className="space-y-3 pt-2">
                                         <PrivacyConsent variant="capture" />

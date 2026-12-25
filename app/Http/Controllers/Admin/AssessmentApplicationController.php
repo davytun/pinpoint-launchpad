@@ -111,9 +111,9 @@ class AssessmentApplicationController extends Controller
         $amount = isset($validated['amount'])
             ? (int) $validated['amount']
             : match ($application->stage) {
-                'seed' => 1500,
+                'seed' => 1750,
                 'growth' => 3500,
-                default => 500,
+                default => 600,
             };
 
         $selectedTier = match ($application->stage) {

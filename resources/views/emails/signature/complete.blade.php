@@ -5,7 +5,7 @@
   <p style="margin-bottom: 24px;">Hi {{ $signer_name ?: 'there' }},</p>
   
   <p style="margin-bottom: 32px;">
-    Your Pinpoint Investment Warrant has been successfully signed and is now legally binding. Your audit has been queued for analyst assignment.
+    Your Founder Services Agreement has been successfully signed and is now legally binding. Your audit has been queued for analyst assignment.
   </p>
 
   {{-- Audit details table --}}

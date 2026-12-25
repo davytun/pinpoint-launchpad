@@ -8,6 +8,7 @@ use App\Models\DiagnosticSession;
 use App\Models\Founder;
 use App\Models\Payment;
 use App\Models\Signature;
+use App\Support\FounderAgreement;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,6 +70,10 @@ class FounderAuthController extends Controller
             'password' => ['required', 'min:8', 'confirmed'],
             'full_name' => ['required', 'string', 'min:2', 'max:100'],
             'company_name' => ['required', 'string', 'min:2', 'max:150'],
+            'accept_agreement' => ['accepted'],
+            'marketing_opt_in' => ['boolean'],
+        ], [
+            'accept_agreement.accepted' => 'You must accept the Founder Services Agreement to continue.',
         ]);
 
         // Re-verify token — one-time use
@@ -104,6 +109,10 @@ class FounderAuthController extends Controller
             'payment_id' => $payment?->id,
             'signature_id' => $signature?->id,
             'last_login_at' => now(),
+            'agreement_version' => FounderAgreement::version(),
+            'agreement_accepted_at' => now(),
+            'agreement_accepted_ip' => $request->ip(),
+            'marketing_opt_in' => $request->boolean('marketing_opt_in'),
         ]);
         $founder->save();
 

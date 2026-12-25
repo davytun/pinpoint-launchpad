@@ -1,9 +1,9 @@
 <?php
 
-use App\Console\Commands\GenerateAgreementTemplate;
 use App\Models\DiagnosticSession;
 use App\Models\Payment;
 use App\Services\BoldSignService;
+use App\Support\FounderAgreement;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -114,7 +114,7 @@ test('boldsign payload field ids match the generated agreement template', functi
 
     Http::assertSent(function ($request) {
         $ids = collect($request['roles'][0]['existingFormFields'])->pluck('id')->sort()->values()->all();
-        $expected = collect(GenerateAgreementTemplate::FIELDS)->sort()->values()->all();
+        $expected = collect(array_keys(FounderAgreement::FIELDS))->sort()->values()->all();
 
         return $ids === $expected && str_contains($request['title'], 'Founder Services Agreement');
     });

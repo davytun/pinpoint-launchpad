@@ -386,12 +386,12 @@ Route::get('/privacy', function () {
 
 Route::get('/founder-services-agreement', function () {
     return Inertia::render('FounderServicesAgreement', [
-        'html' => FounderAgreement::html([
-            'client_name' => '[Client name]', 'rc_number' => '[RC number]', 'country' => '[Country]',
-            'authorized_user' => '[Authorized User]', 'authorized_position' => '[Position]',
-            'tier_selected' => '[Service and tier]', 'jurisdictions' => '[Jurisdictions]',
-            'fee' => '[Fee]', 'date' => '[Date]',
-        ]),
+        'html' => FounderAgreement::html(
+            collect(FounderAgreement::FIELDS)
+                ->map(fn ($label) => '['.$label.']')
+                ->put(FounderAgreement::SIGNATURE, '[Client signature]')
+                ->all()
+        ),
         'version' => FounderAgreement::version(),
     ]);
 })->name('founder-agreement');

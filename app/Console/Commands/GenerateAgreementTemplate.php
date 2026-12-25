@@ -10,27 +10,24 @@ class GenerateAgreementTemplate extends Command
 {
     protected $signature = 'agreement:generate-template';
 
-    protected $description = 'Render the Founder Services Agreement to a PDF with BoldSign text tags, ready to upload as the BoldSign template';
-
-    /** Field ids here must match the ids BoldSignService sends in existingFormFields. */
-    public const FIELDS = [
-        'client_name',
-        'rc_number',
-        'country',
-        'authorized_user',
-        'authorized_position',
-        'tier_selected',
-        'jurisdictions',
-        'fee',
-        'date',
-    ];
+    protected $description = 'Render the Founder Services Agreement to a clean PDF (blank gaps for the form fields), ready to upload as the BoldSign template';
 
     public function handle(): int
     {
+        // Blank gaps, no tag text: fields are placed by hand in the BoldSign template editor
+        // using the ids in FounderAgreement::FIELDS. Table cells stay empty; the signature
+        // block keeps a ruled line to draw each field over.
+        $blank = str_repeat('&nbsp;', 36);
+        $line = str_repeat('_', 28);
+
         $tags = [];
-        foreach (self::FIELDS as $field) {
-            $tags[$field] = '{{t:'.$field.';r:y;ro:y;}}';
+        foreach (array_keys(FounderAgreement::FIELDS) as $id) {
+            $tags[$id] = $blank;
         }
+        foreach (['signer_name', 'signer_position', 'signer_date'] as $id) {
+            $tags[$id] = $line;
+        }
+        $tags[FounderAgreement::SIGNATURE] = $line;
 
         $pdf = Pdf::loadView('documents.founder-services-agreement', [
             // Keep the Order Form (and its signature blocks) together on its own page.
@@ -43,7 +40,7 @@ class GenerateAgreementTemplate extends Command
         $pdf->save($path);
 
         $this->info('Template generated at: '.$path);
-        $this->info('Upload to BoldSign, add the Client signature + date fields, then set BOLDSIGN_TEMPLATE_ID.');
+        $this->info('Upload to BoldSign as a template, place the fields by hand using the ids in FounderAgreement::FIELDS, then set BOLDSIGN_TEMPLATE_ID.');
 
         return self::SUCCESS;
     }

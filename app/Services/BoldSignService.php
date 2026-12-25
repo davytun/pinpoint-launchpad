@@ -44,7 +44,7 @@ class BoldSignService
                     'signerName' => $data['name'],
                     'signerEmail' => $data['email'],
                     'signerType' => 'Signer',
-                    // Ids must match GenerateAgreementTemplate::FIELDS (Schedule 2 Order Form).
+                    // Ids must match FounderAgreement::FIELDS (Schedule 2 Order Form).
                     'existingFormFields' => [
                         ['id' => 'client_name',          'value' => $data['company_name'],        'isReadOnly' => true],
                         ['id' => 'rc_number',            'value' => $data['rc_number'],           'isReadOnly' => true],
@@ -55,6 +55,10 @@ class BoldSignService
                         ['id' => 'jurisdictions',        'value' => $data['jurisdictions'],       'isReadOnly' => true],
                         ['id' => 'fee',                  'value' => $data['fee'],                 'isReadOnly' => true],
                         ['id' => 'date',                 'value' => $data['date'],                'isReadOnly' => true],
+                        ['id' => 'paid_by_name',         'value' => $data['company_name'],        'isReadOnly' => true],
+                        ['id' => 'signer_name',          'value' => $data['founder_name'],        'isReadOnly' => true],
+                        ['id' => 'signer_position',      'value' => $data['authorized_position'], 'isReadOnly' => true],
+                        ['id' => 'signer_date',          'value' => $data['date'],                'isReadOnly' => true],
                     ],
                 ],
             ],

@@ -490,7 +490,7 @@ This Order Form is made under the Pinpoint Founder Services Agreement between Pi
 | Jurisdictions in scope | {{jurisdictions}} |
 | Fee and currency | {{fee}} (exclusive of VAT) |
 | Payment terms | All fees are payable in full in advance on signature before assessment is conducted. |
-| Paid by (Indicate by providing name) | Client: {{client_name}}<br>Sponsor: <br>Investor: |
+| Paid by (Indicate by providing name) | Client: {{paid_by_name}}<br>Sponsor: <br>Investor: |
 
 Signed for **Pinpoint Launchpad Ltd**: _______________
 
@@ -500,13 +500,13 @@ Position: _______________________
 
 Date: _______________________
 
-Signed for **the Client**: _______________
+Signed for **the Client**: {{client_signature}}
 
-Name: {{authorized_user}}
+Name: {{signer_name}}
 
-Position: {{authorized_position}}
+Position: {{signer_position}}
 
-Date: {{date}}
+Date: {{signer_date}}
 
 ## Schedule 3 — Data processing details
 | Item | Details |

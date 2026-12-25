@@ -10,6 +10,30 @@ use Illuminate\Support\Str;
  */
 class FounderAgreement
 {
+    /**
+     * Order Form placeholders in the agreement text => field label.
+     * These ids are the BoldSign form-field ids: BoldSignService sends a value for each,
+     * and the template generator turns each into a BoldSign text tag. Ids must be unique.
+     */
+    public const FIELDS = [
+        'client_name' => 'Client name',
+        'rc_number' => 'RC number',
+        'country' => 'Country of incorporation',
+        'authorized_user' => 'Authorized User',
+        'authorized_position' => 'Position',
+        'tier_selected' => 'Service and tier',
+        'jurisdictions' => 'Jurisdictions',
+        'fee' => 'Fee and currency',
+        'date' => 'Date',
+        'paid_by_name' => 'Paid by (Client)',
+        'signer_name' => 'Signer name',
+        'signer_position' => 'Signer position',
+        'signer_date' => 'Signing date',
+    ];
+
+    /** The one placeholder that is a signature rather than a pre-filled text field. */
+    public const SIGNATURE = 'client_signature';
+
     public static function version(): string
     {
         return (string) config('legal.founder_agreement_version');
@@ -30,13 +54,14 @@ class FounderAgreement
      */
     public static function html(array $fields = []): string
     {
-        $markdown = self::markdown();
+        // Render first, substitute after: tag syntax contains pipes, which would break markdown tables.
+        $html = Str::markdown(self::markdown(), ['html_input' => 'allow']);
 
         foreach ($fields as $key => $value) {
-            $markdown = str_replace('{{'.$key.'}}', $value, $markdown);
+            $html = str_replace('{{'.$key.'}}', $value, $html);
         }
 
-        return Str::markdown($markdown, ['html_input' => 'allow']);
+        return $html;
     }
 
     public static function tierName(?string $paymentTier): string

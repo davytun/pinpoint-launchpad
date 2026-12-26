@@ -1,4 +1,3 @@
-import SideRays from '@/components/SideRays';
 import About from '@/components/landing/about';
 import { ScrollReveal } from '@/components/landing/animations';
 import AudienceSplit from '@/components/landing/audience-split';
@@ -11,11 +10,14 @@ import Faq from '@/components/landing/faq';
 import Footer from '@/components/landing/footer';
 import Header from '@/components/landing/header';
 import Hero from '@/components/landing/hero';
-import ParagonModel from '@/components/landing/paragon-model';
 import PiaTeaser from '@/components/landing/pia-teaser';
 import ProgramsPricing from '@/components/landing/programs-pricing';
 import WhyPinpoint from '@/components/landing/why-pinpoint';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
+
+// Heavy, below-the-fold or decorative pieces load after the first paint.
+const SideRays = lazy(() => import('@/components/SideRays'));
+const ParagonModel = lazy(() => import('@/components/landing/paragon-model'));
 
 interface BlogPostItem {
     title: string;
@@ -50,19 +52,21 @@ export default function Welcome({ latest_posts = [] }: { latest_posts?: BlogPost
             <div className="relative min-h-screen overflow-x-hidden bg-linear-to-b from-[#f1f4ff] via-[#f5f8ff] to-white font-sans text-zinc-900">
                 {/* Background SideRays */}
                 <div className="pointer-events-none fixed inset-0 z-0">
-                    <SideRays
-                        rayColor1="#3A54A5"
-                        rayColor2="#93C5FD"
-                        origin="top-left"
-                        speed={1.8}
-                        intensity={1.2}
-                        spread={2}
-                        tilt={0}
-                        saturation={1.5}
-                        blend={0.35}
-                        falloff={2.3}
-                        opacity={0.42}
-                    />
+                    <Suspense fallback={null}>
+                        <SideRays
+                            rayColor1="#3A54A5"
+                            rayColor2="#93C5FD"
+                            origin="top-left"
+                            speed={1.8}
+                            intensity={1.2}
+                            spread={2}
+                            tilt={0}
+                            saturation={1.5}
+                            blend={0.35}
+                            falloff={2.3}
+                            opacity={0.42}
+                        />
+                    </Suspense>
                 </div>
 
                 {/* Page Content / Sections */}
@@ -85,7 +89,9 @@ export default function Welcome({ latest_posts = [] }: { latest_posts?: BlogPost
                         </ScrollReveal>
 
                         <ScrollReveal>
-                            <ParagonModel />
+                            <Suspense fallback={<div className="min-h-[480px]" />}>
+                                <ParagonModel />
+                            </Suspense>
                         </ScrollReveal>
 
                         <ScrollReveal>

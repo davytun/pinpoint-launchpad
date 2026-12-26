@@ -68,12 +68,20 @@
         @viteReactRefresh
         @vite(['resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
         @inertiaHead
+        <style>
+            /* Crawler fallback stays in the HTML but is visually hidden; React replaces it on mount. */
+            #app > .seo-fallback{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+            #app > .pl-boot{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#f5f8ff}
+            #app > .pl-boot i{width:34px;height:34px;border:3px solid #dbe3f7;border-top-color:#3A54A5;border-radius:50%;animation:pl-spin .8s linear infinite}
+            @keyframes pl-spin{to{transform:rotate(360deg)}}
+        </style>
     </head>
     <body class="font-sans antialiased">
         <div id="app" data-page="{{ json_encode($page) }}">
+        <div class="pl-boot" aria-hidden="true"><i></i></div>
         @if (! str_contains($seoRobots, 'noindex'))
             {{-- Server-rendered fallback for crawlers that don't run JS; React replaces it on mount. --}}
-            <div>
+            <div class="seo-fallback">
                 <main style="max-width:780px;margin:40px auto;padding:0 20px;font-family:sans-serif;line-height:1.6;">
                     <h1>{{ $seoTitle }}</h1>
                     @if ($seoDescription !== '')

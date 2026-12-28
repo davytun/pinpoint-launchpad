@@ -88,6 +88,11 @@ class ReportBuilder
         foreach (config('report.sections') as $key => $meta) {
             $content = $this->section($report, $key)['auto'] ?? [];
             $text = $this->section($report, $key)['text'] ?? [];
+            if ($key === 'dimensions') {
+                // Counts of red flags are never shown outside staff: keep only the allowlisted fields.
+                $content = collect($content)->map(fn ($d) => collect($d)->only(['dimension', 'score', 'matters'])->all())->all();
+            }
+
             $view[$key] = ['title' => $meta['title'], 'auto' => $content, 'text' => $text];
         }
 

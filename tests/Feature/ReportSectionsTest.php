@@ -172,3 +172,13 @@ test('eligibility explains why a report is not eligible yet', function () {
 
     expect($view['eligible'])->toBeFalse()->and(implode(' ', $view['reasons']))->toContain('report is not final');
 });
+
+test('dimension scores in the founder view carry no red flag counts', function () {
+    [$report] = rsReport(null, ['incorporation_good_standing' => 'verified', 'primary_operating_licence' => 'red_flag'], 'primary_operating_licence');
+
+    $dimensions = app(ReportBuilder::class)->founderView($report->fresh())['dimensions']['auto'];
+
+    expect($dimensions)->not->toBeEmpty()
+        ->and(collect($dimensions)->every(fn ($d) => array_keys($d) === ['dimension', 'score', 'matters']))->toBeTrue()
+        ->and(json_encode($dimensions))->not->toContain('red_flags')->not->toContain('not_verified');
+});

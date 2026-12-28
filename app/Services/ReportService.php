@@ -12,7 +12,7 @@ use App\Models\ReportEvent;
  */
 class ReportService
 {
-    public function __construct(private readonly AssessmentService $assessments) {}
+    public function __construct(private readonly AssessmentService $assessments, private readonly ReportBuilder $builder) {}
 
     /**
      * Reasons a report cannot be drafted yet, in plain words. Empty means it can start.
@@ -78,6 +78,7 @@ class ReportService
             'created_by' => $createdBy,
         ]);
 
+        $this->builder->build($report);
         $this->record($report, 'report.created', 'staff', (string) $createdBy, ['assessment_id' => $assessment->getKey()]);
 
         return $report;

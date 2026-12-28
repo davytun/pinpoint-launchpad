@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Founder;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\ReportBuilder;
 use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ use Inertia\Response;
  */
 class ReportController extends Controller
 {
-    public function __construct(private readonly ReportService $reports) {}
+    public function __construct(private readonly ReportService $reports, private readonly ReportBuilder $builder) {}
 
     public function index(Request $request): Response
     {
@@ -60,12 +61,52 @@ class ReportController extends Controller
                 'review_closes_at' => $report->review_closes_at?->format('d M Y'),
                 'finalised_at' => $report->finalised_at?->format('d M Y'),
             ],
+            'sections' => $this->builder->staffView($report->loadMissing('assessment', 'founder')),
+            'issues' => $report->status === Report::DRAFT ? $this->builder->issues($report) : [],
+            'editable' => $report->status === Report::DRAFT,
             'events' => $report->events->sortByDesc('created_at')->map(fn ($e) => [
                 'event' => $e->event,
                 'by' => $e->actor_type === 'staff' ? ($names[(int) $e->actor_id] ?? 'Staff') : ($e->actor_type ?? 'System'),
                 'at' => $e->created_at->format('d M Y, H:i'),
             ])->values(),
         ]);
+    }
+
+    public function update(Request $request, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        if ($report->status !== Report::DRAFT) {
+            return back()->withErrors(['general' => 'Only a draft can be edited.']);
+        }
+
+        $data = $request->validate([
+            'summary' => ['nullable', 'string', 'max:6000'],
+            'actions' => ['nullable', 'array', 'max:30'],
+            'actions.*' => ['nullable', 'string', 'max:500'],
+            'observations' => ['nullable', 'array'],
+            'observations.*' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $this->builder->saveText($report, $data);
+        $this->reports->record($report, 'report.text_saved', 'staff', (string) $request->user()->getKey());
+
+        return back()->with('success', 'Saved.');
+    }
+
+    public function rebuild(Request $request, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        if ($report->status !== Report::DRAFT) {
+            return back()->withErrors(['general' => 'Only a draft can be refreshed.']);
+        }
+
+        // The assessment may have changed since the draft was started: refresh the scores and ratings it shows.
+        $this->builder->build($report);
+        $this->reports->record($report, 'report.rebuilt', 'staff', (string) $request->user()->getKey());
+
+        return back()->with('success', 'Refreshed from the latest assessment.');
     }
 
     private function authorizeReport(User $user, Report $report): void

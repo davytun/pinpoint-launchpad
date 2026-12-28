@@ -272,6 +272,8 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::post('/founders/{founder}/assessment/overrides', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'store'])->name('founders.assessment.overrides.store');
             Route::get('/reports', [App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
             Route::get('/reports/{report}', [App\Http\Controllers\Admin\ReportController::class, 'show'])->name('reports.show');
+            Route::put('/reports/{report}', [App\Http\Controllers\Admin\ReportController::class, 'update'])->name('reports.update');
+            Route::post('/reports/{report}/rebuild', [App\Http\Controllers\Admin\ReportController::class, 'rebuild'])->name('reports.rebuild');
             Route::post('/founders/{founder}/reports', [App\Http\Controllers\Admin\ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
             Route::post('/founders/{founder}/assessment/hold', [App\Http\Controllers\Admin\AssessmentHoldController::class, 'store'])->name('founders.assessment.hold.store');
             Route::post('/assessment-overrides/{override}/approve', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'approve'])->name('assessment-overrides.approve');

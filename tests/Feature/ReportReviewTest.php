@@ -172,3 +172,40 @@ test('the PDF footer carries quotes in a company name as a plain PHP string', fu
     expect($html)->toContain("'Confidential - prepared for O\\'Brien \$x Ltd'")->not->toContain('O\\&#039;Brien');
     $this->actingAs($admin)->get(route('admin.reports.pdf', $report))->assertOk();
 });
+
+test('a revise that loses a race to another change does nothing', function () {
+    Notification::fake();
+    [$report, , $admin] = rvDraft();
+    app(ReportService::class)->send($report, $admin->id);
+    $stale = \App\Models\Report::find($report->id);
+
+    // Someone else supersedes it first.
+    \App\Models\Report::whereKey($report->id)->update(['status' => 'superseded']);
+
+    expect(fn () => app(ReportService::class)->revise($stale, $admin->id))->toThrow(\DomainException::class);
+    expect(\App\Models\Report::where('report_number', $report->report_number)->count())->toBe(1);
+});
+
+test('two reports picking the same number get different ones', function () {
+    Notification::fake();
+    [$first, $founder, $admin] = rvDraft();
+    $taken = false;
+
+    // Just before the insert, another request takes the number this one was about to use.
+    \App\Models\Report::creating(function ($model) use (&$taken, $first) {
+        if (! $taken && $model->version === 1) {
+            $taken = true;
+            \Illuminate\Support\Facades\DB::table('reports')->insert([
+                'id' => (string) \Illuminate\Support\Str::ulid(), 'founder_id' => 'other', 'assessment_id' => 'other', 'report_number' => $model->report_number,
+                'version' => 1, 'status' => 'draft', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+    });
+
+    $other = Founder::create(['email' => 'g'.uniqid().'@x.test', 'company_name' => 'Other Ltd']);
+    $method = new \ReflectionMethod(ReportService::class, 'createWithNumber');
+    $report = $method->invoke(app(ReportService::class), ['founder_id' => $other->id, 'assessment_id' => $first->assessment_id, 'version' => 1, 'status' => 'draft', 'created_by' => $admin->id]);
+
+    expect($taken)->toBeTrue()->and($report->report_number)->not->toBe($first->report_number)
+        ->and(\App\Models\Report::pluck('report_number')->unique()->count())->toBe(\App\Models\Report::count());
+});

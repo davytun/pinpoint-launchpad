@@ -7,6 +7,7 @@ use App\Models\ReportCorrection;
 use App\Models\User;
 use App\Notifications\ReportNotification;
 use App\Support\BusinessDays;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Notification;
 use App\Models\PartnerWorkOrder;
 use App\Models\Report;
@@ -75,10 +76,9 @@ class ReportService
 
         $assessment = $this->assessments->forFounder($founder);
 
-        $report = Report::create([
+        $report = $this->createWithNumber([
             'founder_id' => $founder->getKey(),
             'assessment_id' => $assessment->getKey(),
-            'report_number' => $this->nextNumber(),
             'version' => 1,
             'status' => Report::DRAFT,
             'weight_set_id' => $assessment->weight_set_id,
@@ -213,11 +213,24 @@ class ReportService
             throw new \DomainException('A new version is already being drafted.');
         }
 
-        $next = Report::create([
-            'founder_id' => $report->founder_id, 'assessment_id' => $report->assessment_id, 'report_number' => $report->report_number,
-            'version' => (int) Report::where('report_number', $report->report_number)->max('version') + 1,
-            'status' => Report::DRAFT, 'weight_set_id' => $report->weight_set_id, 'created_by' => $by,
-        ]);
+        // Claim the source in one statement so a second revise, or a finalise, running at the same moment loses.
+        $claimed = Report::whereKey($report->getKey())->where('status', $report->status)->update(['status' => Report::SUPERSEDED]);
+
+        if ($claimed === 0) {
+            throw new \DomainException('This report was just changed by someone else. Reload and try again.');
+        }
+
+        try {
+            $next = Report::create([
+                'founder_id' => $report->founder_id, 'assessment_id' => $report->assessment_id, 'report_number' => $report->report_number,
+                'version' => (int) Report::where('report_number', $report->report_number)->max('version') + 1,
+                'status' => Report::DRAFT, 'weight_set_id' => $report->weight_set_id, 'created_by' => $by,
+            ]);
+        } catch (\Throwable $e) {
+            Report::whereKey($report->getKey())->update(['status' => $report->status]);
+
+            throw $e instanceof UniqueConstraintViolationException ? new \DomainException('A new version is already being drafted.') : $e;
+        }
 
         foreach ($report->sections as $section) {
             // Analyst text carries over; scores and ratings are rebuilt from the assessment.
@@ -225,7 +238,7 @@ class ReportService
         }
 
         $this->builder->build($next->load('assessment', 'founder'));
-        $report->update(['status' => Report::SUPERSEDED]);
+        $report->status = Report::SUPERSEDED;
         $this->record($report, 'report.superseded', 'staff', (string) $by, ['by_version' => $next->version]);
         $this->record($next, 'report.revised', 'staff', (string) $by, ['from_version' => $report->version]);
 
@@ -253,8 +266,13 @@ class ReportService
         }
     }
 
-    /** PP-YYYY-NNNN, one counter per year. A collision (two at once) is retried against the unique index. */
-    private function nextNumber(): string
+    /**
+     * Creates the first version under a fresh PP-YYYY-NNNN number (one counter per year). If two requests pick the
+     * same number at once, the unique (report_number, version) index rejects the second and it tries the next number.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createWithNumber(array $attributes): Report
     {
         $prefix = 'PP-'.now()->year.'-';
 
@@ -262,8 +280,10 @@ class ReportService
             $last = Report::where('report_number', 'like', $prefix.'%')->max('report_number');
             $number = $prefix.str_pad((string) ($last ? ((int) substr($last, -4)) + 1 : 1), 4, '0', STR_PAD_LEFT);
 
-            if (! Report::where('report_number', $number)->exists()) {
-                return $number;
+            try {
+                return Report::create(['report_number' => $number] + $attributes);
+            } catch (UniqueConstraintViolationException) {
+                continue;
             }
         }
 

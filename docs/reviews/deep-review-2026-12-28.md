@@ -140,3 +140,10 @@ No issues found. Uploads and attachments are PDF-only and capped at 25 MB; `Part
 - **Fixed:** PDF footer is written as a single-quoted PHP literal (`var_export`), so apostrophes show correctly and a company name cannot inject code into the dompdf script block. Test added.
 - **Fixed:** the share dropdown filters by `investor_id` instead of name and firm.
 - **Still open (low risk races):** report number retry, `revise()` race, double hold notification.
+
+## Third follow-up: races closed
+
+- **Report numbers:** the report is now inserted and the unique `(report_number, version)` index decides; a collision tries the next number (up to 5 times).
+- **`revise()`:** claims the source report with one conditional update (`status` unchanged since read) before creating the new version; a second revise or a finalise at the same moment gets a clean error, and a failed create restores the status.
+- **Hold resolution:** one conditional update (`hold_round` and active state unchanged) claims the resolution; only the winner resolves the flags and sends the notification.
+- Tests simulate each loser with a stale model or a number taken just before insert.

@@ -202,3 +202,20 @@ test('once the hold is cleared an analyst sees the restricted flag and its score
         ->where('assessment.on_hold', false)
         ->where('rows.0.label', 'Incorporation and good standing')->where('rows.0.rating', 'red_flag'));
 });
+
+test('a decision that arrives after the hold was resolved does not resolve it twice', function () {
+    Notification::fake();
+    [$founder, , , $assessment] = hdFlag();
+    $a = hdAdmin();
+    $b = hdAdmin();
+    $c = hdAdmin();
+    $stale = Assessment::find($assessment->id); // what the slower request still holds in memory
+
+    $service = app(\App\Services\AssessmentHoldService::class);
+    $service->record($assessment, $a, 'proceed', 'Reviewed the evidence together.');
+    expect($service->record($assessment->fresh(), $b, 'proceed', 'Reviewed the evidence together.'))->toBe('proceed');
+
+    expect($service->record($stale, $c, 'proceed', 'Reviewed the evidence together.'))->toBeNull();
+    Notification::assertSentToTimes($a, AssessmentHoldResolvedNotification::class, 1);
+    expect($assessment->fresh()->hold_state)->toBe('cleared');
+});

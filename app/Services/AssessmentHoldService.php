@@ -86,22 +86,34 @@ class AssessmentHoldService
             return null;
         }
 
-        match ($decision) {
-            AssessmentHoldDecision::ASK_FOUNDER => $assessment->forceFill(['hold_state' => 'awaiting_founder', 'hold_round' => $round + 1]),
-            AssessmentHoldDecision::PROCEED => $this->clear($assessment, 'cleared'),
-            AssessmentHoldDecision::CLOSE => $this->clear($assessment, 'closed'),
+        $changes = match ($decision) {
+            AssessmentHoldDecision::ASK_FOUNDER => ['hold_state' => 'awaiting_founder', 'hold_round' => $round + 1, 'on_hold' => true],
+            AssessmentHoldDecision::PROCEED => ['hold_state' => 'cleared', 'on_hold' => false, 'cleared_keys' => json_encode($this->flagKeys($assessment))],
+            AssessmentHoldDecision::CLOSE => ['hold_state' => 'closed', 'on_hold' => false, 'cleared_keys' => json_encode($this->flagKeys($assessment))],
         };
-        $assessment->forceFill(['on_hold' => in_array($assessment->hold_state, self::ACTIVE_STATES, true), 'hold_resolved_at' => now()])->save();
+
+        // One statement claims the resolution: if the other superadmin's request got here first, this one does nothing,
+        // so the flags are resolved and the notification is sent once.
+        $claimed = Assessment::whereKey($assessment->getKey())->where('hold_round', $round)->whereIn('hold_state', self::ACTIVE_STATES)
+            ->update($changes + ['hold_resolved_at' => now()]);
+
+        if ($claimed === 0) {
+            return null;
+        }
+
+        $assessment->refresh();
+
+        if ($decision !== AssessmentHoldDecision::ASK_FOUNDER) {
+            $this->resolveOpenFlags($assessment);
+        }
 
         Notification::send(User::where('role', 'superadmin')->get(), new AssessmentHoldResolvedNotification($assessment, $decision));
 
         return $decision;
     }
 
-    private function clear(Assessment $assessment, string $state): void
+    private function resolveOpenFlags(Assessment $assessment): void
     {
-        $assessment->forceFill(['cleared_keys' => $this->flagKeys($assessment), 'hold_state' => $state]);
-
         PartnerRedFlag::whereIn('partner_work_order_id', PartnerWorkOrder::where('founder_id', $assessment->founder_id)->select('id'))
             ->where('status', PartnerRedFlag::STATUS_OPEN)->update(['status' => PartnerRedFlag::STATUS_RESOLVED]);
     }

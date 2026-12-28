@@ -267,6 +267,8 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/founders', [AdminFounderController::class, 'index'])->name('founders.index');
             Route::get('/founders/{founder}/panel', [AdminFounderController::class, 'panel'])->name('founders.panel');
             Route::get('/founders/{founder}', [AdminFounderController::class, 'show'])->name('founders.show');
+            Route::get('/founders/{founder}/assessment', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'show'])->name('founders.assessment.show');
+            Route::put('/founders/{founder}/assessment/commercial', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'update'])->name('founders.assessment.commercial');
             Route::post('/founders/{founder}/assign', [AdminFounderController::class, 'assign'])->middleware('require.role:superadmin')->name('founders.assign');
             Route::patch('/founders/{founder}/audit-status', [AdminFounderController::class, 'updateAuditStatus'])->name('founders.audit-status');
 

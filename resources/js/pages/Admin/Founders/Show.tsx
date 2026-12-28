@@ -273,6 +273,13 @@ export default function AdminFoundersShow({
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <Link
+                            href={route('admin.founders.assessment.show', { founder: founder.id })}
+                            className="flex items-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 shadow-2xs transition-colors hover:bg-zinc-50"
+                        >
+                            <Icon icon="solar:chart-2-linear" className="size-3.5 text-zinc-500" />
+                            <span>Assessment ratings</span>
+                        </Link>
                         <button
                             type="button"
                             onClick={() => setActiveTab('Messages')}

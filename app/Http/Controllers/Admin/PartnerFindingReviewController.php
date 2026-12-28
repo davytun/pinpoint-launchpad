@@ -25,6 +25,9 @@ class PartnerFindingReviewController extends Controller
 
         $partnerWorkOrder->update(['findings_accepted_at' => now(), 'findings_return_note' => null]);
 
+        // The accepted ratings now count towards the founder's assessment scores.
+        app(\App\Services\AssessmentService::class)->syncLegal($partnerWorkOrder->loadMissing('founder'));
+
         PartnerFirmController::audit($request, 'admin.partner_findings.accepted', $partnerWorkOrder, ['reference' => $partnerWorkOrder->reference]);
         $this->notifyFirm($partnerWorkOrder, true);
 

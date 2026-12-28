@@ -10,7 +10,7 @@ class AssessmentRating extends Model
 {
     use HasUlids;
 
-    protected $fillable = ['assessment_id', 'matter_key', 'source', 'dimension', 'market', 'rating', 'points', 'not_applicable'];
+    protected $fillable = ['assessment_id', 'matter_key', 'source', 'dimension', 'market', 'label', 'rating', 'points', 'not_applicable'];
 
     protected function casts(): array
     {

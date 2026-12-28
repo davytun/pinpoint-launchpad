@@ -37,11 +37,24 @@ return [
         ['key' => 'active_customers', 'name' => 'Active customers', 'stage' => 2, 'dimension' => 'Potential'],
         ['key' => 'key_supplier_contracts', 'name' => 'Key supplier contracts', 'stage' => 2, 'dimension' => 'Operations'],
         ['key' => 'data_room_completeness', 'name' => 'Data-room completeness', 'stage' => 3, 'dimension' => 'Operations'],
+        // Agility and Network have no legal or commercial matter: the Self-Scan covers them at Stages 1 and 2, the analyst at Stage 3.
+        ['key' => 'agility_assessment', 'name' => 'Agility (analyst assessment)', 'stage' => 3, 'dimension' => 'Agility'],
+        ['key' => 'network_assessment', 'name' => 'Network (analyst assessment)', 'stage' => 3, 'dimension' => 'Network'],
     ],
 
     // The analyst may add up to this many extra headline metrics; they feed this dimension by default.
     'max_extra_metrics' => 2,
     'extra_metric_dimension' => 'Alignment',
+
+    // Dimensions the founder's Self-Scan answers cover, by stage. Stage 3 is analyst-scored instead.
+    'self_scan_dimensions' => [
+        1 => ['Agility', 'Network', 'Alignment', 'Operations'],
+        2 => ['Agility', 'Network'],
+        3 => [],
+    ],
+
+    // Ratings an analyst may give a commercial matter. A red flag comes from the firm's findings only.
+    'analyst_ratings' => ['verified', 'minor_gap', 'material_gap', 'not_verifiable'],
 
     'sources' => ['legal', 'commercial', 'self_scan'],
 ];

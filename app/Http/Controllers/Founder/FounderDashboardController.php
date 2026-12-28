@@ -197,6 +197,8 @@ class FounderDashboardController extends Controller
 
         return Inertia::render('Founder/Dashboard', [
             'legal_review_disclosures' => $legalReviewDisclosures,
+            // Neutral on purpose: a draft is only ever "in progress"; no firm, rating or flag detail.
+            'report_state' => $this->reportState($founder),
             'founder' => [
                 'id' => $founder->id,
                 'email' => $founder->email,
@@ -254,5 +256,17 @@ class FounderDashboardController extends Controller
             : 'Request declined to Pinpoint Investor Relations.';
 
         return back()->with('success', $msg);
+    }
+
+    private function reportState($founder): string
+    {
+        $reports = \App\Models\Report::where('founder_id', $founder->id)->get();
+
+        return match (true) {
+            $reports->contains('status', \App\Models\Report::FOUNDER_REVIEW) => 'review',
+            $reports->contains('status', \App\Models\Report::DRAFT) => 'in_progress',
+            $reports->contains('status', \App\Models\Report::FINAL) => 'final',
+            default => 'none',
+        };
     }
 }

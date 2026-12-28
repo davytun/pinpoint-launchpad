@@ -18,3 +18,13 @@ Keep notes here, not in code. Deep review still to do after Phase 3.
 - Open: the Cover shows "Overall" and band only when weights exist, otherwise null. The founder-visible PDF layout is Step 3.
 - Open: the summary check does not look at Self-Scan items (founder-answered), by design.
 - Open: the commercial observations per matter are keyed by matter name; if an analyst renames a matter in config the saved note is orphaned.
+
+## Step 3 (2026-12-28): founder review, corrections, final lock, PDF
+- Flow: draft, "Send to the founder" (needs `issues()` empty; freezes by rebuilding once then locking edits), founder_review for 5 business days (`BusinessDays::add`; the window runs to the **end** of its last day), final. Hourly command `reports:close-review-windows` finalises reports past their window with no open corrections; the founder can also confirm early ("Everything is accurate"). The cPanel `schedule:run` cron must be active.
+- Corrections are factual only (founder text, min 10 chars). An unanswered correction blocks finalising, even after the window; staff must answer (accept or decline with a reply). **An accepted correction does not change the report by itself**: staff must start a new version ("Start a new version"), edit, and send again (new 5-day window). Decide whether accepted corrections should force a new version automatically.
+- New versions: same report number, version + 1, old row marked `superseded`. While a revision is a draft the founder sees only the neutral "in progress" line (the superseded version is hidden from them). Check this is what the client wants; the alternative is to keep showing the last sent version.
+- The founder can only read the latest report in founder_review or final, via the founder-safe view; other founders get a plain 404. PDF uses the same view; footer carries number, status, version, page and the confidential line. Draft PDFs are stamped "not final".
+- PDF layout is plain (dompdf, one flow). The client's sample report layout is not matched: needs design work once we have the sample.
+- Notifications: one `ReportNotification` class (sent_to_founder, correction_raised, finalised). Founder copies say nothing about firms, ratings or flags.
+- Open: staff cannot finalise manually (only time or the founder), by design; add an override if the business needs one.
+- Open: corrections can only be raised by the founder; no "no change" reply path that closes the window early except the founder's own confirm.

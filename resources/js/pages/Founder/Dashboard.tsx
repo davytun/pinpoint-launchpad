@@ -54,6 +54,7 @@ interface LegalReviewDisclosure {
 }
 
 interface PageProps {
+    report_state?: 'none' | 'in_progress' | 'review' | 'final';
     legal_review_disclosures?: LegalReviewDisclosure[];
     founder: Founder;
     score?: number | null;
@@ -227,6 +228,7 @@ export default function FounderDashboard({
     pending_diligence_count = 0,
     assigned_analyst = null,
     legal_review_disclosures = [],
+    report_state = 'none',
 }: PageProps) {
     const { flash } = usePage<{ flash?: { info?: string; success?: string; error?: string } }>().props;
     const founderName = founder.full_name ?? founder.email;
@@ -270,6 +272,20 @@ export default function FounderDashboard({
                         <p role="status" className="text-[14px] font-medium text-emerald-700">
                             {flash.success}
                         </p>
+                    )}
+
+                    {report_state !== 'none' && (
+                        <section className="rounded-2xl border border-zinc-200/80 bg-white p-5">
+                            <p className="text-[13px] text-zinc-500">Your assessment report</p>
+                            <h2 className="mt-1 text-[1.1rem] font-semibold tracking-tight text-zinc-950">
+                                {report_state === 'in_progress' ? 'Your report is in progress' : report_state === 'review' ? 'Your draft report is ready to review' : 'Your report is final'}
+                            </h2>
+                            {report_state !== 'in_progress' && (
+                                <Link href={route('founder.report.show')} className="mt-2 inline-block text-[13px] font-semibold text-[#3A54A5] hover:underline">
+                                    {report_state === 'review' ? 'Read and respond' : 'Open your report'}
+                                </Link>
+                            )}
+                        </section>
                     )}
 
                     {legal_review_disclosures.map((d) => (

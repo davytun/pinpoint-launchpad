@@ -273,6 +273,10 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/reports', [App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
             Route::get('/reports/{report}', [App\Http\Controllers\Admin\ReportController::class, 'show'])->name('reports.show');
             Route::put('/reports/{report}', [App\Http\Controllers\Admin\ReportController::class, 'update'])->name('reports.update');
+            Route::post('/reports/{report}/send', [App\Http\Controllers\Admin\ReportController::class, 'send'])->middleware('throttle:10,1')->name('reports.send');
+            Route::post('/reports/{report}/revise', [App\Http\Controllers\Admin\ReportController::class, 'revise'])->middleware('throttle:10,1')->name('reports.revise');
+            Route::post('/reports/{report}/corrections/{correction}', [App\Http\Controllers\Admin\ReportController::class, 'answerCorrection'])->name('reports.corrections.answer');
+            Route::get('/reports/{report}/pdf', [App\Http\Controllers\Admin\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('reports.pdf');
             Route::post('/reports/{report}/rebuild', [App\Http\Controllers\Admin\ReportController::class, 'rebuild'])->name('reports.rebuild');
             Route::post('/founders/{founder}/reports', [App\Http\Controllers\Admin\ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
             Route::post('/founders/{founder}/assessment/hold', [App\Http\Controllers\Admin\AssessmentHoldController::class, 'store'])->name('founders.assessment.hold.store');
@@ -514,6 +518,10 @@ Route::prefix('founder')->name('founder.')->group(function () {
         Route::patch('/notifications/read-all', [App\Http\Controllers\Founder\NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::patch('/notifications/{notification}/read', [App\Http\Controllers\Founder\NotificationController::class, 'read'])->name('notifications.read');
         Route::get('/dashboard', [FounderDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/report', [App\Http\Controllers\Founder\ReportController::class, 'show'])->name('report.show');
+        Route::post('/report/{report}/corrections', [App\Http\Controllers\Founder\ReportController::class, 'correct'])->middleware('throttle:10,1')->name('report.correct');
+        Route::post('/report/{report}/approve', [App\Http\Controllers\Founder\ReportController::class, 'approve'])->middleware('throttle:10,1')->name('report.approve');
+        Route::get('/report/{report}/pdf', [App\Http\Controllers\Founder\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('report.pdf');
         Route::post('/legal-review/{order}/respond', [App\Http\Controllers\Founder\RelatedPartyDisclosureController::class, 'respond'])->middleware('throttle:10,1')->name('legal-review.respond');
         Route::get('/spotlight', [FounderSpotlightController::class, 'edit'])->name('spotlight.edit');
         Route::patch('/spotlight', [FounderSpotlightController::class, 'update'])->name('spotlight.update');

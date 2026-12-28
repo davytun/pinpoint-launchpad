@@ -64,6 +64,11 @@ class ReportController extends Controller
             'sections' => $this->builder->staffView($report->loadMissing('assessment', 'founder')),
             'issues' => $report->status === Report::DRAFT ? $this->builder->issues($report) : [],
             'editable' => $report->status === Report::DRAFT,
+            'can_send' => $report->status === Report::DRAFT && $this->builder->issues($report) === [],
+            'can_revise' => in_array($report->status, [Report::FOUNDER_REVIEW, Report::FINAL], true) && ! Report::where('founder_id', $report->founder_id)->where('status', Report::DRAFT)->exists(),
+            'corrections' => \App\Models\ReportCorrection::where('report_id', $report->getKey())->latest()->get()->map(fn ($c) => [
+                'id' => $c->id, 'body' => $c->body, 'status' => $c->status, 'response' => $c->response, 'at' => $c->created_at->format('d M Y'),
+            ])->values(),
             'events' => $report->events->sortByDesc('created_at')->map(fn ($e) => [
                 'event' => $e->event,
                 'by' => $e->actor_type === 'staff' ? ($names[(int) $e->actor_id] ?? 'Staff') : ($e->actor_type ?? 'System'),
@@ -107,6 +112,59 @@ class ReportController extends Controller
         $this->reports->record($report, 'report.rebuilt', 'staff', (string) $request->user()->getKey());
 
         return back()->with('success', 'Refreshed from the latest assessment.');
+    }
+
+    public function send(Request $request, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        try {
+            $this->reports->send($report, $request->user()->getKey());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+
+        PartnerFirmController::audit($request, 'admin.report.sent', $report, ['report_number' => $report->report_number, 'version' => $report->version]);
+
+        return back()->with('success', 'Sent to the founder. They have 5 business days to review it.');
+    }
+
+    public function revise(Request $request, Report $report): RedirectResponse
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        try {
+            $next = $this->reports->revise($report, $request->user()->getKey());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+
+        PartnerFirmController::audit($request, 'admin.report.revised', $next, ['report_number' => $next->report_number, 'version' => $next->version]);
+
+        return redirect()->route('admin.reports.show', $next)->with('success', "Version {$next->version} started as a draft.");
+    }
+
+    public function answerCorrection(Request $request, Report $report, string $correction): RedirectResponse
+    {
+        $this->authorizeReport($request->user(), $report);
+        $data = $request->validate(['accept' => ['required', 'boolean'], 'note' => ['required', 'string', 'max:1000']]);
+        $row = \App\Models\ReportCorrection::where('report_id', $report->getKey())->whereKey($correction)->firstOrFail();
+
+        try {
+            $this->reports->answerCorrection($row, $request->user(), (bool) $data['accept'], $data['note']);
+        } catch (\DomainException $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Answered.');
+    }
+
+    public function pdf(Request $request, Report $report)
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdfs.assessment-report', ['report' => $report->load('assessment', 'founder'), 'sections' => $this->builder->founderView($report)])
+            ->download("{$report->report_number}-v{$report->version}.pdf");
     }
 
     private function authorizeReport(User $user, Report $report): void

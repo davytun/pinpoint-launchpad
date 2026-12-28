@@ -16,13 +16,14 @@ interface PageProps {
     editable: boolean;
     can_send: boolean;
     can_revise: boolean;
+    shares: { id: string; investor: string; granted_at: string; active: boolean; views: number }[];
     corrections: { id: string; body: string; status: string; response: string | null; at: string }[];
     events: { event: string; by: string; at: string }[];
 }
 
 const panel = 'rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6';
 
-export default function ReportShow({ report, sections, issues, editable, can_send, can_revise, corrections, events }: PageProps) {
+export default function ReportShow({ report, sections, issues, editable, can_send, can_revise, shares, corrections, events }: PageProps) {
     const { flash, errors } = usePage<{ flash: { success?: string }; errors: Record<string, string> }>().props;
     const byKey = Object.fromEntries(sections.map((s) => [s.key, s]));
     const commercial: { matter: string }[] = Array.isArray(byKey.commercial?.auto) ? byKey.commercial.auto : [];
@@ -107,6 +108,24 @@ export default function ReportShow({ report, sections, issues, editable, can_sen
                         <Button size="sm" variant="outline" onClick={() => router.post(route('admin.reports.revise', { report: report.id }))}>
                             Start a new version
                         </Button>
+                    </section>
+                )}
+
+                {shares.length > 0 && (
+                    <section className={`${panel} space-y-2`}>
+                        <h2 className="text-sm font-bold text-zinc-950">Shared with investors</h2>
+                        {shares.map((sh) => (
+                            <div key={sh.id} className="flex items-center justify-between rounded-xl bg-zinc-50 px-3 py-2 text-sm">
+                                <span>
+                                    {sh.investor} <span className="text-xs text-zinc-400">since {sh.granted_at} · {sh.views} views · {sh.active ? 'active' : 'removed'}</span>
+                                </span>
+                                {sh.active && (
+                                    <button type="button" onClick={() => router.post(route('admin.reports.shares.revoke', { share: sh.id }), {}, { preserveScroll: true })} className="text-xs font-semibold text-rose-600 hover:underline">
+                                        Remove access
+                                    </button>
+                                )}
+                            </div>
+                        ))}
                     </section>
                 )}
 

@@ -277,6 +277,7 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::post('/reports/{report}/revise', [App\Http\Controllers\Admin\ReportController::class, 'revise'])->middleware('throttle:10,1')->name('reports.revise');
             Route::post('/reports/{report}/corrections/{correction}', [App\Http\Controllers\Admin\ReportController::class, 'answerCorrection'])->name('reports.corrections.answer');
             Route::get('/reports/{report}/pdf', [App\Http\Controllers\Admin\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('reports.pdf');
+            Route::post('/reports/shares/{share}/revoke', [App\Http\Controllers\Admin\ReportController::class, 'revokeShare'])->name('reports.shares.revoke');
             Route::post('/reports/{report}/rebuild', [App\Http\Controllers\Admin\ReportController::class, 'rebuild'])->name('reports.rebuild');
             Route::post('/founders/{founder}/reports', [App\Http\Controllers\Admin\ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
             Route::post('/founders/{founder}/assessment/hold', [App\Http\Controllers\Admin\AssessmentHoldController::class, 'store'])->name('founders.assessment.hold.store');
@@ -444,6 +445,9 @@ Route::prefix('investor')->name('investor.')->group(function () {
     Route::get('/diligence', [App\Http\Controllers\Investor\DiligenceRequestController::class, 'index'])->middleware('auth.investor')->name('diligence.index');
     Route::post('/spotlight/{slug}/diligence', [App\Http\Controllers\Investor\DiligenceRequestController::class, 'store'])->middleware(['auth.investor', 'kyc.approved'])->name('diligence.store');
 
+    Route::get('/reports', [App\Http\Controllers\Investor\ReportController::class, 'index'])->middleware(['auth.investor', 'kyc.approved'])->name('reports.index');
+    Route::get('/reports/{number}', [App\Http\Controllers\Investor\ReportController::class, 'show'])->middleware(['auth.investor', 'kyc.approved', 'throttle:60,1'])->name('reports.show');
+
     Route::get('/data-rooms', [InvestorDataRoomController::class, 'index'])->middleware(['auth.investor', 'kyc.approved'])->name('data-rooms.index');
     Route::get('/data-rooms/{slug}', [InvestorDataRoomController::class, 'show'])->middleware(['auth.investor', 'kyc.approved'])->name('data-rooms.show');
     Route::get('/data-rooms/{slug}/document/{document}', [InvestorDataRoomController::class, 'download'])->middleware(['auth.investor', 'kyc.approved', 'signed'])->name('data-rooms.download');
@@ -521,6 +525,8 @@ Route::prefix('founder')->name('founder.')->group(function () {
         Route::get('/report', [App\Http\Controllers\Founder\ReportController::class, 'show'])->name('report.show');
         Route::post('/report/{report}/corrections', [App\Http\Controllers\Founder\ReportController::class, 'correct'])->middleware('throttle:10,1')->name('report.correct');
         Route::post('/report/{report}/approve', [App\Http\Controllers\Founder\ReportController::class, 'approve'])->middleware('throttle:10,1')->name('report.approve');
+        Route::post('/report/{report}/shares', [App\Http\Controllers\Founder\ReportShareController::class, 'store'])->middleware('throttle:20,1')->name('report.shares.store');
+        Route::delete('/report/shares/{share}', [App\Http\Controllers\Founder\ReportShareController::class, 'destroy'])->name('report.shares.destroy');
         Route::get('/report/{report}/pdf', [App\Http\Controllers\Founder\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('report.pdf');
         Route::post('/legal-review/{order}/respond', [App\Http\Controllers\Founder\RelatedPartyDisclosureController::class, 'respond'])->middleware('throttle:10,1')->name('legal-review.respond');
         Route::get('/spotlight', [FounderSpotlightController::class, 'edit'])->name('spotlight.edit');

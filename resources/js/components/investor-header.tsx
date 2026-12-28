@@ -39,7 +39,7 @@ interface CustomPageProps extends PageProps {
 export function InvestorHeader({
     activeTab = 'spotlight',
 }: {
-    activeTab?: 'home' | 'spotlight' | 'interests' | 'data-rooms' | 'diligence' | 'kyc' | 'notifications';
+    activeTab?: 'home' | 'spotlight' | 'interests' | 'data-rooms' | 'diligence' | 'reports' | 'kyc' | 'notifications';
 }) {
     const page = usePage<CustomPageProps>();
     const unreadNotifications = page.props.platform_unread_notifications?.investor ?? 0;
@@ -135,6 +135,17 @@ export function InvestorHeader({
                             )}
                         >
                             Data Rooms
+                        </Link>
+                        <Link
+                            href={route('investor.reports.index')}
+                            className={cn(
+                                'rounded-lg px-3 py-2 text-[13px] transition-colors',
+                                activeTab === 'reports'
+                                    ? 'bg-zinc-100 font-semibold text-zinc-950'
+                                    : 'font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-950',
+                            )}
+                        >
+                            Reports
                         </Link>
                         <Link
                             href={route('investor.diligence.index')}

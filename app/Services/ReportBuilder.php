@@ -217,7 +217,7 @@ class ReportBuilder
             'commercial' => array_values(array_filter($rows, fn ($r) => $r['kind'] === 'commercial')),
             'open_matters' => collect($rows)->reject(fn ($r) => $r['rating'] === 'verified')->sortBy([['points', 'asc'], ['matter', 'asc']])
                 ->map(fn ($r) => ['matter' => $r['matter'], 'rating_label' => $r['rating_label'], 'dimension' => $r['dimension']])->values()->all(),
-            'verified_profile' => VerifiedProfileEligibility::check($assessment, $report),
+            'verified_profile' => $this->publicEligibility(VerifiedProfileEligibility::check($assessment, $report)),
             'accuracy_review' => ['statement' => config('report.text.accuracy_review'), 'closes' => $report->review_closes_at?->format('d M Y')],
             'notices' => ['statement' => config('report.text.notices')],
             'appendix' => PartnerWorkOrderDocument::query()
@@ -225,6 +225,24 @@ class ReportBuilder
                 ->with('document:id,original_filename,category')->get()
                 ->map(fn ($d) => ['name' => $d->document?->original_filename, 'category' => $d->document?->category])->filter(fn ($d) => $d['name'])->unique('name')->values()->all(),
         ];
+    }
+
+    /**
+     * What the founder and investors may read about eligibility. Reasons that would reveal a red flag or a hold (which can be
+     * restricted) are replaced by a neutral line.
+     *
+     * @param  array{eligible: bool, reasons: list<string>}  $check
+     * @return array{eligible: bool, reasons: list<string>}
+     */
+    private function publicEligibility(array $check): array
+    {
+        $safe = array_values(array_filter($check['reasons'], fn ($r) => ! preg_match('/red flag|hold/i', $r)));
+
+        if (count($safe) < count($check['reasons'])) {
+            $safe[] = 'Other requirements are not met.';
+        }
+
+        return ['eligible' => $check['eligible'], 'reasons' => $safe];
     }
 
     /** Names the firm only as the setting allows: by default only when it is related to Pinpoint. */

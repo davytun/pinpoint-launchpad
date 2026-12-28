@@ -63,10 +63,28 @@ class ReportController extends Controller
                 'can_correct' => $report->status === Report::FOUNDER_REVIEW && $report->review_closes_at?->endOfDay()->isFuture(),
             ],
             'sections' => collect($view)->map(fn ($s, $key) => ['key' => $key] + $s)->values(),
+            'sharing' => $this->sharingPayload($founder, $report),
             'corrections' => ReportCorrection::where('report_id', $report->getKey())->latest()->get()->map(fn ($c) => [
                 'id' => $c->id, 'body' => $c->body, 'status' => $c->status, 'response' => $c->response, 'at' => $c->created_at->format('d M Y'),
             ])->values(),
         ]);
+    }
+
+    /**
+     * Who the founder may share with and who already can read. Only a report that has been made final can be shared.
+     *
+     * @return array<string, mixed>
+     */
+    private function sharingPayload(Founder $founder, Report $report): array
+    {
+        $sharing = app(\App\Services\ReportSharing::class);
+
+        return [
+            'enabled' => $report->finalised_at !== null,
+            'candidates' => collect($sharing->candidates($founder))->map(fn ($i) => ['id' => $i->id, 'name' => $i->profile?->full_name ?? 'Investor', 'firm' => $i->profile?->company_name])->values(),
+            'shares' => \App\Models\ReportShare::where('founder_id', $founder->getKey())->where('report_number', $report->report_number)->whereNull('revoked_at')->with('investor.profile')->get()
+                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->investor?->profile?->full_name ?? 'Investor', 'firm' => $s->investor?->profile?->company_name, 'at' => $s->granted_at->format('d M Y')])->values(),
+        ];
     }
 
     public function correct(Request $request, string $report): RedirectResponse

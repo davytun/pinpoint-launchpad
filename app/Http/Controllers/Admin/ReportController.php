@@ -66,6 +66,13 @@ class ReportController extends Controller
             'editable' => $report->status === Report::DRAFT,
             'can_send' => $report->status === Report::DRAFT && $this->builder->issues($report) === [],
             'can_revise' => in_array($report->status, [Report::FOUNDER_REVIEW, Report::FINAL], true) && ! Report::where('founder_id', $report->founder_id)->where('status', Report::DRAFT)->exists(),
+            'shares' => \App\Models\ReportShare::where('report_number', $report->report_number)->with('investor.profile')->latest()->get()->map(fn ($sh) => [
+                'id' => $sh->id,
+                'investor' => $sh->investor?->profile?->full_name ?? $sh->investor?->email ?? 'Investor',
+                'granted_at' => $sh->granted_at->format('d M Y'),
+                'active' => $sh->isActive(),
+                'views' => \App\Models\ReportView::where('investor_id', $sh->investor_id)->whereIn('report_id', Report::where('report_number', $report->report_number)->select('id'))->count(),
+            ])->values(),
             'corrections' => \App\Models\ReportCorrection::where('report_id', $report->getKey())->latest()->get()->map(fn ($c) => [
                 'id' => $c->id, 'body' => $c->body, 'status' => $c->status, 'response' => $c->response, 'at' => $c->created_at->format('d M Y'),
             ])->values(),
@@ -165,6 +172,17 @@ class ReportController extends Controller
 
         return \Barryvdh\DomPDF\Facade\Pdf::loadView('pdfs.assessment-report', ['report' => $report->load('assessment', 'founder'), 'sections' => $this->builder->founderView($report)])
             ->download("{$report->report_number}-v{$report->version}.pdf");
+    }
+
+    public function revokeShare(Request $request, string $share): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'superadmin', 403);
+        $row = \App\Models\ReportShare::whereNull('revoked_at')->whereKey($share)->firstOrFail();
+
+        app(\App\Services\ReportSharing::class)->revoke($row, 'staff');
+        PartnerFirmController::audit($request, 'admin.report.share_revoked', $row, ['report_number' => $row->report_number]);
+
+        return back()->with('success', 'Access removed.');
     }
 
     private function authorizeReport(User $user, Report $report): void

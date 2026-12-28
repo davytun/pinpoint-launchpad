@@ -189,6 +189,9 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::delete('/{partnerFirm}/users/{partnerUser}/two-factor', [PartnerFirmUserController::class, 'resetTwoFactor'])->name('users.two-factor.destroy');
         });
 
+        Route::get('/scoring-weights', [App\Http\Controllers\Admin\ScoringWeightsController::class, 'index'])->name('scoring-weights.index');
+        Route::post('/scoring-weights', [App\Http\Controllers\Admin\ScoringWeightsController::class, 'store'])->name('scoring-weights.store');
+
         Route::get('/partner-clocks', [PartnerClockController::class, 'index'])->name('partner-clocks.index');
         Route::get('/partner-document-views', [PartnerDocumentViewController::class, 'index'])->name('partner-document-views.index');
         Route::get('/partner-document-views/export', [PartnerDocumentViewController::class, 'export'])->name('partner-document-views.export');

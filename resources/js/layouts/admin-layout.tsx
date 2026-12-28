@@ -428,6 +428,14 @@ function SidebarContent({
                                     onClick={onNav}
                                 />
                                 <NavItem
+                                    href="/admin/scoring-weights"
+                                    icon="solar:scale-linear"
+                                    label="Scoring weights"
+                                    active={isActive('/admin/scoring-weights')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
                                     href="/admin/activity"
                                     icon="solar:history-linear"
                                     label="Activity Logs"

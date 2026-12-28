@@ -178,6 +178,7 @@ class ReportService
         $report->refresh();
         $this->record($report, 'report.finalised', $actorType, $actorId);
         $this->notifyFounder($report, 'finalised');
+        $this->publishScores($report);
 
         return true;
     }
@@ -229,6 +230,18 @@ class ReportService
         $this->record($next, 'report.revised', 'staff', (string) $by, ['from_version' => $report->version]);
 
         return $next;
+    }
+
+    /** Writes the final scores to the founder's profile. A failure is recorded on the report and reported, never lost silently. */
+    public function publishScores(Report $report): void
+    {
+        try {
+            $result = app(ProfileScorePublisher::class)->publish($report);
+            $this->record($report, $result['published'] ? 'report.scores_published' : 'report.scores_not_published', 'system', null, $result);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->record($report, 'report.scores_failed', 'system', null, ['error' => $e->getMessage()]);
+        }
     }
 
     private function notifyFounder(Report $report, string $kind): void

@@ -28,3 +28,12 @@ Keep notes here, not in code. Deep review still to do after Phase 3.
 - Notifications: one `ReportNotification` class (sent_to_founder, correction_raised, finalised). Founder copies say nothing about firms, ratings or flags.
 - Open: staff cannot finalise manually (only time or the founder), by design; add an override if the business needs one.
 - Open: corrections can only be raised by the founder; no "no change" reply path that closes the window early except the founder's own confirm.
+
+## Step 4 (2026-12-28): score push and Verified Profile gate
+- **This is the step that changes what investors see.** When a report becomes Final, `ProfileScorePublisher` writes the computed overall score and the dimension scores to the founder profile once (`score_report_id`, `scored_at`), merging into the existing radar (lowercase keys; dimensions without a score keep their old value). It never publishes the profile or verifies a badge.
+- It writes the score **even when the founder is not eligible** (a score of 25 is the truth); eligibility only gates verifying. If the founder is already published in Spotlight, their score there changes on finalising. Decide whether a low-score profile should be unpublished automatically; today that stays an admin decision.
+- While `score_report_id` is set, typed overall and radar edits on the profile page are refused (the form is disabled). A new Final version publishes again.
+- Gate: `VerifiedProfileGate` blocks marking a badge verified (profile page and Spotlight admin) for founders who have any report, until the latest report is Final and eligible. Un-verifying is never blocked. Founders with no report keep the old behaviour.
+- The default eligibility rule (overall at least 60, no red flag rating, no hold, report Final) still needs the client's confirmation. A founder with a cleared red flag is ineligible forever under it; the client may want a different rule for flags decided "proceed".
+- `profile.verified_at` is not set by anything in the app today (only badges are), so I did not touch it.
+- If publishing fails (e.g. no profile), the report still finalises and an event (`report.scores_not_published` or `report.scores_failed`) shows it on the report history; there is no retry button yet.

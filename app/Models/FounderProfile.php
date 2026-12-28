@@ -20,6 +20,8 @@ class FounderProfile extends Model
         'is_public',
         'radar_data',
         'overall_score',
+        'score_report_id',
+        'scored_at',
         'analyst_summary',
         'batch',
         'sector',
@@ -36,6 +38,7 @@ class FounderProfile extends Model
         'radar_data' => 'array',
         'verified_at' => 'datetime',
         'expires_at' => 'datetime',
+        'scored_at' => 'datetime',
     ];
 
     public function founder(): BelongsTo

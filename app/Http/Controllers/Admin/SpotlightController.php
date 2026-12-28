@@ -130,6 +130,10 @@ class SpotlightController extends Controller
         if ($request->filled('badge_type')) {
             $type = (string) $data['badge_type'];
             $verified = $request->boolean('badge_verified');
+
+            if ($verified && ($reason = \App\Support\VerifiedProfileGate::blockReason($profile))) {
+                return back()->withErrors(['badge_verified' => $reason]);
+            }
             $defaultLabel = VerificationBadge::displayMap()[$type] ?? ucwords(str_replace('_', ' ', $type));
 
             $badge = VerificationBadge::firstOrCreate(

@@ -13,6 +13,7 @@ interface Profile {
     is_public: boolean;
     is_published?: boolean;
     overall_score: number | null;
+    scores_locked?: boolean;
     radar_data: Record<string, number> | null;
     analyst_summary: string | null;
     batch: string | null;
@@ -218,11 +219,13 @@ export default function AdminProfilesShow({ profile, founder, badges, investor_i
                                     <label className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
                                         Overall Score (0–100)
                                     </label>
+                                    {profile.scores_locked && <p className="mb-2 text-xs text-zinc-500">These scores come from the final assessment report.</p>}
                                     <input
                                         type="number"
                                         min={0}
                                         max={100}
                                         value={score}
+                                        disabled={profile.scores_locked}
                                         onChange={(e) => setScore(e.target.value === '' ? '' : Number(e.target.value))}
                                         className={cn(inputClass, 'max-w-37.5 font-mono font-medium')}
                                     />
@@ -256,6 +259,7 @@ export default function AdminProfilesShow({ profile, founder, badges, investor_i
                                                         min={0}
                                                         max={100}
                                                         value={radarData[key] ?? 50}
+                                                        disabled={profile.scores_locked}
                                                         onChange={(e) => setRadarData((d) => ({ ...d, [key]: Number(e.target.value) }))}
                                                         style={{
                                                             background:

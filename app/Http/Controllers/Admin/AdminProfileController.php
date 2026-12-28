@@ -136,6 +136,7 @@ class AdminProfileController extends Controller
                 'is_public' => $profile->is_public,
                 'is_published' => $profile->spotlightEntry?->published_at !== null,
                 'overall_score' => $overallScore,
+                'scores_locked' => (bool) $profile->score_report_id,
                 'radar_data' => $radarData,
                 'analyst_summary' => $profile->analyst_summary,
                 'batch' => $profile->batch,
@@ -168,6 +169,14 @@ class AdminProfileController extends Controller
             'is_public' => ['nullable', 'boolean'],
         ]);
 
+        // Scores that came from a Final report are not typed over by hand.
+        if ($profile->score_report_id && (array_key_exists('overall_score', $validated) || array_key_exists('radar_data', $validated))) {
+            if (($validated['overall_score'] ?? $profile->overall_score) !== $profile->overall_score || ($validated['radar_data'] ?? $profile->radar_data) != $profile->radar_data) {
+                return back()->withErrors(['overall_score' => 'The scores come from the final assessment report and cannot be edited here.']);
+            }
+            unset($validated['overall_score'], $validated['radar_data']);
+        }
+
         $profile->update(array_filter($validated, fn ($v) => $v !== null));
 
         return back()->with('success', 'Profile updated successfully.');
@@ -186,6 +195,10 @@ class AdminProfileController extends Controller
         $validated = $request->validate([
             'is_verified' => ['required', 'boolean'],
         ]);
+
+        if ($validated['is_verified'] && ($reason = \App\Support\VerifiedProfileGate::blockReason($badge->founderProfile))) {
+            return back()->withErrors(['is_verified' => $reason]);
+        }
 
         $badge->update([
             'is_verified' => $validated['is_verified'],

@@ -55,6 +55,7 @@ interface Hold {
 }
 
 interface PageProps {
+    report: { blockers: string[]; open: string | null };
     hold: Hold;
     rows: Row[];
     overrides: Override[];
@@ -71,7 +72,7 @@ interface PageProps {
 
 const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings', self_scan: 'Founder Self-Scan' };
 
-export default function AssessmentShow({ hold, rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
+export default function AssessmentShow({ report, hold, rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
     const { flash, errors } = usePage<{ flash: { success?: string }; errors: Record<string, string> }>().props;
     const form = useForm<{ ratings: Record<string, string>; extras: { label: string; rating: string }[] }>({
         ratings: Object.fromEntries(matters.map((m) => [m.key, m.rating ?? ''])),
@@ -368,6 +369,28 @@ export default function AssessmentShow({ hold, rows, overrides, rating_options, 
                                 </Button>
                             </div>
                         </form>
+                    )}
+                </section>
+
+                <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
+                    <h2 className="text-sm font-bold text-zinc-950">Report</h2>
+                    {report.open ? (
+                        <Link href={route('admin.reports.show', { report: report.open })} className="mt-2 inline-block text-sm font-semibold text-[#3A54A5] hover:underline">
+                            Open the report in progress
+                        </Link>
+                    ) : report.blockers.length > 0 ? (
+                        <>
+                            <p className="mt-2 text-sm text-zinc-600">A report cannot be started yet:</p>
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">
+                                {report.blockers.map((b) => (
+                                    <li key={b}>{b}</li>
+                                ))}
+                            </ul>
+                        </>
+                    ) : (
+                        <Button className="mt-3" size="sm" onClick={() => router.post(route('admin.reports.store', { founder: founder.id }))}>
+                            Start report
+                        </Button>
                     )}
                 </section>
 

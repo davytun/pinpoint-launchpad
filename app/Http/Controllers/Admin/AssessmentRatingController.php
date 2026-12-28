@@ -38,6 +38,10 @@ class AssessmentRatingController extends Controller
             'founder' => ['id' => $founder->id, 'company' => $founder->company_name ?? $founder->email],
             'assessment' => $this->summary($assessment->refresh(), $this->concealed($request, $assessment)),
             'hold' => $this->hold($request, $assessment),
+            'report' => [
+                'blockers' => app(\App\Services\ReportService::class)->blockers($founder),
+                'open' => \App\Models\Report::where('founder_id', $founder->getKey())->whereIn('status', \App\Models\Report::OPEN_STATUSES)->value('id'),
+            ],
             'matters' => collect(config('assessment_scoring.commercial_matters'))
                 ->filter(fn ($m) => $m['stage'] <= $assessment->stage)
                 ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'dimension' => $m['dimension'], 'rating' => $commercial[$m['key']]->rating ?? null])

@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Founder;
+use App\Models\Report;
+use App\Models\User;
+use App\Services\ReportService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Founder desk: assessment reports. Superadmins see all; analysts only for founders assigned to them.
+ */
+class ReportController extends Controller
+{
+    public function __construct(private readonly ReportService $reports) {}
+
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+
+        $rows = Report::query()->with('founder:id,company_name,email')
+            ->when(! $user->isSuperAdmin(), fn ($q) => $q->whereIn('founder_id', $user->assignedFounderIds()))
+            ->latest()->limit(100)->get()
+            ->map(fn (Report $r) => $this->row($r))->values();
+
+        return Inertia::render('Admin/Reports/Index', ['reports' => $rows]);
+    }
+
+    public function store(Request $request, Founder $founder): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless(in_array($user->role, ['superadmin', 'analyst'], true) && $user->canAccessFounder($founder->id), 403);
+
+        try {
+            $report = $this->reports->create($founder, $user->getKey());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['general' => $e->getMessage()]);
+        }
+
+        PartnerFirmController::audit($request, 'admin.report.created', $report, ['founder_id' => $founder->id, 'report_number' => $report->report_number]);
+
+        return redirect()->route('admin.reports.show', $report)->with('success', "Report {$report->report_number} started.");
+    }
+
+    public function show(Request $request, Report $report): Response
+    {
+        $this->authorizeReport($request->user(), $report);
+
+        $report->load('founder:id,company_name,email', 'events');
+        $names = User::whereIn('id', $report->events->where('actor_type', 'staff')->pluck('actor_id'))->pluck('name', 'id');
+
+        return Inertia::render('Admin/Reports/Show', [
+            'report' => $this->row($report) + [
+                'founder_id' => $report->founder_id,
+                'review_closes_at' => $report->review_closes_at?->format('d M Y'),
+                'finalised_at' => $report->finalised_at?->format('d M Y'),
+            ],
+            'events' => $report->events->sortByDesc('created_at')->map(fn ($e) => [
+                'event' => $e->event,
+                'by' => $e->actor_type === 'staff' ? ($names[(int) $e->actor_id] ?? 'Staff') : ($e->actor_type ?? 'System'),
+                'at' => $e->created_at->format('d M Y, H:i'),
+            ])->values(),
+        ]);
+    }
+
+    private function authorizeReport(User $user, Report $report): void
+    {
+        abort_unless(in_array($user->role, ['superadmin', 'analyst'], true) && $user->canAccessFounder($report->founder_id), 403);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function row(Report $r): array
+    {
+        return [
+            'id' => $r->id,
+            'number' => $r->report_number,
+            'version' => $r->version,
+            'status' => $r->status,
+            'company' => $r->founder?->company_name ?? $r->founder?->email ?? 'Unnamed company',
+            'created_at' => $r->created_at->format('d M Y'),
+        ];
+    }
+}

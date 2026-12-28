@@ -498,6 +498,14 @@ function SidebarContent({
                                     onClick={onNav}
                                 />
                                 <NavItem
+                                    href="/admin/founder/reports"
+                                    icon="solar:document-text-linear"
+                                    label="Reports"
+                                    active={isActive('/admin/founder/reports')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
                                     href="/admin/founder/messages"
                                     icon="solar:inbox-linear"
                                     label="Messages"

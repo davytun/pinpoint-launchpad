@@ -15,7 +15,7 @@ class EnsureAdminTwoFactorConfigured
         $user = Auth::guard('web')->user();
 
         if (! $user instanceof User) {
-            if (Auth::guard('investor')->check() || Auth::guard('founder')->check()) {
+            if (Auth::guard('investor')->check() || Auth::guard('founder')->check() || Auth::guard('partner')->check()) {
                 abort(403);
             }
 

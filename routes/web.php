@@ -19,6 +19,14 @@ use App\Http\Controllers\Admin\DiligenceRequestController;
 use App\Http\Controllers\Admin\InvestorAccountController;
 use App\Http\Controllers\Admin\InvestorKycController as AdminInvestorKycController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\PartnerClarificationController as AdminPartnerClarificationController;
+use App\Http\Controllers\Admin\PartnerClockController;
+use App\Http\Controllers\Admin\PartnerDocumentViewController;
+use App\Http\Controllers\Admin\PartnerFindingReviewController;
+use App\Http\Controllers\Admin\PartnerFirmController;
+use App\Http\Controllers\Admin\PartnerFirmUserController;
+use App\Http\Controllers\Admin\PartnerWorkOrderController;
+use App\Http\Controllers\Admin\PartnerWorkOrderDocumentController;
 use App\Http\Controllers\Admin\PiaApplicationController;
 use App\Http\Controllers\Admin\PlatformAnnouncementController;
 use App\Http\Controllers\Admin\QuestionController as AdminQuestionController;
@@ -44,6 +52,15 @@ use App\Http\Controllers\Investor\InvestorOnboardingController;
 use App\Http\Controllers\Investor\InvestorSpotlightController;
 use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\Partner\PartnerAuthController;
+use App\Http\Controllers\Partner\PartnerClarificationController;
+use App\Http\Controllers\Partner\PartnerDashboardController;
+use App\Http\Controllers\Partner\PartnerDocumentController;
+use App\Http\Controllers\Partner\PartnerFindingController;
+use App\Http\Controllers\Partner\PartnerRedFlagController;
+use App\Http\Controllers\Partner\PartnerTeamController;
+use App\Http\Controllers\Partner\PartnerTwoFactorController;
+use App\Http\Controllers\Partner\PartnerWorkOrderController as PartnerPortalWorkOrderController;
 use App\Http\Controllers\Seo\LlmsTxtController;
 use App\Http\Controllers\Seo\RobotsController;
 use App\Http\Controllers\Seo\SitemapController;
@@ -61,8 +78,9 @@ Route::get('/llms.txt', LlmsTxtController::class)->name('llms');
 // ── Admin routes ───────────────────────────────────────────────────────────────
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', function () {
-        if (Auth::guard('founder')->check()) {
+        if (Auth::guard('founder')->check() || Auth::guard('partner')->check()) {
             Auth::guard('founder')->logout();
+            Auth::guard('partner')->logout();
             session()->invalidate();
             session()->regenerateToken();
 
@@ -153,6 +171,43 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::delete('/{post}', [AdminBlogController::class, 'destroy'])->name('destroy');
             Route::patch('/{post}/toggle', [AdminBlogController::class, 'toggle'])->name('toggle');
             Route::post('/images', [BlogImageController::class, 'store'])->name('images.store');
+        });
+
+        Route::prefix('partner-firms')->name('partner-firms.')->group(function () {
+            Route::get('/', [PartnerFirmController::class, 'index'])->name('index');
+            Route::get('/create', [PartnerFirmController::class, 'create'])->name('create');
+            Route::post('/', [PartnerFirmController::class, 'store'])->name('store');
+            Route::get('/{partnerFirm}', [PartnerFirmController::class, 'show'])->name('show');
+            Route::patch('/{partnerFirm}', [PartnerFirmController::class, 'update'])->name('update');
+            Route::post('/{partnerFirm}/suspend', [PartnerFirmController::class, 'suspend'])->name('suspend');
+            Route::post('/{partnerFirm}/reactivate', [PartnerFirmController::class, 'reactivate'])->name('reactivate');
+
+            Route::post('/{partnerFirm}/users', [PartnerFirmUserController::class, 'store'])->name('users.store');
+            Route::patch('/{partnerFirm}/users/{partnerUser}', [PartnerFirmUserController::class, 'update'])->name('users.update');
+            Route::delete('/{partnerFirm}/users/{partnerUser}', [PartnerFirmUserController::class, 'destroy'])->name('users.destroy');
+            Route::post('/{partnerFirm}/users/{partnerUser}/resend-invite', [PartnerFirmUserController::class, 'resendInvite'])->middleware('throttle:10,1')->name('users.resend-invite');
+            Route::delete('/{partnerFirm}/users/{partnerUser}/two-factor', [PartnerFirmUserController::class, 'resetTwoFactor'])->name('users.two-factor.destroy');
+        });
+
+        Route::get('/partner-clocks', [PartnerClockController::class, 'index'])->name('partner-clocks.index');
+        Route::get('/partner-document-views', [PartnerDocumentViewController::class, 'index'])->name('partner-document-views.index');
+        Route::get('/partner-document-views/export', [PartnerDocumentViewController::class, 'export'])->name('partner-document-views.export');
+
+        Route::prefix('partner-work-orders')->name('partner-work-orders.')->group(function () {
+            Route::get('/', [PartnerWorkOrderController::class, 'index'])->name('index');
+            Route::get('/create', [PartnerWorkOrderController::class, 'create'])->name('create');
+            Route::post('/', [PartnerWorkOrderController::class, 'store'])->name('store');
+            Route::get('/{partnerWorkOrder}', [PartnerWorkOrderController::class, 'show'])->name('show');
+            Route::post('/{partnerWorkOrder}/release', [PartnerWorkOrderController::class, 'release'])->name('release');
+            Route::post('/{partnerWorkOrder}/cancel', [PartnerWorkOrderController::class, 'cancel'])->name('cancel');
+            Route::patch('/{partnerWorkOrder}/invoice', [PartnerWorkOrderController::class, 'updateInvoice'])->name('invoice.update');
+            Route::post('/{partnerWorkOrder}/clarifications', [AdminPartnerClarificationController::class, 'store'])->name('clarifications.store');
+            Route::post('/{partnerWorkOrder}/clarifications/{clarification}/resolve', [AdminPartnerClarificationController::class, 'resolve'])->name('clarifications.resolve');
+            Route::post('/{partnerWorkOrder}/findings/accept', [PartnerFindingReviewController::class, 'accept'])->name('findings.accept');
+            Route::post('/{partnerWorkOrder}/findings/return', [PartnerFindingReviewController::class, 'return'])->name('findings.return');
+            Route::post('/{partnerWorkOrder}/documents', [PartnerWorkOrderDocumentController::class, 'store'])->name('documents.store');
+            Route::delete('/{partnerWorkOrder}/documents/{attachment}', [PartnerWorkOrderDocumentController::class, 'destroy'])->name('documents.destroy');
+            Route::post('/{partnerWorkOrder}/documents/{attachment}/firm-copy', [PartnerWorkOrderDocumentController::class, 'firmCopy'])->name('documents.firm-copy');
         });
 
         Route::prefix('users')->name('users.')->group(function () {
@@ -445,6 +500,7 @@ Route::prefix('founder')->name('founder.')->group(function () {
         Route::patch('/notifications/read-all', [App\Http\Controllers\Founder\NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::patch('/notifications/{notification}/read', [App\Http\Controllers\Founder\NotificationController::class, 'read'])->name('notifications.read');
         Route::get('/dashboard', [FounderDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/legal-review/{order}/respond', [App\Http\Controllers\Founder\RelatedPartyDisclosureController::class, 'respond'])->middleware('throttle:10,1')->name('legal-review.respond');
         Route::get('/spotlight', [FounderSpotlightController::class, 'edit'])->name('spotlight.edit');
         Route::patch('/spotlight', [FounderSpotlightController::class, 'update'])->name('spotlight.update');
 
@@ -467,6 +523,63 @@ Route::prefix('founder')->name('founder.')->group(function () {
 
         Route::get('/diligence', [FounderDiligenceController::class, 'index'])->name('diligence.index');
         Route::patch('/diligence/{diligenceRequest}/respond', [FounderDiligenceController::class, 'respond'])->name('diligence.respond');
+    });
+});
+
+// Partner law firms — a separate guard with mandatory multi-factor. Firms only ever see their own Work Orders.
+Route::prefix('partner')->name('partner.')->group(function () {
+    Route::redirect('/', '/partner/dashboard');
+
+    // Public sign-in surface
+    Route::get('/login', [PartnerAuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [PartnerAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
+    Route::post('/logout', [PartnerAuthController::class, 'logout'])->name('logout');
+
+    Route::get('/forgot-password', [PartnerAuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [PartnerAuthController::class, 'sendResetLink'])->middleware('throttle:3,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PartnerAuthController::class, 'showResetPassword'])->name('password.reset');
+    Route::post('/reset-password', [PartnerAuthController::class, 'resetPassword'])->middleware('throttle:3,1')->name('password.update');
+
+    // Authenticator step: reached only after a correct password, before anyone is signed in
+    Route::get('/two-factor-challenge', [PartnerTwoFactorController::class, 'challenge'])->name('two-factor.challenge');
+    Route::post('/two-factor-challenge', [PartnerTwoFactorController::class, 'verify'])->middleware('throttle:6,1')->name('two-factor.verify');
+    Route::get('/two-factor/setup', [PartnerTwoFactorController::class, 'setup'])->name('two-factor.setup');
+    Route::post('/two-factor/confirm', [PartnerTwoFactorController::class, 'confirm'])->middleware('throttle:6,1')->name('two-factor.confirm');
+
+    // Signed-in area: idle timeout first, then the guard + multi-factor check
+    Route::middleware(['partner.session', 'auth.partner'])->group(function () {
+        Route::get('/two-factor/recovery-codes', [PartnerTwoFactorController::class, 'recoveryCodes'])->name('two-factor.recovery-codes');
+        Route::get('/dashboard', [PartnerDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('/notifications', [App\Http\Controllers\Partner\PartnerNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read-all', [App\Http\Controllers\Partner\PartnerNotificationController::class, 'markAllRead'])->name('notifications.read-all');
+        Route::post('/notifications/{notification}/read', [App\Http\Controllers\Partner\PartnerNotificationController::class, 'markRead'])->name('notifications.read');
+
+        Route::prefix('team')->name('team.')->group(function () {
+            Route::get('/', [PartnerTeamController::class, 'index'])->name('index');
+            Route::post('/', [PartnerTeamController::class, 'store'])->name('store');
+            Route::patch('/{member}', [PartnerTeamController::class, 'update'])->name('update');
+            Route::delete('/{member}', [PartnerTeamController::class, 'destroy'])->name('destroy');
+            Route::post('/{member}/resend-invite', [PartnerTeamController::class, 'resendInvite'])->middleware('throttle:10,1')->name('resend-invite');
+            Route::delete('/{member}/two-factor', [PartnerTeamController::class, 'resetTwoFactor'])->name('two-factor.destroy');
+        });
+
+        Route::get('/work-orders/{workOrder}/documents/{attachment}/file', [PartnerDocumentController::class, 'file'])
+            ->middleware('throttle:60,1')->name('documents.file');
+
+        Route::prefix('work-orders')->name('work-orders.')->group(function () {
+            Route::get('/{workOrder}', [PartnerPortalWorkOrderController::class, 'show'])->name('show');
+            Route::post('/{workOrder}/accept', [PartnerPortalWorkOrderController::class, 'accept'])->middleware('throttle:20,1')->name('accept');
+            Route::post('/{workOrder}/decline', [PartnerPortalWorkOrderController::class, 'decline'])->middleware('throttle:20,1')->name('decline');
+            Route::get('/{workOrder}/documents/{attachment}', [PartnerDocumentController::class, 'show'])->name('documents.show');
+
+            Route::get('/{workOrder}/findings', [PartnerFindingController::class, 'index'])->name('findings.index');
+            Route::put('/{workOrder}/findings/{matter}', [PartnerFindingController::class, 'save'])->name('findings.save');
+            Route::post('/{workOrder}/findings/{matter}/sign-off', [PartnerFindingController::class, 'signOff'])->name('findings.sign-off');
+            Route::post('/{workOrder}/findings/submit', [PartnerFindingController::class, 'submit'])->middleware('throttle:10,1')->name('findings.submit');
+            Route::post('/{workOrder}/red-flags', [PartnerRedFlagController::class, 'store'])->middleware('throttle:10,1')->name('red-flags.store');
+            Route::post('/{workOrder}/clarifications', [PartnerClarificationController::class, 'store'])->middleware('throttle:20,1')->name('clarifications.store');
+        });
     });
 });
 

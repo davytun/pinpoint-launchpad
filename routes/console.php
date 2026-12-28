@@ -12,3 +12,6 @@ Artisan::command('inspire', function () {
 // where no persistent queue worker can run.
 // Pair with a cPanel cron: * * * * * php /home/{cpanel_username}/pinpoint/artisan schedule:run >> /dev/null 2>&1
 Schedule::command('queue:work --stop-when-empty')->everyMinute()->withoutOverlapping();
+
+// Held related-party Work Orders go to the firm once the founder's 3 business day window passes.
+Schedule::command('partner:release-due-orders')->hourly()->withoutOverlapping();

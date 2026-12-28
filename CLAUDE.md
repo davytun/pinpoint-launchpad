@@ -93,6 +93,7 @@ Staff use the web guard (`routes/auth.php`, `resources/js/pages/auth/`). Founder
 
 - Founder: `/founder/login` (`auth.founder`)
 - Investor: `/investor/login` (`auth.investor`)
+- Partner law firm: `/partner/login` (`auth.partner`, guard `partner`, model `PartnerUser`). Password, then mandatory authenticator MFA. 30 minute idle timeout (`partner.session`). Invite links use the `partners` password broker; no temporary passwords are emailed.
 
 ### Role System (staff)
 
@@ -115,6 +116,18 @@ Middleware: `RequireRole` (`require.role`), `EnsureAdminSide` (`admin.side:centr
 | Platform | `/admin` | superadmin |
 | Founder | `/admin/founder/*` | superadmin, analyst |
 | Investor | `/admin/investors/*` | superadmin, compliance, investor_relations |
+
+### Partner law firms
+
+Independent law firms review the legal parts of each paid assessment through a restricted portal (`resources/js/pages/Partner/`, layout `partner-layout.tsx`). Admin screens are superadmin-only on the Platform desk (`/admin/partner-firms`, `partner-work-orders`, `partner-clocks`, `partner-document-views`). No new staff role exists: the COO and CCO are superadmins, and red-flag alerts go to all superadmins.
+
+- **Isolation:** every partner lookup starts from the user's firm via `PartnerWorkOrder::visibleToFirm($firm)` (excludes `held`) and returns 404 otherwise. Firm payloads are allowlists (`toFirmArray`); never add founder contact details, scores or report data.
+- **Documents:** PDF only, 25 MB cap, watermarked per view by `PartnerDocumentStamper` (setasign/fpdi), shown with pdfjs-dist on canvas, no download or print. Every delivery is logged in `partner_document_views`. Access ends 30 days after `findings_accepted_at` or on cancel (computed at read time). The watermark deters and traces; it cannot stop screenshots.
+- **Findings and red flag:** matters live in `config/legal_matters.php`. Red-flag alerts use `Notification::sendNow` after the flag is saved.
+- **Clock:** `App\Support\TurnaroundClock`, calendar days, paused while an information request is open.
+- **Related-party firms:** orders are created `held`; `App\Services\RelatedPartyDisclosure` tells the founder (the only time a firm is named to a founder) and releases on proceed, on admin override, or after 3 business days of silence. `php artisan partner:release-due-orders` runs hourly via the scheduler (needs the cPanel `schedule:run` cron).
+- **MyISAM:** no foreign keys or cascades; indexed columns only.
+- Phase 2 (scoring, red-flag decisions, report hold) and Phase 3 (report builder) are not built.
 
 ### Money path
 

@@ -72,9 +72,7 @@ export default function AnalyticsShell({
                     <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                         <div>
                             <p className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Analytics &amp; Reports</p>
-                            <h1 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight text-zinc-950 sm:text-[2rem]">
-                                {title}
-                            </h1>
+                            <h1 className="mt-1 text-[1.75rem] leading-tight font-semibold tracking-tight text-zinc-950 sm:text-[2rem]">{title}</h1>
                             <p className="mt-1 text-[14px] font-medium text-zinc-500">{subtitle}</p>
                         </div>
 

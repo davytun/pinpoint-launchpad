@@ -126,15 +126,7 @@ function NavSection({ label, collapsed }: { label: string; collapsed?: boolean }
     return <p className="mt-6 mb-2 px-4 text-[10.5px] font-bold tracking-[0.14em] text-zinc-400 uppercase first:mt-2">{label}</p>;
 }
 
-function DeskSwitcher({
-    desk,
-    collapsed,
-    onNav,
-}: {
-    desk: AdminDesk;
-    collapsed?: boolean;
-    onNav?: () => void;
-}) {
+function DeskSwitcher({ desk, collapsed, onNav }: { desk: AdminDesk; collapsed?: boolean; onNav?: () => void }) {
     const desks: { id: AdminDesk; href: string; label: string; short: string }[] = [
         { id: 'platform', href: '/admin', label: 'Platform', short: 'P' },
         { id: 'founder', href: '/admin/founder', label: 'Founder', short: 'F' },
@@ -178,9 +170,7 @@ function DeskSwitcher({
                     onClick={onNav}
                     className={cn(
                         'rounded-lg px-1.5 py-1.5 text-center text-[11px] font-semibold transition-colors',
-                        desk === item.id
-                            ? 'bg-white text-zinc-950 shadow-2xs'
-                            : 'text-zinc-500 hover:text-zinc-800',
+                        desk === item.id ? 'bg-white text-zinc-950 shadow-2xs' : 'text-zinc-500 hover:text-zinc-800',
                     )}
                 >
                     {item.label}
@@ -402,6 +392,38 @@ function SidebarContent({
                                     icon="solar:shield-user-linear"
                                     label="Team"
                                     active={isActive('/admin/users')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/partner-firms"
+                                    icon="solar:buildings-2-linear"
+                                    label="Partner firms"
+                                    active={isActive('/admin/partner-firms')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/partner-work-orders"
+                                    icon="solar:clipboard-list-linear"
+                                    label="Work Orders"
+                                    active={isActive('/admin/partner-work-orders')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/partner-clocks"
+                                    icon="solar:clock-circle-linear"
+                                    label="Turnaround clocks"
+                                    active={isActive('/admin/partner-clocks')}
+                                    collapsed={collapsed}
+                                    onClick={onNav}
+                                />
+                                <NavItem
+                                    href="/admin/partner-document-views"
+                                    icon="solar:eye-scan-linear"
+                                    label="Document views"
+                                    active={isActive('/admin/partner-document-views')}
                                     collapsed={collapsed}
                                     onClick={onNav}
                                 />

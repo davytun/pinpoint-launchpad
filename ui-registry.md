@@ -477,3 +477,23 @@ Last updated: 2026-09-21
 
 **Pattern notes:**
 Same status-desk language as the founder dashboard. No uppercase section chrome, no nested white cards.
+
+### Partner portal (law firms)
+
+Files: `resources/js/layouts/partner-layout.tsx`, `resources/js/components/partner/*`, `resources/js/pages/Partner/*`, admin partner screens under `resources/js/pages/Admin/Partner*`
+Last updated: 2026-12-28
+
+| Property | Class |
+| --- | --- |
+| Page background | `bg-[#f4f7ff]`, header `bg-white`, nav `bg-white/60` |
+| Card / panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
+| Text primary / secondary / muted | `text-zinc-950` or `text-zinc-900` / `text-zinc-600` / `text-xs text-zinc-500` |
+| Section heading | `text-sm font-bold text-zinc-950`; page title `text-2xl font-extrabold tracking-tight` |
+| Status badge | `rounded-full px-2.5 py-0.5 text-[11px] font-bold` with tinted pairs: amber (held), `#3A54A5/10` (awaiting), emerald (accepted), rose (declined), zinc (cancelled) |
+| Active nav tab | `border-b-2 border-[#3A54A5] text-[#3A54A5]`; inactive `text-zinc-500 hover:text-zinc-900` |
+| Unread row | `bg-[#f4f7ff]` inside `divide-y divide-zinc-100` list |
+| Notice (info / warning / error) | `rounded-xl px-4 py-2.5 text-sm font-semibold` with `bg-emerald-50 text-emerald-700` / `bg-amber-50 text-amber-800` / `bg-rose-50 text-rose-700` |
+| Accent | `#3A54A5` only |
+
+**Pattern notes:**
+Quiet, no-directory look: firms never see founder or investor chrome. Use the shared `Button` for actions. The founder related-party card (`#legal-review-disclosure` in `Founder/Dashboard.tsx`) is the one partner-related surface on the founder side: `rounded-2xl border border-amber-200 bg-amber-50/60 p-5`, plain buttons to match that dashboard, never shows order details.

@@ -2,6 +2,7 @@
 
 use App\Models\Founder;
 use App\Models\Investor;
+use App\Models\PartnerUser;
 use App\Models\User;
 
 return [
@@ -54,6 +55,10 @@ return [
             'driver' => 'session',
             'provider' => 'investors',
         ],
+        'partner' => [
+            'driver' => 'session',
+            'provider' => 'partners',
+        ],
     ],
 
     /*
@@ -85,6 +90,10 @@ return [
         'investors' => [
             'driver' => 'eloquent',
             'model' => Investor::class,
+        ],
+        'partners' => [
+            'driver' => 'eloquent',
+            'model' => PartnerUser::class,
         ],
     ],
 
@@ -124,6 +133,12 @@ return [
             'provider' => 'investors',
             'table' => 'investor_password_reset_tokens',
             'expire' => 60,
+            'throttle' => 60,
+        ],
+        'partners' => [
+            'provider' => 'partners',
+            'table' => 'partner_password_reset_tokens',
+            'expire' => 1440, // invite links stay valid for 24 hours
             'throttle' => 60,
         ],
     ],

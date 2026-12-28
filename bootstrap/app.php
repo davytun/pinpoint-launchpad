@@ -6,12 +6,14 @@ use App\Http\Middleware\EnsureAdminTwoFactorConfigured;
 use App\Http\Middleware\EnsureFounderAuthenticated;
 use App\Http\Middleware\EnsureInvestorAuthenticated;
 use App\Http\Middleware\EnsureInvestorKycApproved;
+use App\Http\Middleware\EnsurePartnerAuthenticated;
 use App\Http\Middleware\EnsurePaymentComplete;
 use App\Http\Middleware\EnsureSignatureComplete;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\FounderSessionTimeout;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LogAdminActivity;
+use App\Http\Middleware\PartnerSessionTimeout;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Application;
@@ -51,6 +53,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.investor' => EnsureInvestorAuthenticated::class,
             'kyc.approved' => EnsureInvestorKycApproved::class,
             'founder.session' => FounderSessionTimeout::class,
+            'auth.partner' => EnsurePartnerAuthenticated::class,
+            'partner.session' => PartnerSessionTimeout::class,
         ]);
 
         $middleware->validateCsrfTokens(except: [

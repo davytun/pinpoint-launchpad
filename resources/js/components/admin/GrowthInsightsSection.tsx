@@ -128,9 +128,7 @@ export function GrowthExportMenu({ dateRange, currency }: { dateRange: string; c
                 </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
-                <DropdownMenuLabel className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">
-                    Download PDF report
-                </DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[11px] font-semibold tracking-wide text-zinc-400 uppercase">Download PDF report</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {EXPORT_DATASETS.map((ds) => (
                     <DropdownMenuItem key={ds.id} asChild>
@@ -169,9 +167,7 @@ export function GrowthPulseCard({ data }: { data: GrowthData }) {
                         {fmtNum(ribbon.paid.total)}{' '}
                         <span className="text-[13px] font-semibold text-emerald-600">({ribbon.paid.conversion_pct}%)</span>
                     </p>
-                    <p className="mt-1 text-[11.5px] text-zinc-500 tabular-nums">
-                        From {fmtNum(ribbon.paid.diagnostics_total)} completed self-scans
-                    </p>
+                    <p className="mt-1 text-[11.5px] text-zinc-500 tabular-nums">From {fmtNum(ribbon.paid.diagnostics_total)} completed self-scans</p>
                 </div>
                 <div className="p-5">
                     <p className="text-[11px] font-semibold tracking-wide text-zinc-500 uppercase">People contacted</p>
@@ -262,20 +258,8 @@ export function MonthlyGrowthCard({ data }: { data: GrowthData }) {
                             ))}
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E4E7" opacity={0.65} />
-                        <XAxis
-                            dataKey="short_month"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            tickMargin={8}
-                        />
-                        <YAxis
-                            allowDecimals={false}
-                            tick={{ fill: '#A1A1AA', fontSize: 10.5 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={34}
-                        />
+                        <XAxis dataKey="short_month" tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} tickMargin={8} />
+                        <YAxis allowDecimals={false} tick={{ fill: '#A1A1AA', fontSize: 10.5 }} axisLine={false} tickLine={false} width={34} />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         {TRAJECTORY_SERIES.map(
                             (s) =>
@@ -296,26 +280,11 @@ export function MonthlyGrowthCard({ data }: { data: GrowthData }) {
                 ) : (
                     <BarChart data={data.trajectory} margin={{ top: 10, right: 8, left: -12, bottom: 0 }} barGap={4}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E4E7" opacity={0.65} />
-                        <XAxis
-                            dataKey="short_month"
-                            tick={{ fill: '#71717A', fontSize: 11 }}
-                            axisLine={false}
-                            tickLine={false}
-                            tickMargin={8}
-                        />
-                        <YAxis
-                            allowDecimals={false}
-                            tick={{ fill: '#A1A1AA', fontSize: 10.5 }}
-                            axisLine={false}
-                            tickLine={false}
-                            width={34}
-                        />
+                        <XAxis dataKey="short_month" tick={{ fill: '#71717A', fontSize: 11 }} axisLine={false} tickLine={false} tickMargin={8} />
+                        <YAxis allowDecimals={false} tick={{ fill: '#A1A1AA', fontSize: 10.5 }} axisLine={false} tickLine={false} width={34} />
                         <ChartTooltip content={<ChartTooltipContent />} />
                         {TRAJECTORY_SERIES.map(
-                            (s) =>
-                                visibleSeries[s.key] && (
-                                    <Bar key={s.key} dataKey={s.key} fill={s.color} radius={[4, 4, 0, 0]} />
-                                ),
+                            (s) => visibleSeries[s.key] && <Bar key={s.key} dataKey={s.key} fill={s.color} radius={[4, 4, 0, 0]} />,
                         )}
                     </BarChart>
                 )}
@@ -353,7 +322,10 @@ export function EcosystemFunnelCard({ funnel }: { funnel: GrowthData['funnel'] }
                                 </div>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
-                                <div className="h-full rounded-full transition-all duration-500" style={{ width: `${pct}%`, backgroundColor: step.color }} />
+                                <div
+                                    className="h-full rounded-full transition-all duration-500"
+                                    style={{ width: `${pct}%`, backgroundColor: step.color }}
+                                />
                             </div>
                         </div>
                     );

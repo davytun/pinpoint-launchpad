@@ -45,7 +45,16 @@ interface InvestorInterest {
     created_at: string;
 }
 
+interface LegalReviewDisclosure {
+    id: string;
+    firm_name: string | null;
+    relationship: string | null;
+    respond_by: string | null;
+    response: 'proceed' | 'different_firm' | null;
+}
+
 interface PageProps {
+    legal_review_disclosures?: LegalReviewDisclosure[];
     founder: Founder;
     score?: number | null;
     score_band?: string | null;
@@ -217,6 +226,7 @@ export default function FounderDashboard({
     investor_interests = [],
     pending_diligence_count = 0,
     assigned_analyst = null,
+    legal_review_disclosures = [],
 }: PageProps) {
     const { flash } = usePage<{ flash?: { info?: string; success?: string; error?: string } }>().props;
     const founderName = founder.full_name ?? founder.email;
@@ -261,6 +271,56 @@ export default function FounderDashboard({
                             {flash.success}
                         </p>
                     )}
+
+                    {legal_review_disclosures.map((d) => (
+                        <section key={d.id} id="legal-review-disclosure" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+                            <p className="text-[13px] text-amber-800">A note about your legal review</p>
+                            <h2 className="mt-1 text-[1.1rem] font-semibold tracking-tight text-zinc-950">
+                                {d.firm_name ?? 'The proposed law firm'} is related to Pinpoint
+                            </h2>
+                            <p className="mt-2 text-[14px] leading-relaxed text-zinc-700">
+                                Your assessment includes a review of legal documents by an independent law firm. The firm proposed for you is related to
+                                Pinpoint{d.relationship ? `: ${d.relationship}` : '.'} You can carry on with this firm, or ask us for a different one.
+                            </p>
+                            {d.response === null ? (
+                                <>
+                                    <p className="mt-2 text-[13px] text-zinc-600">
+                                        If we do not hear from you{d.respond_by ? ` by ${d.respond_by}` : ''}, we will go ahead with this firm.
+                                    </p>
+                                    <div className="mt-4 flex flex-wrap gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(route('founder.legal-review.respond', { order: d.id }), { response: 'proceed' }, { preserveScroll: true })
+                                            }
+                                            className="rounded-lg bg-zinc-950 px-4 py-2 text-[13px] font-semibold text-white"
+                                        >
+                                            Continue with this firm
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(
+                                                    route('founder.legal-review.respond', { order: d.id }),
+                                                    { response: 'different_firm' },
+                                                    { preserveScroll: true },
+                                                )
+                                            }
+                                            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-[13px] font-semibold text-zinc-900"
+                                        >
+                                            Ask for a different firm
+                                        </button>
+                                    </div>
+                                </>
+                            ) : (
+                                <p className="mt-2 text-[13px] font-medium text-zinc-700">
+                                    {d.response === 'different_firm'
+                                        ? 'You asked for a different firm. We will arrange one and update you.'
+                                        : 'Thank you. The legal review will go ahead.'}
+                                </p>
+                            )}
+                        </section>
+                    ))}
 
                     {awaitingYou.length > 0 && (
                         <section id="investor-requests" className="space-y-6">

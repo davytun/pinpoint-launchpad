@@ -64,6 +64,7 @@ class HandleInertiaRequests extends Middleware
         $staff = Auth::guard('web')->user();
         $founder = Auth::guard('founder')->user();
         $investor = Auth::guard('investor')->user();
+        $partner = Auth::guard('partner')->user();
         $founderProfile = $founder?->profile;
 
         return [
@@ -75,6 +76,15 @@ class HandleInertiaRequests extends Middleware
                 'user' => $staff?->only(['id', 'name', 'email', 'role']),
                 'founder' => $founder?->only(['id', 'email', 'full_name', 'company_name', 'avatar']),
                 'investor' => $investor?->only(['id', 'email', 'account_status', 'kyc_status']),
+                'partner' => $partner ? [
+                    'id' => $partner->id,
+                    'name' => $partner->name,
+                    'email' => $partner->email,
+                    'role' => $partner->role,
+                    'is_supervising_lawyer' => $partner->is_supervising_lawyer,
+                    'firm_name' => $partner->firm?->name,
+                    'unread_notifications' => $partner->unreadNotifications()->count(),
+                ] : null,
             ],
             'flash' => [
                 'success' => $request->session()->get('success'),

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Founder;
 use App\Models\Investor;
+use App\Models\PartnerUser;
 use App\Models\Payment;
 use App\Observers\PaymentObserver;
 use App\Services\BoldSignService;
@@ -58,6 +59,13 @@ class AppServiceProvider extends ServiceProvider
 
             if ($notifiable instanceof Investor) {
                 return route('investor.password.reset', [
+                    'token' => $token,
+                    'email' => $notifiable->getEmailForPasswordReset(),
+                ]);
+            }
+
+            if ($notifiable instanceof PartnerUser) {
+                return route('partner.password.reset', [
                     'token' => $token,
                     'email' => $notifiable->getEmailForPasswordReset(),
                 ]);

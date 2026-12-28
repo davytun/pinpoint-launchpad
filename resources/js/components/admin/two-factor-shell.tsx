@@ -12,22 +12,37 @@ interface TwoFactorShellProps {
     children: ReactNode;
     footer?: ReactNode;
     authenticated?: boolean;
+    /** Where "Back to sign in" goes. Defaults to the staff sign-in. */
+    loginHref?: string;
+    /** Route name posted by "Sign out". Defaults to the staff sign-out. */
+    logoutRoute?: string;
+    /** Small line under the card. Defaults to the staff wording. */
+    note?: string;
 }
 
-export function TwoFactorShell({ title, description, children, footer, authenticated = true }: TwoFactorShellProps) {
+export function TwoFactorShell({
+    title,
+    description,
+    children,
+    footer,
+    authenticated = true,
+    loginHref,
+    logoutRoute = 'logout',
+    note = 'This security step applies only to Pinpoint operations staff.',
+}: TwoFactorShellProps) {
     return (
-        <main className="flex min-h-svh items-center justify-center bg-muted/40 px-4 py-10 sm:px-6">
+        <main className="bg-muted/40 flex min-h-svh items-center justify-center px-4 py-10 sm:px-6">
             <div className="flex w-full max-w-xl flex-col gap-6">
                 <div className="flex items-center justify-between gap-4 px-1">
                     <PinpointLogo height={24} />
                     {authenticated ? (
-                        <Button variant="ghost" size="sm" onClick={() => router.post(route('logout'))}>
+                        <Button variant="ghost" size="sm" onClick={() => router.post(route(logoutRoute))}>
                             <LogOut data-icon="inline-start" />
                             Sign out
                         </Button>
                     ) : (
                         <Button variant="ghost" size="sm" asChild>
-                            <Link href={route('admin.login')}>
+                            <Link href={loginHref ?? route('admin.login')}>
                                 <ArrowLeft data-icon="inline-start" />
                                 Back to sign in
                             </Link>
@@ -36,8 +51,8 @@ export function TwoFactorShell({ title, description, children, footer, authentic
                 </div>
 
                 <Card className="overflow-hidden rounded-2xl">
-                    <CardHeader className="gap-4 border-b bg-background px-6 py-6 sm:px-8">
-                        <div className="flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <CardHeader className="bg-background gap-4 border-b px-6 py-6 sm:px-8">
+                        <div className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-full">
                             <ShieldCheck aria-hidden="true" />
                         </div>
                         <div className="flex flex-col gap-2">
@@ -46,10 +61,10 @@ export function TwoFactorShell({ title, description, children, footer, authentic
                         </div>
                     </CardHeader>
                     <CardContent className="px-6 py-7 sm:px-8">{children}</CardContent>
-                    {footer ? <CardFooter className="border-t bg-muted/30 px-6 py-5 sm:px-8">{footer}</CardFooter> : null}
+                    {footer ? <CardFooter className="bg-muted/30 border-t px-6 py-5 sm:px-8">{footer}</CardFooter> : null}
                 </Card>
 
-                <p className="text-center text-xs text-muted-foreground">This security step applies only to Pinpoint operations staff.</p>
+                <p className="text-muted-foreground text-center text-xs">{note}</p>
             </div>
         </main>
     );

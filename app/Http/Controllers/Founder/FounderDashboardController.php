@@ -177,7 +177,26 @@ class FounderDashboardController extends Controller
 
         $assignedAnalyst = $founder->assignedAnalyst();
 
+        app(\App\Services\RelatedPartyDisclosure::class)->releaseDue();
+
+        // Only related-party firms are ever named to a founder, and only for their own held orders.
+        $legalReviewDisclosures = \App\Models\PartnerWorkOrder::query()
+            ->where('founder_id', $founder->id)
+            ->where('status', \App\Models\PartnerWorkOrder::STATUS_HELD)
+            ->whereNotNull('founder_notified_at')
+            ->with('firm:id,name,related_party_note')
+            ->latest('founder_notified_at')
+            ->get()
+            ->map(fn ($o) => [
+                'id' => $o->id,
+                'firm_name' => $o->firm?->name,
+                'relationship' => $o->firm?->related_party_note,
+                'respond_by' => $o->release_after?->toDateString(),
+                'response' => $o->founder_response,
+            ])->values();
+
         return Inertia::render('Founder/Dashboard', [
+            'legal_review_disclosures' => $legalReviewDisclosures,
             'founder' => [
                 'id' => $founder->id,
                 'email' => $founder->email,

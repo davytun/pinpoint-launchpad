@@ -8,7 +8,7 @@ interface PageProps {
     report: { id: string; number: string; version: number; status: string; closes: string | null; can_correct: boolean } | null;
     in_progress: boolean;
     sections?: ReportSectionData[];
-    sharing?: { enabled: boolean; candidates: { id: string; name: string; firm: string | null }[]; shares: { id: string; name: string; firm: string | null; at: string }[] };
+    sharing?: { enabled: boolean; candidates: { id: string; name: string; firm: string | null }[]; shares: { id: string; investor_id: string; name: string; firm: string | null; at: string }[] };
     corrections?: { id: string; body: string; status: string; response: string | null; at: string }[];
 }
 
@@ -78,7 +78,7 @@ export default function FounderReport({ report, in_progress, sections = [], corr
                                         </button>
                                     </div>
                                 ))}
-                                {sharing.candidates.filter((c) => !sharing.shares.some((s) => s.name === c.name && s.firm === c.firm)).length > 0 ? (
+                                {sharing.candidates.filter((c) => !sharing.shares.some((s) => s.investor_id === c.id)).length > 0 ? (
                                     <form
                                         onSubmit={(e) => {
                                             e.preventDefault();
@@ -89,7 +89,7 @@ export default function FounderReport({ report, in_progress, sections = [], corr
                                         <select aria-label="Investor" value={shareForm.data.investor_id} onChange={(e) => shareForm.setData('investor_id', e.target.value)} className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
                                             <option value="">Choose an investor</option>
                                             {sharing.candidates
-                                                .filter((c) => !sharing.shares.some((s) => s.name === c.name && s.firm === c.firm))
+                                                .filter((c) => !sharing.shares.some((s) => s.investor_id === c.id))
                                                 .map((c) => (
                                                     <option key={c.id} value={c.id}>
                                                         {c.name}

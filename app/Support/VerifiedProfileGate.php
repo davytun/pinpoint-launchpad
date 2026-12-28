@@ -14,11 +14,14 @@ class VerifiedProfileGate
     /** A plain reason when verifying is not allowed, or null when it is. */
     public static function blockReason(FounderProfile $profile): ?string
     {
-        $reports = Report::where('founder_id', $profile->founder_id)->orderByDesc('version')->get();
+        $all = Report::where('founder_id', $profile->founder_id)->orderByDesc('created_at')->orderByDesc('version')->get();
 
-        if ($reports->isEmpty()) {
+        if ($all->isEmpty()) {
             return null;
         }
+
+        // The latest report number decides (a newer stage in progress blocks); within it, versions are newest first.
+        $reports = $all->where('report_number', $all->first()->report_number)->sortByDesc('version')->values();
 
         $final = $reports->firstWhere('status', Report::FINAL);
 

@@ -77,7 +77,7 @@
 <script type="text/php">
     if (isset($pdf)) {
         $font = $fontMetrics->getFont('DejaVu Sans');
-        $text = "{{ $report->report_number }} · {{ str_replace('_', ' ', $report->status) }} · v{{ $report->version }} · page {PAGE_NUM} of {PAGE_COUNT}  |  {{ addslashes($cover['footer']) }}";
+        $text = "{{ $report->report_number }} · {{ str_replace('_', ' ', $report->status) }} · v{{ $report->version }} · page {PAGE_NUM} of {PAGE_COUNT}  |  " . {!! var_export((string) $cover['footer'], true) !!};
         $pdf->page_text(55, $pdf->get_height() - 40, $text, $font, 8, [0.44, 0.44, 0.48]);
     }
 </script>

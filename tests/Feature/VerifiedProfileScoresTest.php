@@ -115,3 +115,17 @@ test('a new final version publishes its scores again', function () {
 
     expect($profile->fresh()->score_report_id)->toBe($next->id);
 });
+
+test('a newer report in progress blocks verifying even when an older stage is final', function () {
+    Notification::fake();
+    [$report, $founder, $profile, $admin] = vpSent();
+    app(ReportService::class)->finalise($report, 'system');
+    $badge = VerificationBadge::create(['profile_id' => $profile->id, 'badge_type' => 'legal', 'label' => 'Legal', 'is_verified' => false]);
+    expect(\App\Support\VerifiedProfileGate::blockReason($profile->fresh()))->toBeNull();
+
+    $this->travel(1)->minutes();
+    \App\Models\Report::create(['report_number' => 'PP-2099-0001', 'founder_id' => $founder->id, 'assessment_id' => $report->assessment_id, 'version' => 1, 'status' => 'draft']);
+
+    expect(\App\Support\VerifiedProfileGate::blockReason($profile->fresh()))->not->toBeNull();
+    $this->actingAs($admin)->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => true])->assertSessionHasErrors('is_verified');
+});

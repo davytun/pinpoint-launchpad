@@ -33,7 +33,7 @@ class ReportController extends Controller
     private function current(Founder $founder): ?Report
     {
         return Report::where('founder_id', $founder->getKey())->whereIn('status', [Report::FOUNDER_REVIEW, Report::FINAL])
-            ->orderByDesc('version')->orderByDesc('created_at')->first();
+            ->orderByDesc('created_at')->orderByDesc('version')->first();
     }
 
     private function own(Founder $founder, string $id): Report
@@ -83,7 +83,7 @@ class ReportController extends Controller
             'enabled' => $report->finalised_at !== null,
             'candidates' => collect($sharing->candidates($founder))->map(fn ($i) => ['id' => $i->id, 'name' => $i->profile?->full_name ?? 'Investor', 'firm' => $i->profile?->company_name])->values(),
             'shares' => \App\Models\ReportShare::where('founder_id', $founder->getKey())->where('report_number', $report->report_number)->whereNull('revoked_at')->with('investor.profile')->get()
-                ->map(fn ($s) => ['id' => $s->id, 'name' => $s->investor?->profile?->full_name ?? 'Investor', 'firm' => $s->investor?->profile?->company_name, 'at' => $s->granted_at->format('d M Y')])->values(),
+                ->map(fn ($s) => ['id' => $s->id, 'investor_id' => $s->investor_id, 'name' => $s->investor?->profile?->full_name ?? 'Investor', 'firm' => $s->investor?->profile?->company_name, 'at' => $s->granted_at->format('d M Y')])->values(),
         ];
     }
 

@@ -159,3 +159,16 @@ test('the founder and staff can download the PDF', function () {
     auth()->forgetGuards();
     $this->actingAs($admin)->get(route('admin.reports.pdf', $report))->assertOk()->assertHeader('content-type', 'application/pdf');
 });
+
+test('the PDF footer carries quotes in a company name as a plain PHP string', function () {
+    Notification::fake();
+    [$report, $founder, $admin] = rvDraft();
+    $founder->update(['company_name' => "O'Brien \$x Ltd"]);
+    $report = $report->fresh();
+    app(ReportService::class)->send($report, $admin->id);
+
+    $html = view('pdfs.assessment-report', ['report' => $report->fresh()->load('assessment', 'founder'), 'sections' => app(\App\Services\ReportBuilder::class)->founderView($report->fresh())])->render();
+
+    expect($html)->toContain("'Confidential - prepared for O\\'Brien \$x Ltd'")->not->toContain('O\\&#039;Brien');
+    $this->actingAs($admin)->get(route('admin.reports.pdf', $report))->assertOk();
+});

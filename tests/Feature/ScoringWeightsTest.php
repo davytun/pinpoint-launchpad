@@ -29,7 +29,7 @@ test('the page says no weights are saved yet', function () {
 test('saving weights adds a new audited version and the newest is active', function () {
     $admin = User::factory()->create(['role' => 'superadmin']);
 
-    $this->actingAs($admin)->post(route('admin.scoring-weights.store'), ['weights' => swWeights()])->assertSessionHasNoErrors();
+    $this->actingAs($admin)->post(route('admin.scoring-weights.store'), ['weights' => swWeights()])->assertSessionHasNoErrors()->assertRedirect();
     $this->post(route('admin.scoring-weights.store'), ['weights' => swWeights(['Potential' => 25, 'Network' => 5])]);
 
     expect(ScoringWeightSet::count())->toBe(2)

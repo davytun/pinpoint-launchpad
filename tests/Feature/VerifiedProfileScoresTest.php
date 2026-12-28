@@ -52,7 +52,7 @@ test('a final report writes its scores to the profile once and locks the typed f
 
     // Typed edits are refused; other fields still save.
     $this->actingAs($admin)->patch(route('admin.profiles.update', $profile), ['overall_score' => 10])->assertSessionHasErrors('overall_score');
-    $this->patch(route('admin.profiles.update', $profile), ['sector' => 'Fintech'])->assertSessionHasNoErrors();
+    $this->patch(route('admin.profiles.update', $profile), ['sector' => 'Fintech'])->assertSessionHasNoErrors()->assertRedirect();
     expect($profile->fresh()->overall_score)->toBe(100)->and($profile->fresh()->sector)->toBe('Fintech');
 });
 
@@ -75,11 +75,11 @@ test('verifying a badge is allowed only for a final, eligible report', function 
     expect($badge->fresh()->is_verified)->toBeFalse();
 
     app(ReportService::class)->finalise($report, 'system');
-    $this->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => true])->assertSessionHasNoErrors();
+    $this->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => true])->assertSessionHasNoErrors()->assertRedirect();
     expect($badge->fresh()->is_verified)->toBeTrue();
 
     // Un-verifying is never blocked.
-    $this->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => false])->assertSessionHasNoErrors();
+    $this->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => false])->assertSessionHasNoErrors()->assertRedirect();
 });
 
 test('a low score or a red flag makes the profile ineligible, with the reason', function () {
@@ -100,7 +100,7 @@ test('founders with no report are not affected by the gate', function () {
     $profile = FounderProfile::create(['founder_id' => $founder->id, 'slug' => 'old', 'overall_score' => 70]);
     $badge = VerificationBadge::create(['profile_id' => $profile->id, 'badge_type' => 'legal', 'label' => 'Legal', 'is_verified' => false]);
 
-    $this->actingAs(User::factory()->create(['role' => 'superadmin']))->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => true])->assertSessionHasNoErrors();
+    $this->actingAs(User::factory()->create(['role' => 'superadmin']))->patch(route('admin.profiles.badge.update', $badge), ['is_verified' => true])->assertSessionHasNoErrors()->assertRedirect();
     expect($badge->fresh()->is_verified)->toBeTrue();
 });
 

@@ -50,7 +50,7 @@ test('a firm admin adds a lawyer who is invited by link and sees the audit trail
     $this->post(route('partner.team.store'), [
         'name' => 'Tunde Lawyer', 'email' => 'Tunde@Firm.test', 'is_supervising_lawyer' => true,
         'role' => 'firm_admin', // must be ignored
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()->assertRedirect();
 
     $member = $firm->users()->firstWhere('email', 'tunde@firm.test');
     expect($member->role)->toBe(PartnerUser::ROLE_LAWYER)
@@ -78,10 +78,10 @@ test('a firm admin edits, re-invites, resets mfa for and removes a lawyer', func
 
     $this->patch(route('partner.team.update', $lawyer->id), [
         'name' => 'Renamed', 'email' => $lawyer->email, 'is_supervising_lawyer' => true,
-    ])->assertSessionHasNoErrors();
+    ])->assertSessionHasNoErrors()->assertRedirect();
     expect($lawyer->fresh()->name)->toBe('Renamed')->and($lawyer->fresh()->is_supervising_lawyer)->toBeTrue();
 
-    $this->post(route('partner.team.resend-invite', $lawyer->id))->assertSessionHasNoErrors();
+    $this->post(route('partner.team.resend-invite', $lawyer->id))->assertSessionHasNoErrors()->assertRedirect();
     Mail::assertSent(PartnerUserInviteMail::class, 1);
 
     app(EnableTwoFactorAuthentication::class)($lawyer);

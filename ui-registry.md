@@ -516,3 +516,20 @@ Last updated: 2026-12-28
 
 **Pattern notes:**
 Same panel and notice language as the partner portal. Use the shared `Button` for submit and approve actions. Restricted red-flag detail is shown to superadmins only; other staff get the plain "On hold" row.
+
+### Report screens (staff, founder, investor)
+
+Files: `resources/js/components/report/report-section.tsx` (shared body for every section), `resources/js/pages/Admin/Reports/*`, `resources/js/pages/Founder/Report/Show.tsx`, `resources/js/pages/Investor/Reports/*`
+Last updated: 2026-12-28
+
+| Property | Class |
+| --- | --- |
+| Staff panel | same as the assessment admin screens: `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
+| Founder panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6` (no shadow, matches the founder dashboard) |
+| Investor page | `main min-h-screen bg-stone-50`, sections separated by `border-t border-zinc-200 pt-5`, no cards |
+| Section body | `text-sm text-zinc-700`; lists `space-y-2` / `list-decimal pl-5`; helper `text-xs text-zinc-500` |
+| Status text | `text-[#3A54A5] font-semibold` (staff), plain wording for founders |
+| Founder buttons | plain `rounded-lg bg-zinc-950 px-4 py-2 text-[13px] font-semibold text-white` / outline `border-zinc-300 bg-white text-zinc-900` |
+
+**Pattern notes:**
+Use `ReportSection` for any place a report section is shown, so staff, founder and investor stay identical. Founder and investor pages never show the source label (Platform, Calculated, Firm form, Analyst, Fixed); only staff do.

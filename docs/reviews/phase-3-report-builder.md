@@ -44,3 +44,8 @@ Keep notes here, not in code. Deep review still to do after Phase 3.
 - Investor side: `/investor/reports` and `/investor/reports/{number}`, behind the investor guard and KYC approval; anything not shared or revoked is a plain 404. Read-only page, **no PDF for investors** (so no unwatermarked copy leaves); add a watermarked PDF if the client wants one.
 - **Leak found and fixed while writing the tests:** the Verified Profile section's reasons said things like "A red flag was raised" and "on hold", which would have told a founder or investor about a restricted flag. `founderView` now replaces those with "Other requirements are not met." (tested). Remaining soft leak: a restricted matter's red-flag rating still pulls its dimension score down to 0 in the dimension scores. The score is not the flag, but a sharp reader might infer one. Decide whether restricted matters should be excluded from the founder-visible dimension scores too (would make the report scores differ from the profile score).
 - Investor `ReportSharedNotification` says only that a founder shared a report (no company, no rating).
+
+## Step 6 (2026-12-28): polish
+- `CLAUDE.md`, `ui-registry.md` and `docs/reviews/README.md` (index plus go-live checklist) updated.
+- Not done: a nav link to "Report" in the founder sidebar (only the dashboard card links to it).
+- Whole-suite note: tests run on the local MySQL test database, not SQLite as CLAUDE.md says.

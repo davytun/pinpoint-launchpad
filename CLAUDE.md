@@ -137,7 +137,18 @@ Rules live in `config/assessment_scoring.php`; the pure calculator is `App\Servi
 - **Points:** Verified 100, Minor gap 65, Material gap 25, Not verifiable 25 ("not verified"), Red flag 0. Dimension = rounded average of its matters; overall = weighted average using the active `scoring_weight_sets` row (append-only, superadmin page `/admin/scoring-weights`). No weights saved means no overall score.
 - **Override:** changing a firm's rating needs a reason and approval by a **different** superadmin (`assessment_overrides`); never for red flags; approved rows read "Pinpoint assessment" and survive later syncs.
 - **Red-flag hold:** `AssessmentHoldService`. Hold states none, on_hold, awaiting_founder, cleared, closed. Two different superadmins must record the same decision per round (proceed, ask the founder, close). Restricted flags: only superadmins see detail; other staff see "On hold". Needs at least two superadmin accounts.
-- **Not built yet:** writing computed scores to the founder profile / Spotlight (Phase 3 does it once, when a report is finalised) and the report builder.
+- Computed scores reach the founder profile only through `ProfileScorePublisher`, when a report becomes Final (see Assessment reports).
+
+### Assessment reports (Phase 3)
+
+`reports` are numbered `PP-YYYY-NNNN`, one row per version (`superseded` once revised). Staff: `/admin/founder/reports` (superadmin and assigned analyst). Founder: `/founder/report`. Investor: `/investor/reports`.
+
+- **Flow:** draft (gates in `ReportService::blockers`: findings accepted for every live Work Order, no red-flag hold, weights saved) -> analyst writes summary and actions -> `send` freezes it and opens a 5 business day founder window -> founder raises factual corrections or confirms -> final (by the founder, or by `php artisan reports:close-review-windows` hourly once the window passes and no correction is open). A change after sending is a new version (`revise`).
+- **One allowlist:** everything a founder or investor reads comes from `ReportBuilder::founderView()`. Never build founder or investor output from the raw assessment. Rules: restricted-flag matters removed, firm named only when related-party (`config/report.php` `name_firm`), overridden ratings read "Pinpoint assessment", eligibility reasons about red flags or holds are replaced by a neutral line. Add a leak test when adding anything to it.
+- **Profile scores:** `ProfileScorePublisher` is the only writer of computed scores to `founder_profiles` (sets `score_report_id`, which locks the typed score fields). `VerifiedProfileGate` blocks verifying a badge unless the latest report is Final and eligible (`VerifiedProfileEligibility`, default rule still to be confirmed by the client).
+- **Sharing:** `ReportSharing`. Founder consent per report number and investor (only investors who showed interest); investors read the latest final version, read-only, every open logged in `report_views`; no investor PDF.
+- **Placeholder wording** lives in `config/report.php` and the band lines in `config/assessment_scoring.php`; replace with the client's text. PDF: `resources/views/pdfs/assessment-report.blade.php` (dompdf).
+- **Scheduler:** the cPanel `schedule:run` cron must run for both `partner:release-due-orders` and `reports:close-review-windows`.
 
 ### Money path
 

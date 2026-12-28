@@ -9,6 +9,8 @@ use App\Models\Founder;
 use App\Services\AssessmentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use App\Models\AssessmentRating;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -48,6 +50,9 @@ class AssessmentRatingController extends Controller
                 'source' => $s, 'count' => $ratings->where('source', $s)->count(),
             ])->values(),
             'editable' => $assessment->status === 'draft',
+            'rows' => $this->rows($ratings, $assessment),
+            'overrides' => $this->overrides($assessment, $request->user()->getKey(), $ratings),
+            'rating_options' => collect(config('legal_matters.ratings'))->except('red_flag'),
         ]);
     }
 
@@ -67,6 +72,59 @@ class AssessmentRatingController extends Controller
         PartnerFirmController::audit($request, 'admin.assessment.commercial_saved', $assessment, ['founder_id' => $founder->id]);
 
         return back()->with('success', 'Ratings saved.');
+    }
+
+    /**
+     * Every rating on the assessment with where it came from. Staff see the source; a changed rating reads "Pinpoint assessment".
+     *
+     * @param  Collection<int, AssessmentRating>  $ratings
+     * @return list<array<string, mixed>>
+     */
+    private function rows($ratings, Assessment $assessment): array
+    {
+        $labels = config('legal_matters.ratings');
+        $pending = $assessment->overrides()->where('status', 'pending')->pluck('assessment_rating_id')->all();
+        $sourceNames = ['legal' => 'Law firm', 'commercial' => 'Analyst', 'self_scan' => 'Founder Self-Scan'];
+
+        return $ratings->sortBy(['dimension', 'source'])->map(fn (AssessmentRating $r) => [
+            'id' => $r->id,
+            'label' => $r->label ?? $r->matter_key,
+            'dimension' => $r->dimension,
+            'market' => $r->market,
+            'source' => $r->overridden_at ? 'Pinpoint assessment' : $sourceNames[$r->source],
+            'rating' => $r->rating,
+            'rating_label' => $r->rating === 'not_verifiable' ? 'Not verified' : ($labels[$r->rating] ?? $r->rating),
+            'original_label' => $r->original_rating ? ($labels[$r->original_rating] ?? $r->original_rating) : null,
+            'points' => $r->points,
+            'pending' => in_array($r->id, $pending, true),
+            'overridable' => $r->source === 'legal' && $r->rating !== 'red_flag' && $assessment->status === 'draft' && ! in_array($r->id, $pending, true),
+        ])->values()->all();
+    }
+
+    /**
+     * Pending change requests plus the last few decided, with whether the signed-in user may decide each.
+     *
+     * @param  Collection<int, AssessmentRating>  $ratings
+     * @return list<array<string, mixed>>
+     */
+    private function overrides(Assessment $assessment, int $userId, $ratings): array
+    {
+        $labels = config('legal_matters.ratings');
+        $isSuper = request()->user()->role === 'superadmin';
+
+        return $assessment->overrides()->with('requester:id,name', 'decider:id,name')->latest()->limit(15)->get()->map(fn ($o) => [
+            'id' => $o->id,
+            'matter' => $ratings->firstWhere('id', $o->assessment_rating_id)?->label ?? 'Matter',
+            'from' => $labels[$o->from_rating] ?? $o->from_rating,
+            'to' => $labels[$o->to_rating] ?? $o->to_rating,
+            'reason' => $o->reason,
+            'status' => $o->status,
+            'requested_by' => $o->requester?->name,
+            'requested_at' => $o->created_at->format('d M Y, H:i'),
+            'decided_by' => $o->decider?->name,
+            'decision_note' => $o->decision_note,
+            'can_decide' => $o->status === 'pending' && $isSuper && $o->requested_by !== $userId,
+        ])->all();
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Assessment;
+use App\Models\AssessmentOverride;
 use App\Models\AssessmentRating;
 use App\Models\DiagnosticQuestion;
 use App\Models\Founder;
@@ -146,6 +147,23 @@ class AssessmentService
         return $this->recalculate($assessment);
     }
 
+    /**
+     * Applies an approved override: the rating changes, the original is kept, and the row is marked as Pinpoint's.
+     */
+    public function applyOverride(AssessmentOverride $override): Assessment
+    {
+        $rating = $override->rating;
+
+        $rating->update([
+            'original_rating' => $rating->original_rating ?? $rating->rating,
+            'rating' => $override->to_rating,
+            'points' => $this->engine->pointsFor($override->to_rating),
+            'overridden_at' => now(),
+        ]);
+
+        return $this->recalculate($override->assessment);
+    }
+
     public function recalculate(Assessment $assessment): Assessment
     {
         $weights = ScoringWeightSet::active();
@@ -168,6 +186,13 @@ class AssessmentService
 
     private function put(Assessment $assessment, string $key, string $source, string $dimension, string $rating, ?string $market, ?string $label): void
     {
+        // A rating Pinpoint overrode (with a second superadmin's approval) is never replaced by a later sync.
+        $existing = AssessmentRating::where(['assessment_id' => $assessment->getKey(), 'matter_key' => $key, 'source' => $source, 'market' => $market])->first();
+
+        if ($existing?->overridden_at) {
+            return;
+        }
+
         AssessmentRating::updateOrCreate(
             ['assessment_id' => $assessment->getKey(), 'matter_key' => $key, 'source' => $source, 'market' => $market],
             ['dimension' => $dimension, 'rating' => $rating, 'points' => $this->engine->pointsFor($rating), 'not_applicable' => false, 'label' => $label],

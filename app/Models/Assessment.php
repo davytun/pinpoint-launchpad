@@ -20,6 +20,11 @@ class Assessment extends Model
         return ['on_hold' => 'boolean', 'dimension_scores' => 'array', 'calculated_at' => 'datetime'];
     }
 
+    public function overrides(): HasMany
+    {
+        return $this->hasMany(AssessmentOverride::class);
+    }
+
     public function ratings(): HasMany
     {
         return $this->hasMany(AssessmentRating::class);

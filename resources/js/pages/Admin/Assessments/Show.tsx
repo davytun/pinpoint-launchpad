@@ -1,6 +1,6 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { ArrowLeft, LoaderCircle, Plus, X } from 'lucide-react';
-import { type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import AdminLayout from '@/layouts/admin-layout';
@@ -16,7 +16,38 @@ interface Summary {
     on_hold: boolean;
 }
 
+interface Row {
+    id: string;
+    label: string;
+    dimension: string;
+    market: string | null;
+    source: string;
+    rating: string;
+    rating_label: string;
+    original_label: string | null;
+    points: number | null;
+    pending: boolean;
+    overridable: boolean;
+}
+
+interface Override {
+    id: string;
+    matter: string;
+    from: string;
+    to: string;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected';
+    requested_by: string | null;
+    requested_at: string;
+    decided_by: string | null;
+    decision_note: string | null;
+    can_decide: boolean;
+}
+
 interface PageProps {
+    rows: Row[];
+    overrides: Override[];
+    rating_options: Record<string, string>;
     founder: { id: number; company: string };
     assessment: Summary;
     matters: { key: string; name: string; dimension: string; rating: string | null }[];
@@ -29,12 +60,36 @@ interface PageProps {
 
 const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings', self_scan: 'Founder Self-Scan' };
 
-export default function AssessmentShow({ founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
+export default function AssessmentShow({ rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
     const { flash, errors } = usePage<{ flash: { success?: string }; errors: Record<string, string> }>().props;
     const form = useForm<{ ratings: Record<string, string>; extras: { label: string; rating: string }[] }>({
         ratings: Object.fromEntries(matters.map((m) => [m.key, m.rating ?? ''])),
         extras: extras.map((e) => ({ label: e.label, rating: e.rating })),
     });
+
+    const [requesting, setRequesting] = useState<Row | null>(null);
+    const overrideForm = useForm({ rating_id: '', to_rating: '', reason: '' });
+    const [rejecting, setRejecting] = useState<string | null>(null);
+    const [rejectNote, setRejectNote] = useState('');
+
+    function requestChange(e: FormEvent) {
+        e.preventDefault();
+        overrideForm.post(route('admin.founders.assessment.overrides.store', { founder: founder.id }), {
+            preserveScroll: true,
+            onSuccess: () => {
+                setRequesting(null);
+                overrideForm.reset();
+            },
+        });
+    }
+
+    function decide(id: string, approve: boolean, note?: string) {
+        router.post(
+            route(approve ? 'admin.assessment-overrides.approve' : 'admin.assessment-overrides.reject', { override: id }),
+            { note: note ?? '' },
+            { preserveScroll: true, onSuccess: () => setRejecting(null) },
+        );
+    }
 
     function submit(e: FormEvent) {
         e.preventDefault();
@@ -108,6 +163,147 @@ export default function AssessmentShow({ founder, assessment, matters, extras, m
                             ? 'No overall score yet: the dimension weights have not been saved.'
                             : `Overall ${assessment.overall_score ?? '—'}${assessment.band ? ` · ${assessment.band}` : ''}`}
                     </p>
+                </section>
+
+                {overrides.some((o) => o.status === 'pending') && (
+                    <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 sm:p-6">
+                        <h2 className="text-sm font-bold text-zinc-950">Changes waiting for approval</h2>
+                        {overrides
+                            .filter((o) => o.status === 'pending')
+                            .map((o) => (
+                                <div key={o.id} className="rounded-xl bg-white p-4 text-sm">
+                                    <p className="font-semibold text-zinc-900">
+                                        {o.matter}: {o.from} to {o.to}
+                                    </p>
+                                    <p className="mt-1 text-zinc-600">{o.reason}</p>
+                                    <p className="mt-1 text-xs text-zinc-400">
+                                        Requested by {o.requested_by} on {o.requested_at}
+                                    </p>
+                                    {o.can_decide ? (
+                                        rejecting === o.id ? (
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <input
+                                                    aria-label="Reason for rejecting"
+                                                    value={rejectNote}
+                                                    onChange={(e) => setRejectNote(e.target.value)}
+                                                    placeholder="Why is this rejected?"
+                                                    className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                                                />
+                                                <Button size="sm" variant="outline" disabled={!rejectNote.trim()} onClick={() => decide(o.id, false, rejectNote)}>
+                                                    Confirm reject
+                                                </Button>
+                                            </div>
+                                        ) : (
+                                            <div className="mt-3 flex gap-2">
+                                                <Button size="sm" onClick={() => decide(o.id, true)}>
+                                                    Approve
+                                                </Button>
+                                                <Button size="sm" variant="outline" onClick={() => setRejecting(o.id)}>
+                                                    Reject
+                                                </Button>
+                                            </div>
+                                        )
+                                    ) : (
+                                        <p className="mt-2 text-xs font-semibold text-amber-800">Waiting for a different superadmin to decide.</p>
+                                    )}
+                                </div>
+                            ))}
+                    </section>
+                )}
+
+                <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
+                    <h2 className="text-sm font-bold text-zinc-950">All ratings</h2>
+                    {rows.length === 0 ? (
+                        <p className="mt-3 text-sm text-zinc-500">Nothing rated yet.</p>
+                    ) : (
+                        <div className="mt-3 overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="text-xs text-zinc-500">
+                                    <tr>
+                                        <th className="py-2 pr-3 font-semibold">Matter</th>
+                                        <th className="py-2 pr-3 font-semibold">Dimension</th>
+                                        <th className="py-2 pr-3 font-semibold">Source</th>
+                                        <th className="py-2 pr-3 font-semibold">Rating</th>
+                                        <th className="py-2 font-semibold" />
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100">
+                                    {rows.map((r) => (
+                                        <tr key={r.id}>
+                                            <td className="py-2 pr-3 text-zinc-900">
+                                                {r.label}
+                                                {r.market && <span className="ml-1 text-xs text-zinc-400">({r.market})</span>}
+                                            </td>
+                                            <td className="py-2 pr-3 text-zinc-600">{r.dimension}</td>
+                                            <td className="py-2 pr-3 text-zinc-600">{r.source}</td>
+                                            <td className="py-2 pr-3 font-semibold text-zinc-900">
+                                                {r.rating_label}
+                                                <span className="ml-1 text-xs font-normal text-zinc-400">{r.points}</span>
+                                                {r.original_label && <span className="ml-1 text-xs font-normal text-zinc-400">(was {r.original_label})</span>}
+                                            </td>
+                                            <td className="py-2 text-right">
+                                                {r.pending && <span className="text-xs font-semibold text-amber-700">Change pending</span>}
+                                                {r.overridable && editable && (
+                                                    <button
+                                                        type="button"
+                                                        className="text-xs font-semibold text-[#3A54A5] hover:underline"
+                                                        onClick={() => {
+                                                            setRequesting(r);
+                                                            overrideForm.setData({ rating_id: r.id, to_rating: '', reason: '' });
+                                                        }}
+                                                    >
+                                                        Request change
+                                                    </button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+
+                    {requesting && (
+                        <form onSubmit={requestChange} className="mt-4 space-y-3 rounded-xl bg-zinc-50 p-4">
+                            <p className="text-sm font-semibold text-zinc-900">
+                                Change the firm&apos;s rating for {requesting.label} (now {requesting.rating_label})
+                            </p>
+                            <select
+                                aria-label="New rating"
+                                value={overrideForm.data.to_rating}
+                                onChange={(e) => overrideForm.setData('to_rating', e.target.value)}
+                                className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+                            >
+                                <option value="">Choose a rating</option>
+                                {Object.entries(rating_options).map(([k, label]) => (
+                                    <option key={k} value={k}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                            <textarea
+                                aria-label="Reason"
+                                value={overrideForm.data.reason}
+                                onChange={(e) => overrideForm.setData('reason', e.target.value)}
+                                rows={3}
+                                placeholder="Why should this change? (at least 10 characters)"
+                                className="block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                            />
+                            {(overrideForm.errors.to_rating || overrideForm.errors.reason || errors?.general) && (
+                                <p role="alert" className="text-xs font-semibold text-rose-600">
+                                    {overrideForm.errors.to_rating ?? overrideForm.errors.reason ?? errors?.general}
+                                </p>
+                            )}
+                            <div className="flex gap-2">
+                                <Button type="submit" size="sm" disabled={overrideForm.processing}>
+                                    Send for approval
+                                </Button>
+                                <Button type="button" size="sm" variant="outline" onClick={() => setRequesting(null)}>
+                                    Cancel
+                                </Button>
+                            </div>
+                        </form>
+                    )}
                 </section>
 
                 <form onSubmit={submit} className="space-y-5 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">

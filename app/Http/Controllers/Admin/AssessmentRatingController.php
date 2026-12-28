@@ -36,7 +36,8 @@ class AssessmentRatingController extends Controller
 
         return Inertia::render('Admin/Assessments/Show', [
             'founder' => ['id' => $founder->id, 'company' => $founder->company_name ?? $founder->email],
-            'assessment' => $this->summary($assessment->refresh()),
+            'assessment' => $this->summary($assessment->refresh(), $this->concealed($request, $assessment)),
+            'hold' => $this->hold($request, $assessment),
             'matters' => collect(config('assessment_scoring.commercial_matters'))
                 ->filter(fn ($m) => $m['stage'] <= $assessment->stage)
                 ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'dimension' => $m['dimension'], 'rating' => $commercial[$m['key']]->rating ?? null])
@@ -50,7 +51,7 @@ class AssessmentRatingController extends Controller
                 'source' => $s, 'count' => $ratings->where('source', $s)->count(),
             ])->values(),
             'editable' => $assessment->status === 'draft',
-            'rows' => $this->rows($ratings, $assessment),
+            'rows' => $this->rows($ratings, $assessment, $this->concealed($request, $assessment)),
             'overrides' => $this->overrides($assessment, $request->user()->getKey(), $ratings),
             'rating_options' => collect(config('legal_matters.ratings'))->except('red_flag'),
         ]);
@@ -74,19 +75,53 @@ class AssessmentRatingController extends Controller
         return back()->with('success', 'Ratings saved.');
     }
 
+    /** A restricted red-flag hold hides scores and flag detail from everyone except superadmins. */
+    private function concealed(Request $request, Assessment $assessment): bool
+    {
+        return $assessment->on_hold && $request->user()->role !== 'superadmin' && $assessment->hasRestrictedFlag();
+    }
+
+    /**
+     * The red-flag hold card. Decisions are visible to superadmins only.
+     *
+     * @return array<string, mixed>
+     */
+    private function hold(Request $request, Assessment $assessment): array
+    {
+        $isSuper = $request->user()->role === 'superadmin';
+        $decisions = $assessment->holdDecisions()->with('decider:id,name')->where('round', $assessment->hold_round)->oldest()->get();
+        $labels = ['proceed' => 'Proceed', 'ask_founder' => 'Ask the founder', 'close_engagement' => 'Close the engagement'];
+
+        return [
+            'state' => $assessment->hold_state,
+            'active' => $assessment->on_hold,
+            'round' => $assessment->hold_round,
+            'restricted' => $isSuper && $assessment->hasRestrictedFlag(),
+            'can_decide' => $isSuper && $assessment->on_hold && ! $decisions->contains('decided_by', $request->user()->getKey()),
+            'options' => $labels,
+            'decisions' => $isSuper ? $decisions->map(fn ($d) => [
+                'by' => $d->decider?->name, 'decision' => $labels[$d->decision] ?? $d->decision, 'reason' => $d->reason, 'at' => $d->created_at->format('d M Y, H:i'),
+            ])->values() : [],
+        ];
+    }
+
     /**
      * Every rating on the assessment with where it came from. Staff see the source; a changed rating reads "Pinpoint assessment".
      *
      * @param  Collection<int, AssessmentRating>  $ratings
      * @return list<array<string, mixed>>
      */
-    private function rows($ratings, Assessment $assessment): array
+    private function rows($ratings, Assessment $assessment, bool $concealed): array
     {
         $labels = config('legal_matters.ratings');
         $pending = $assessment->overrides()->where('status', 'pending')->pluck('assessment_rating_id')->all();
         $sourceNames = ['legal' => 'Law firm', 'commercial' => 'Analyst', 'self_scan' => 'Founder Self-Scan'];
 
-        return $ratings->sortBy(['dimension', 'source'])->map(fn (AssessmentRating $r) => [
+        return $ratings->sortBy(['dimension', 'source'])->map(fn (AssessmentRating $r) => $concealed && $r->rating === 'red_flag' ? [
+            // A restricted case: staff outside the superadmin desk see only that it is on hold.
+            'id' => $r->id, 'label' => 'On hold', 'dimension' => '', 'market' => null, 'source' => '', 'rating' => 'on_hold', 'rating_label' => 'On hold',
+            'original_label' => null, 'points' => null, 'pending' => false, 'overridable' => false,
+        ] : [
             'id' => $r->id,
             'label' => $r->label ?? $r->matter_key,
             'dimension' => $r->dimension,
@@ -130,9 +165,13 @@ class AssessmentRatingController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function summary(Assessment $a): array
+    private function summary(Assessment $a, bool $concealed): array
     {
         $band = collect(config('assessment_scoring.bands'))->firstWhere('key', $a->band);
+
+        if ($concealed) {
+            return ['stage' => $a->stage, 'version' => $a->version, 'status' => $a->status, 'dimension_scores' => [], 'overall_score' => null, 'band' => null, 'weights_missing' => false, 'on_hold' => true];
+        }
 
         return [
             'stage' => $a->stage,

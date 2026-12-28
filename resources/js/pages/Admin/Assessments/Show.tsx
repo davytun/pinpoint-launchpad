@@ -44,7 +44,18 @@ interface Override {
     can_decide: boolean;
 }
 
+interface Hold {
+    state: string;
+    active: boolean;
+    round: number;
+    restricted: boolean;
+    can_decide: boolean;
+    options: Record<string, string>;
+    decisions: { by: string | null; decision: string; reason: string; at: string }[];
+}
+
 interface PageProps {
+    hold: Hold;
     rows: Row[];
     overrides: Override[];
     rating_options: Record<string, string>;
@@ -60,7 +71,7 @@ interface PageProps {
 
 const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings', self_scan: 'Founder Self-Scan' };
 
-export default function AssessmentShow({ rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
+export default function AssessmentShow({ hold, rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
     const { flash, errors } = usePage<{ flash: { success?: string }; errors: Record<string, string> }>().props;
     const form = useForm<{ ratings: Record<string, string>; extras: { label: string; rating: string }[] }>({
         ratings: Object.fromEntries(matters.map((m) => [m.key, m.rating ?? ''])),
@@ -69,6 +80,7 @@ export default function AssessmentShow({ rows, overrides, rating_options, founde
 
     const [requesting, setRequesting] = useState<Row | null>(null);
     const overrideForm = useForm({ rating_id: '', to_rating: '', reason: '' });
+    const holdForm = useForm({ decision: '', reason: '' });
     const [rejecting, setRejecting] = useState<string | null>(null);
     const [rejectNote, setRejectNote] = useState('');
 
@@ -130,9 +142,62 @@ export default function AssessmentShow({ rows, overrides, rating_options, founde
                     </p>
                 )}
                 {assessment.on_hold && (
-                    <p role="note" className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
-                        This assessment is on hold.
-                    </p>
+                    <section role="note" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-5 sm:p-6">
+                        <h2 className="text-sm font-bold text-amber-900">
+                            {hold.state === 'awaiting_founder' ? 'On hold: waiting for the founder' : 'On hold: red flag'}
+                            {hold.restricted && <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700">Restricted</span>}
+                        </h2>
+                        {hold.restricted && (
+                            <p className="text-xs text-amber-900">The firm marked a flag as restricted (fraud, sanctions or AML). Handle it through compliance only.</p>
+                        )}
+                        {hold.state === 'on_hold' && (
+                            <p className="text-sm text-amber-900">The report stays on hold until two different superadmins record the same decision.</p>
+                        )}
+                        {hold.decisions.map((d, i) => (
+                            <p key={i} className="rounded-lg bg-white px-3 py-2 text-sm text-zinc-700">
+                                <span className="font-semibold">{d.by}</span>: {d.decision}. {d.reason} <span className="text-xs text-zinc-400">{d.at}</span>
+                            </p>
+                        ))}
+                        {hold.can_decide && (
+                            <form
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    holdForm.post(route('admin.founders.assessment.hold.store', { founder: founder.id }), { preserveScroll: true, onSuccess: () => holdForm.reset() });
+                                }}
+                                className="space-y-2"
+                            >
+                                <select
+                                    aria-label="Decision"
+                                    value={holdForm.data.decision}
+                                    onChange={(e) => holdForm.setData('decision', e.target.value)}
+                                    className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+                                >
+                                    <option value="">Record your decision (round {hold.round})</option>
+                                    {Object.entries(hold.options).map(([k, label]) => (
+                                        <option key={k} value={k}>
+                                            {label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <textarea
+                                    aria-label="Reason"
+                                    rows={2}
+                                    value={holdForm.data.reason}
+                                    onChange={(e) => holdForm.setData('reason', e.target.value)}
+                                    placeholder="Reason (at least 10 characters)"
+                                    className="block w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                                />
+                                {(holdForm.errors.decision || holdForm.errors.reason) && (
+                                    <p role="alert" className="text-xs font-semibold text-rose-600">
+                                        {holdForm.errors.decision ?? holdForm.errors.reason}
+                                    </p>
+                                )}
+                                <Button type="submit" size="sm" disabled={holdForm.processing || !holdForm.data.decision}>
+                                    Record decision
+                                </Button>
+                            </form>
+                        )}
+                    </section>
                 )}
 
                 <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">

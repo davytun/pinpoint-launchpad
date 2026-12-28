@@ -28,3 +28,14 @@ Keep notes here, not in code. Deep review still to do after Phase 3.
 - Real bug found while testing: the override notification took `int $founderId` but founder ids are strings, so requesting a change returned a 500. Fixed. Lesson: in tests, `assertSessionHasNoErrors()` alone passes on a 500; also assert `assertRedirect()`.
 - Other earlier tests that only use `assertSessionHasNoErrors()` could hide a 500. Check in the deep review.
 - `phpunit.xml` memory limit raised to 512M: the whole suite had grown past PHP's 128M default (a dompdf test tipped it over).
+
+## Step 4 (2026-12-28): red-flag hold and decision
+- Hold comes from two places: a red-flag **rating** and an open red flag raised by the firm (button or finding). Both are tracked as keys (`r:<rating id>`, `f:<flag id>`); a key not in `cleared_keys` holds the assessment.
+- States: none, on_hold, awaiting_founder, cleared, closed. `AssessmentHoldService::sync` runs on every recalculation; the scoring engine no longer sets `on_hold` (its own `on_hold` result is unused now).
+- Decision: each superadmin records one decision per round (unique index). A round resolves when **two different superadmins record the same decision**. Disagreement leaves it held; a third superadmin can break it. "Ask the founder" keeps the hold and opens a new round; "proceed" and "close" clear the keys and resolve open flags.
+- A new red flag after a decided hold starts a new round (round + 1).
+- Restricted flags: superadmins see everything; other staff see only "On hold", no scores and no flag detail. The founder side shows nothing at all yet (no report exists until Phase 3: add the neutral "report in progress" line there).
+- `PartnerRedFlagService::raise` now recalculates the assessment after the alert is sent (failure is reported, never blocks the alert).
+- Open: "close the engagement" only marks the hold `closed`; it does not cancel open Work Orders or stop analysts editing. Decide what closing should do. `forFounder` would open a new draft after a close.
+- Open: the COO/CCO split is not enforced (both are superadmins), so two superadmin accounts must exist; with one account a hold can never clear. Check production has two.
+- Open: the founder is told nothing automatically on "ask the founder"; Pinpoint relays by hand (as the brief says).

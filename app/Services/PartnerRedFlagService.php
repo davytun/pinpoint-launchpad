@@ -51,6 +51,14 @@ class PartnerRedFlagService
 
         $flag->update(['alert_delivered' => $delivered]);
 
+        // Put the founder's assessment on hold. After the alert, so a failure here can never delay it.
+        try {
+            $assessments = app(AssessmentService::class);
+            $assessments->recalculate($assessments->forFounder($order->founder));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return $flag;
     }
 }

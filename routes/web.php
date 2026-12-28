@@ -270,6 +270,7 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/founders/{founder}/assessment', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'show'])->name('founders.assessment.show');
             Route::put('/founders/{founder}/assessment/commercial', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'update'])->name('founders.assessment.commercial');
             Route::post('/founders/{founder}/assessment/overrides', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'store'])->name('founders.assessment.overrides.store');
+            Route::post('/founders/{founder}/assessment/hold', [App\Http\Controllers\Admin\AssessmentHoldController::class, 'store'])->name('founders.assessment.hold.store');
             Route::post('/assessment-overrides/{override}/approve', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'approve'])->name('assessment-overrides.approve');
             Route::post('/assessment-overrides/{override}/reject', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'reject'])->name('assessment-overrides.reject');
             Route::post('/founders/{founder}/assign', [AdminFounderController::class, 'assign'])->middleware('require.role:superadmin')->name('founders.assign');

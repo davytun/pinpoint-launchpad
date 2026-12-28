@@ -43,6 +43,8 @@ class AssessmentService
                 'founder_id' => $founder->getKey(),
                 'stage' => $stage,
                 'status' => 'draft',
+                'hold_state' => 'none',
+                'hold_round' => 1,
                 'version' => (int) Assessment::where('founder_id', $founder->getKey())->where('stage', $stage)->max('version') + 1,
             ]);
     }
@@ -176,10 +178,12 @@ class AssessmentService
             'dimension_scores' => $result['dimensions'],
             'overall_score' => $result['overall'],
             'band' => $result['band']['key'] ?? null,
-            'on_hold' => $result['on_hold'],
             'weight_set_id' => $weights?->id,
             'calculated_at' => now(),
         ]);
+
+        // Red-flag hold is decided by people, not by the arithmetic: the hold service owns it.
+        app(AssessmentHoldService::class)->sync($assessment);
 
         return $assessment;
     }

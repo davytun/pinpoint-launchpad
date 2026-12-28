@@ -60,7 +60,7 @@ interface PageProps {
     rows: Row[];
     overrides: Override[];
     rating_options: Record<string, string>;
-    founder: { id: number; company: string };
+    founder: { id: string; company: string };
     assessment: Summary;
     matters: { key: string; name: string; dimension: string; rating: string | null }[];
     extras: { label: string; rating: string }[];

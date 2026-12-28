@@ -129,6 +129,16 @@ Independent law firms review the legal parts of each paid assessment through a r
 - **MyISAM:** no foreign keys or cascades; indexed columns only.
 - Phase 2 (scoring, red-flag decisions, report hold) and Phase 3 (report builder) are not built.
 
+### Assessment scoring (Phase 2)
+
+Rules live in `config/assessment_scoring.php`; the pure calculator is `App\Services\ScoringEngine`; `App\Services\AssessmentService` collects ratings onto one draft `assessments` row per founder and stage. This is separate from the diagnostic's `ScoringService` (low/mid/high): never mix the two.
+
+- **Sources:** law firm findings (copied when a superadmin accepts findings), analyst commercial ratings and up to 2 extra metrics, and the founder's Self-Scan (best answer 100, next 65, rest 25, stage-limited dimensions). Page: `/admin/founder/founders/{founder}/assessment` (founder desk, superadmin and assigned analyst).
+- **Points:** Verified 100, Minor gap 65, Material gap 25, Not verifiable 25 ("not verified"), Red flag 0. Dimension = rounded average of its matters; overall = weighted average using the active `scoring_weight_sets` row (append-only, superadmin page `/admin/scoring-weights`). No weights saved means no overall score.
+- **Override:** changing a firm's rating needs a reason and approval by a **different** superadmin (`assessment_overrides`); never for red flags; approved rows read "Pinpoint assessment" and survive later syncs.
+- **Red-flag hold:** `AssessmentHoldService`. Hold states none, on_hold, awaiting_founder, cleared, closed. Two different superadmins must record the same decision per round (proceed, ask the founder, close). Restricted flags: only superadmins see detail; other staff see "On hold". Needs at least two superadmin accounts.
+- **Not built yet:** writing computed scores to the founder profile / Spotlight (Phase 3 does it once, when a report is finalised) and the report builder.
+
 ### Money path
 
 Primary: diagnostic → PIA request (`/checkout/request`) → offline admin confirm → BoldSign → founder setup. Paystack initiate is removed; webhook/success remain only for historical references (`paystack_reference` may store offline IDs like `offline-pia-{id}`).

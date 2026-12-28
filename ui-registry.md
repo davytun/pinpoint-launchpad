@@ -497,3 +497,22 @@ Last updated: 2026-12-28
 
 **Pattern notes:**
 Quiet, no-directory look: firms never see founder or investor chrome. Use the shared `Button` for actions. The founder related-party card (`#legal-review-disclosure` in `Founder/Dashboard.tsx`) is the one partner-related surface on the founder side: `rounded-2xl border border-amber-200 bg-amber-50/60 p-5`, plain buttons to match that dashboard, never shows order details.
+
+### Assessment admin screens (scoring weights, assessment ratings)
+
+Files: `resources/js/pages/Admin/ScoringWeights/Index.tsx`, `resources/js/pages/Admin/Assessments/Show.tsx`
+Last updated: 2026-12-28
+
+| Property | Class |
+| --- | --- |
+| Page width | `mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-8` |
+| Panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
+| Attention panel | `rounded-2xl border border-amber-200 bg-amber-50/60 p-5 sm:p-6` (pending approvals, red-flag hold) |
+| Inputs | `rounded-lg border border-zinc-300 px-3 py-2 text-sm` (native select / textarea) |
+| Row text | name `text-sm font-semibold text-zinc-900`, helper `text-xs text-zinc-500` |
+| Tables | `text-sm`, header `text-xs text-zinc-500`, rows `divide-y divide-zinc-100` |
+| Link actions | `text-xs font-semibold text-[#3A54A5] hover:underline` |
+| Restricted tag | `rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700` |
+
+**Pattern notes:**
+Same panel and notice language as the partner portal. Use the shared `Button` for submit and approve actions. Restricted red-flag detail is shown to superadmins only; other staff get the plain "On hold" row.

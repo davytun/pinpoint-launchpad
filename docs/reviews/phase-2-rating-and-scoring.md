@@ -39,3 +39,8 @@ Keep notes here, not in code. Deep review still to do after Phase 3.
 - Open: "close the engagement" only marks the hold `closed`; it does not cancel open Work Orders or stop analysts editing. Decide what closing should do. `forFounder` would open a new draft after a close.
 - Open: the COO/CCO split is not enforced (both are superadmins), so two superadmin accounts must exist; with one account a hold can never clear. Check production has two.
 - Open: the founder is told nothing automatically on "ask the founder"; Pinpoint relays by hand (as the brief says).
+
+## Step 5 (2026-12-28): polish
+- `CLAUDE.md` and `ui-registry.md` updated. Notifications for override requests and hold decisions were built in Steps 3 and 4.
+- Not done on purpose: the founder profile / Spotlight still uses analyst-typed scores until Phase 3.
+- For the deep review: self-scan sync does not rerun when the founder retakes the diagnostic; `forFounder` after a final or closed assessment opens a new draft version; the band "what it means" lines are placeholders.

@@ -181,3 +181,24 @@ test('an analyst still sees an ordinary red flag rating', function () {
     $this->actingAs($analyst)->get(route('admin.founders.assessment.show', $founder))
         ->assertInertia(fn ($page) => $page->where('rows.0.label', 'Incorporation and good standing')->where('hold.can_decide', false));
 });
+
+test('once the hold is cleared an analyst sees the restricted flag and its scores', function () {
+    Notification::fake();
+    [$founder, , , $assessment] = hdFlag(true);
+    $analyst = User::factory()->create(['role' => 'analyst']);
+    AuditAssignment::create(['analyst_id' => $analyst->id, 'founder_id' => $founder->id, 'assigned_by' => $analyst->id, 'assigned_at' => now()]);
+    $assessment->ratings()->create(['matter_key' => 'incorporation_good_standing', 'source' => 'legal', 'dimension' => 'Governance', 'rating' => 'red_flag', 'points' => 0, 'label' => 'Incorporation and good standing']);
+    app(AssessmentService::class)->recalculate($assessment);
+
+    $this->actingAs(hdAdmin());
+    hdDecide($founder, 'proceed');
+    auth()->forgetGuards();
+    $this->actingAs(hdAdmin());
+    hdDecide($founder, 'proceed');
+    expect($assessment->fresh()->hold_state)->toBe('cleared');
+
+    auth()->forgetGuards();
+    $this->actingAs($analyst)->get(route('admin.founders.assessment.show', $founder))->assertInertia(fn ($page) => $page
+        ->where('assessment.on_hold', false)
+        ->where('rows.0.label', 'Incorporation and good standing')->where('rows.0.rating', 'red_flag'));
+});

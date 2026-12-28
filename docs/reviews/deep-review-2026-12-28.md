@@ -131,3 +131,5 @@ No issues found. Uploads and attachments are PDF-only and capped at 25 MB; `Part
 - **Fixed:** `founder.id` typed `string` in `Admin/Assessments/Show.tsx`.
 - **Not changed, needs a decision:** analysts see restricted red-flag rows after the hold is cleared. Concealing them permanently would stop the analyst from naming the matter in the report summary, which the summary check requires. Decide whether the analyst may see cleared restricted flags.
 - **Not changed:** report-number retry, hold-resolution double notification, `VerifiedProfileGate` ordering across stages, and the share candidate dedupe by name (all low risk or edge cases).
+
+**Decision:** analysts may see restricted red flags and scores once the hold is cleared. Behaviour unchanged; pinned by a test in `AssessmentHoldTest` and noted in CLAUDE.md.

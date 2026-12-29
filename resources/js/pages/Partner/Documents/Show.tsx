@@ -1,7 +1,7 @@
-import { PartnerBadge, PartnerNotice, PartnerPage } from '@/components/partner/ui';
+import { PartnerNotice, PartnerPage } from '@/components/partner/ui';
 import PartnerLayout from '@/layouts/partner-layout';
 import { Head } from '@inertiajs/react';
-import { LoaderCircle, ShieldAlert } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { type PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
 
@@ -100,13 +100,10 @@ export default function PartnerDocumentShow({ order, document: doc, file_url, wa
                 eyebrow={doc.category}
                 title={doc.name}
                 back={{ href: route('partner.work-orders.show', { workOrder: order.id }), label: `${order.reference} · ${order.client}` }}
-                meta={
-                    <PartnerBadge tone="amber">
-                        <ShieldAlert className="mr-1.5 size-3.5" aria-hidden="true" />
-                        Watermarked for {watermark}. Viewing is logged.
-                    </PartnerBadge>
-                }
             >
+                <PartnerNotice tone="warning">
+                    Watermarked for {watermark}. Every time you open this document it is logged. Do not photograph or share the screen.
+                </PartnerNotice>
                 {state === 'loading' && (
                     <p role="status" className="flex items-center justify-center gap-2 py-10 text-[13px] text-zinc-500">
                         <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

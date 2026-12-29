@@ -1,10 +1,8 @@
-import { Head, useForm } from '@inertiajs/react';
-import { LoaderCircle, Smartphone } from 'lucide-react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { LoaderCircle } from 'lucide-react';
 import { type FormEventHandler } from 'react';
 
-import { TwoFactorShell } from '@/components/admin/two-factor-shell';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { PartnerAuthShell, partnerAuthButtonClassName } from '@/components/partner/partner-auth-shell';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
@@ -24,12 +22,15 @@ export default function PartnerTwoFactorSetup({ qrCode, email }: SetupProps) {
     return (
         <>
             <Head title="Set up two-factor authentication — Pinpoint partners" />
-            <TwoFactorShell
+            <PartnerAuthShell
                 title="Protect your account"
                 description="Partner firm accounts need an authenticator app. Set it up now to finish signing in. This takes about a minute."
-                authenticated={false}
-                loginHref={route('partner.login')}
-                note="Multi-factor sign-in is required for every partner firm user."
+                wide
+                footer={
+                    <Link href={route('partner.login')} className="font-semibold text-[#3A54A5] hover:underline">
+                        Back to sign in
+                    </Link>
+                }
             >
                 <div className="flex flex-col gap-7">
                     <section className="grid gap-5 sm:grid-cols-[auto_1fr] sm:items-center">
@@ -41,12 +42,9 @@ export default function PartnerTwoFactorSetup({ qrCode, email }: SetupProps) {
                             <p className="text-muted-foreground text-sm leading-relaxed">
                                 Open any authenticator app, add a new account, then scan the code. It will appear as {email}.
                             </p>
-                            <Alert>
-                                <Smartphone aria-hidden="true" />
-                                <AlertDescription>
-                                    Google Authenticator, Microsoft Authenticator, 1Password, and similar apps all work.
-                                </AlertDescription>
-                            </Alert>
+                            <p className="text-muted-foreground text-xs leading-relaxed">
+                                Google Authenticator, Microsoft Authenticator, 1Password, and similar apps all work.
+                            </p>
                         </div>
                     </section>
 
@@ -71,14 +69,14 @@ export default function PartnerTwoFactorSetup({ qrCode, email }: SetupProps) {
                                 <FieldError>{errors.code}</FieldError>
                             </Field>
 
-                            <Button type="submit" size="lg" disabled={processing || data.code.length !== 6}>
+                            <button type="submit" className={partnerAuthButtonClassName} disabled={processing || data.code.length !== 6}>
                                 {processing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : null}
                                 {processing ? 'Checking code' : 'Confirm and continue'}
-                            </Button>
+                            </button>
                         </FieldGroup>
                     </form>
                 </div>
-            </TwoFactorShell>
+            </PartnerAuthShell>
         </>
     );
 }

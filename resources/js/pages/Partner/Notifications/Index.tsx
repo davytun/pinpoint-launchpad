@@ -35,7 +35,7 @@ export default function PartnerNotifications({ notifications }: { notifications:
                         </PartnerButton>
                     ) : (
                         <span>
-                            <span className="font-mono font-semibold text-zinc-900">{notifications.length}</span> in total
+                            <span className="font-semibold text-zinc-900">{notifications.length}</span> in total
                         </span>
                     )
                 }
@@ -43,17 +43,17 @@ export default function PartnerNotifications({ notifications }: { notifications:
                 {notifications.length === 0 ? (
                     <PartnerEmpty title="Nothing here yet">Updates about your Work Orders will appear here.</PartnerEmpty>
                 ) : (
-                    <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+                    <ul className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-2xs">
                         {notifications.map((n) => (
                             <li key={n.id} className={cn('flex items-start justify-between gap-4 px-5 py-4', !n.read && 'bg-[#3A54A5]/[0.04]')}>
                                 <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-zinc-950">
+                                    <p className="text-[13px] font-semibold text-zinc-950">
                                         {!n.read && (
                                             <span className="mr-2 inline-block size-1.5 rounded-full bg-[#3A54A5] align-middle" aria-label="Unread" />
                                         )}
                                         {n.title}
                                     </p>
-                                    <p className="mt-0.5 text-sm text-zinc-600">{n.body}</p>
+                                    <p className="mt-0.5 text-[13px] text-zinc-600">{n.body}</p>
                                     <p className="mt-1 text-xs text-zinc-400">{n.at}</p>
                                 </div>
                                 <div className="flex shrink-0 gap-4">

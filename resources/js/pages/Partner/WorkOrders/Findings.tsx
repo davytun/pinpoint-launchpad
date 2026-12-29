@@ -98,9 +98,9 @@ function MatterCard({
     }
 
     return (
-        <li className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
+        <li className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">{matter.name}</h3>
+                <h3 className="text-[14px] font-semibold tracking-tight text-zinc-950">{matter.name}</h3>
                 <div className="flex items-center gap-2">
                     {saved && (
                         <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', ratingStyle[saved.rating])}>
@@ -234,7 +234,7 @@ function MatterCard({
                     </div>
                 </form>
             ) : saved ? (
-                <dl className="mt-3 space-y-3 text-sm">
+                <dl className="mt-3 space-y-3 text-[13px]">
                     <div>
                         <dt className="text-[12px] font-semibold text-zinc-500">Finding</dt>
                         <dd className="text-zinc-900">{saved.finding}</dd>
@@ -250,7 +250,7 @@ function MatterCard({
                     )}
                 </dl>
             ) : (
-                <p className="mt-3 text-sm text-zinc-500">No finding recorded.</p>
+                <p className="mt-3 text-[13px] text-zinc-500">No finding recorded.</p>
             )}
         </li>
     );
@@ -296,8 +296,8 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
                 back={{ href: route('partner.work-orders.show', { workOrder: order.id }), label: `${order.reference} · ${order.client}` }}
                 meta={
                     <span>
-                        <span className="font-mono font-semibold text-zinc-900">{done}</span> of {matters.length} recorded ·{' '}
-                        <span className="font-mono font-semibold text-zinc-900">{signed}</span> signed off
+                        <span className="font-semibold text-zinc-900">{done}</span> of {matters.length} recorded ·{' '}
+                        <span className="font-semibold text-zinc-900">{signed}</span> signed off
                     </span>
                 }
                 actions={
@@ -330,7 +330,7 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
 
                 {red_flags.length > 0 && (
                     <PartnerCard title="Red flags raised" tone="danger">
-                        <ul className="space-y-1.5 text-sm text-zinc-800">
+                        <ul className="space-y-1.5 text-[13px] text-zinc-800">
                             {red_flags.map((f) => (
                                 <li key={f.id}>
                                     {stamp(f.raised_at)}
@@ -359,7 +359,7 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
                 {editable && (
                     <PartnerCard>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm text-zinc-600">
+                            <p className="text-[13px] text-zinc-600">
                                 {can_sign
                                     ? ready
                                         ? 'Every matter is recorded and signed off. You can submit.'
@@ -418,7 +418,7 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
                                 </p>
                             )}
                         </div>
-                        <label className="flex items-start gap-2 text-sm text-zinc-800">
+                        <label className="flex items-start gap-2 text-[13px] text-zinc-800">
                             <input
                                 type="checkbox"
                                 checked={flag.data.restricted}

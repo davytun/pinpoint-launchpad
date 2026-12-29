@@ -112,8 +112,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                 description="Add the lawyers in your firm who will review client matters. Each person gets their own login and must set up two-factor sign-in."
                 meta={
                     <span>
-                        <span className="font-mono font-semibold text-zinc-900">{members.filter((m) => m.status !== 'removed').length}</span> on your
-                        team
+                        <span className="font-semibold text-zinc-900">{members.filter((m) => m.status !== 'removed').length}</span> on your team
                     </span>
                 }
             >
@@ -121,9 +120,9 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                     <PartnerNotice tone={flash.error ? 'error' : 'success'}>{flash.success ?? flash.error ?? flash.info}</PartnerNotice>
                 )}
 
-                <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
+                <div className="overflow-x-auto rounded-2xl border border-zinc-200/80 bg-white shadow-2xs">
                     <table className="w-full min-w-[720px] border-collapse text-left">
-                        <thead className="border-b border-zinc-200 bg-stone-100">
+                        <thead className="border-b border-zinc-200">
                             <tr>
                                 {['Name', 'Role', 'Status', '2FA', 'Last sign-in', ''].map((h) => (
                                     <th key={h} className={partnerTableHead}>
@@ -136,7 +135,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                             {members.map((m) => (
                                 <tr key={m.id} className={cn(m.status === 'removed' && 'opacity-60')}>
                                     <td className="px-4 py-3.5">
-                                        <p className="text-sm font-semibold text-zinc-950">
+                                        <p className="text-[13px] font-semibold text-zinc-950">
                                             {m.name}
                                             {m.is_self && (
                                                 <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-500">
@@ -231,7 +230,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                             </Field>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <label className="flex items-center gap-2 text-sm text-zinc-700">
+                            <label className="flex items-center gap-2 text-[13px] text-zinc-700">
                                 <input
                                     type="checkbox"
                                     checked={add.data.is_supervising_lawyer}
@@ -275,7 +274,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                                 required
                             />
                         </Field>
-                        <label className="flex items-center gap-2 text-sm text-zinc-700">
+                        <label className="flex items-center gap-2 text-[13px] text-zinc-700">
                             <input
                                 type="checkbox"
                                 checked={edit.data.is_supervising_lawyer}

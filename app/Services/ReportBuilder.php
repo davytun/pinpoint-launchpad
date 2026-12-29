@@ -40,6 +40,26 @@ class ReportBuilder
     }
 
     /**
+     * The eligibility section is written before the report is Final, so drop that one reason once it is. Everything else
+     * stays as the founder saw it.
+     */
+    public function markFinal(Report $report): void
+    {
+        $section = ReportSection::where('report_id', $report->getKey())->where('section_key', 'verified_profile')->first();
+
+        if (! $section) {
+            return;
+        }
+
+        $content = $section->content;
+        $reasons = array_values(array_diff($content['auto']['reasons'] ?? [], [VerifiedProfileEligibility::NOT_FINAL]));
+        $content['auto'] = ['eligible' => $reasons === [], 'reasons' => $reasons];
+        $section->update(['content' => $content]);
+
+        unset($this->sections[$report->getKey()]);
+    }
+
+    /**
      * @param  array<string, mixed>  $text  analyst-written parts: summary (string), actions (list of strings), observations (matter name => string)
      */
     public function saveText(Report $report, array $text): void

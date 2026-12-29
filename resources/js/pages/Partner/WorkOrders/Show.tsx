@@ -36,7 +36,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     return (
         <div className="grid gap-1 py-3 sm:grid-cols-[170px_1fr]">
             <dt className="text-[12px] font-semibold text-zinc-500">{label}</dt>
-            <dd className="text-sm text-zinc-900">{children}</dd>
+            <dd className="text-[13px] text-zinc-900">{children}</dd>
         </div>
     );
 }
@@ -155,15 +155,15 @@ export default function PartnerWorkOrderShow({
                 {order.status === 'accepted' && (
                     <Link
                         href={route('partner.work-orders.findings.index', { workOrder: order.id })}
-                        className="group flex items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-5 py-5 transition-colors hover:border-zinc-300 hover:shadow-sm"
+                        className="group flex items-center justify-between gap-4 rounded-2xl border border-zinc-200/80 bg-white px-5 py-4 shadow-2xs transition-colors hover:bg-zinc-50/60"
                     >
                         <span>
-                            <span className="block text-base font-semibold text-zinc-950">Findings and sign-off</span>
-                            <span className="mt-1 block text-sm text-zinc-500">
+                            <span className="block text-[14px] font-semibold text-zinc-950">Findings and sign-off</span>
+                            <span className="mt-1 block text-[13px] text-zinc-500">
                                 Rate each legal matter, get it signed off, then submit to Pinpoint. You can also raise a red flag here.
                             </span>
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                        <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-zinc-900">
                             Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                         </span>
                     </Link>
@@ -175,7 +175,7 @@ export default function PartnerWorkOrderShow({
                         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
                             <div>
                                 <dt className="text-[12px] font-semibold text-zinc-500">Findings memo</dt>
-                                <dd className="mt-0.5 text-sm text-zinc-900">
+                                <dd className="mt-0.5 text-[13px] text-zinc-900">
                                     {
                                         {
                                             not_submitted: 'Not submitted yet',
@@ -189,7 +189,7 @@ export default function PartnerWorkOrderShow({
                             </div>
                             <div>
                                 <dt className="text-[12px] font-semibold text-zinc-500">Invoice</dt>
-                                <dd className="mt-0.5 text-sm text-zinc-900">
+                                <dd className="mt-0.5 text-[13px] text-zinc-900">
                                     {invoice.label}
                                     {invoice.reference ? ` · ${invoice.reference}` : ''}
                                 </dd>
@@ -212,7 +212,7 @@ export default function PartnerWorkOrderShow({
                             photograph or share the screen.
                         </p>
                         {documents.length === 0 ? (
-                            <p className="mt-4 text-sm text-zinc-500">
+                            <p className="mt-4 text-[13px] text-zinc-500">
                                 Pinpoint has not attached any documents yet. You will be emailed when they are ready.
                             </p>
                         ) : (
@@ -229,14 +229,14 @@ export default function PartnerWorkOrderShow({
                                                         <FileText className="size-4" aria-hidden="true" />
                                                     </span>
                                                     <span className="min-w-0">
-                                                        <span className="block truncate text-sm font-semibold text-zinc-900">{d.name}</span>
+                                                        <span className="block truncate text-[13px] font-semibold text-zinc-900">{d.name}</span>
                                                         <span className="block text-xs text-zinc-500">
                                                             {d.category}
-                                                            {d.page_count ? ` · ${d.page_count} pages` : ''}
+                                                            {d.page_count ? ` · ${d.page_count} ${d.page_count === 1 ? 'page' : 'pages'}` : ''}
                                                         </span>
                                                     </span>
                                                 </span>
-                                                <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                                                <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-zinc-900">
                                                     View <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                                                 </span>
                                             </Link>
@@ -246,7 +246,7 @@ export default function PartnerWorkOrderShow({
                                                     <FileText className="size-4" aria-hidden="true" />
                                                 </span>
                                                 <span className="min-w-0">
-                                                    <span className="block truncate text-sm font-semibold text-zinc-900">{d.name}</span>
+                                                    <span className="block truncate text-[13px] font-semibold text-zinc-900">{d.name}</span>
                                                     <span className="block text-xs text-zinc-500">Being prepared by Pinpoint</span>
                                                 </span>
                                             </div>
@@ -276,7 +276,7 @@ export default function PartnerWorkOrderShow({
                             <DialogTitle>Accept {order.reference}</DialogTitle>
                             <DialogDescription>Accepting starts your turnaround clock and opens the matter for review.</DialogDescription>
                         </DialogHeader>
-                        <label className="flex items-start gap-3 text-sm text-zinc-800">
+                        <label className="flex items-start gap-3 text-[13px] text-zinc-800">
                             <input
                                 type="checkbox"
                                 checked={accept.data.conflict_check}

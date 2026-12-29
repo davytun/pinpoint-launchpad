@@ -45,7 +45,7 @@ export default function InvestorReports({ reports }: { reports: Row[] }) {
                         </Link>
                     </div>
                 ) : (
-                    <div className="space-y-3">
+                    <div className="mt-8 space-y-3">
                         {reports.map((r) => (
                             <Link
                                 key={r.number}

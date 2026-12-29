@@ -103,7 +103,7 @@ export default function ReportShow({ report, sections, issues, editable, can_sen
                         {shares.map((sh) => (
                             <div key={sh.id} className="flex items-center justify-between rounded-xl bg-zinc-50 px-3 py-2 text-[13px]">
                                 <span>
-                                    {sh.investor} <span className="text-xs text-zinc-400">since {sh.granted_at} · {sh.views} views · {sh.active ? 'active' : 'removed'}</span>
+                                    {sh.investor} <span className="text-xs text-zinc-400">since {sh.granted_at} · {sh.views} {sh.views === 1 ? 'view' : 'views'} · {sh.active ? 'active' : 'removed'}</span>
                                 </span>
                                 {sh.active && (
                                     <button type="button" onClick={() => router.post(route('admin.reports.shares.revoke', { share: sh.id }), {}, { preserveScroll: true })} className="text-xs font-semibold text-rose-600 hover:underline">

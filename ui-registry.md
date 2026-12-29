@@ -529,3 +529,13 @@ Last updated: 2026-12-28
 
 **Pattern notes:**
 Use `ReportSection` for any place a report section is shown, so staff, founder and investor stay identical. Founder and investor pages never show the source label (Platform, Calculated, Firm form, Analyst, Fixed); only staff do.
+
+
+### Partner portal (updated 2026-12-29)
+
+Files: `resources/js/layouts/partner-layout.tsx`, `resources/js/components/partner/ui.tsx`, `resources/js/components/partner/partner-auth-shell.tsx`
+
+- Signed-in pages use the **admin shell**: left sidebar (`bg-[#F4F4F6]`, active item `bg-[#E3E3E6]`), one white `rounded-[22px]` surface, 13px body text, lists as tables with `adminTableHead`, zinc-950 buttons.
+- `components/partner/ui.tsx` only wraps `components/admin/ui.tsx` (PartnerPage = AdminSurface, PartnerCard = AdminCard, and so on). Change the look in the admin kit, not here.
+- Sign-in, forgot, reset and the three two-factor pages use `PartnerAuthShell`: SideRays background and the glass card from `Admin/Login.tsx`.
+- Firm and admin Work Order thread refreshes every 3 seconds and shows your own message at once.

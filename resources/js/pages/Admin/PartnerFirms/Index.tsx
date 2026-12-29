@@ -23,7 +23,7 @@ export default function PartnerFirmsIndex({ firms }: { firms: Firm[] }) {
 
             <AdminSurface
                 title="Partner firms"
-                subtitle={`${firms.length} firm${firms.length !== 1 ? 's' : ''} that review the legal parts of each assessment`}
+                subtitle={`${firms.length} ${firms.length === 1 ? 'firm that reviews' : 'firms that review'} the legal parts of each assessment`}
                 actions={
                     <Link
                         href={route('admin.partner-firms.create')}

@@ -1,8 +1,8 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { KeyRound, LoaderCircle, Smartphone } from 'lucide-react';
 import { type FormEventHandler, useState } from 'react';
 
-import { TwoFactorShell } from '@/components/admin/two-factor-shell';
+import { PartnerAuthShell, partnerAuthButtonClassName } from '@/components/partner/partner-auth-shell';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -28,12 +28,15 @@ export default function PartnerTwoFactorChallenge({ email }: { email: string }) 
     return (
         <>
             <Head title="Verify your sign in — Pinpoint partners" />
-            <TwoFactorShell
+            <PartnerAuthShell
                 title="Verify your sign in"
                 description={`Enter the code for ${email} to open the partner portal.`}
-                authenticated={false}
-                loginHref={route('partner.login')}
-                note="Multi-factor sign-in is required for every partner firm user."
+                wide
+                footer={
+                    <Link href={route('partner.login')} className="font-semibold text-[#3A54A5] hover:underline">
+                        Back to sign in
+                    </Link>
+                }
             >
                 <form onSubmit={submit}>
                     <FieldGroup>
@@ -79,21 +82,21 @@ export default function PartnerTwoFactorChallenge({ email }: { email: string }) 
                         )}
 
                         <div className="flex flex-col gap-2">
-                            <Button
+                            <button
                                 type="submit"
-                                size="lg"
+                                className={partnerAuthButtonClassName}
                                 disabled={processing || (useRecoveryCode ? data.recovery_code.trim() === '' : data.code.length !== 6)}
                             >
                                 {processing ? <LoaderCircle data-icon="inline-start" className="animate-spin" /> : null}
                                 {processing ? 'Verifying' : 'Verify and continue'}
-                            </Button>
+                            </button>
                             <Button type="button" variant="ghost" onClick={switchMethod}>
                                 {useRecoveryCode ? 'Use authenticator code' : 'Use a recovery code'}
                             </Button>
                         </div>
                     </FieldGroup>
                 </form>
-            </TwoFactorShell>
+            </PartnerAuthShell>
         </>
     );
 }

@@ -3,7 +3,7 @@ import { PartnerButton, PartnerCard, partnerField } from '@/components/partner/u
 import { cn } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
 import { LoaderCircle, PauseCircle } from 'lucide-react';
-import { type FormEvent } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 
 export interface ThreadMessage {
     id: string;
@@ -37,11 +37,43 @@ export function ClarificationThread({
     canRequest: boolean;
 }) {
     const form = useForm({ body: '', is_information_request: false as boolean, resolve_requests: false as boolean });
-    const hasOpenRequest = messages.some((m) => m.is_information_request && !m.resolved_at);
+    // A message you just sent shows straight away, before the server answers.
+    const [pending, setPending] = useState<ThreadMessage | null>(null);
+    const shown = pending ? [...messages, pending] : messages;
+    const hasOpenRequest = shown.some((m) => m.is_information_request && !m.resolved_at);
+
+    // Same live refresh as the founder messages: check for the other side's reply every few seconds while the tab is open.
+    useEffect(() => {
+        if (!open) return;
+
+        const tick = () => {
+            if (document.visibilityState === 'visible') router.reload({ only: ['thread'] });
+        };
+        const id = window.setInterval(tick, 3000);
+        document.addEventListener('visibilitychange', tick);
+
+        return () => {
+            window.clearInterval(id);
+            document.removeEventListener('visibilitychange', tick);
+        };
+    }, [open]);
 
     function submit(e: FormEvent) {
         e.preventDefault();
-        form.post(postUrl, { preserveScroll: true, onSuccess: () => form.reset() });
+        setPending({
+            id: 'pending',
+            from: side,
+            author: 'You',
+            body: form.data.body,
+            at: new Date().toISOString(),
+            is_information_request: form.data.is_information_request,
+            resolved_at: null,
+        });
+        form.post(postUrl, {
+            preserveScroll: true,
+            onSuccess: () => form.reset(),
+            onFinish: () => setPending(null),
+        });
     }
 
     // The same thread is shown in the partner portal and on the admin Work Order page, so it takes each side's own look.
@@ -57,18 +89,18 @@ export function ClarificationThread({
                     : 'Firm messages arrive here. Founders are not part of this thread: relay to them by hand.'}
             </p>
 
-            {messages.length === 0 ? (
-                <p className="mt-4 text-sm text-zinc-500">No messages yet.</p>
+            {shown.length === 0 ? (
+                <p className="mt-4 text-[13px] text-zinc-500">No messages yet.</p>
             ) : (
                 <ul className="mt-4 space-y-3">
-                    {messages.map((m) => {
+                    {shown.map((m) => {
                         const mine = m.from === side;
 
                         return (
-                            <li key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
+                            <li key={m.id} className={cn('flex', mine ? 'justify-end' : 'justify-start', m.id === 'pending' && 'opacity-60')}>
                                 <div
                                     className={cn(
-                                        'max-w-[85%] rounded-2xl px-4 py-3 text-sm',
+                                        'max-w-[85%] rounded-2xl px-4 py-3 text-[13px]',
                                         mine ? 'bg-[#3A54A5] text-white' : 'bg-zinc-100 text-zinc-900',
                                     )}
                                 >

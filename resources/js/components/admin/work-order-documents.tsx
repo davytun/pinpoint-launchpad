@@ -123,7 +123,7 @@ export function WorkOrderDocuments({
                                     <div className="min-w-0">
                                         <p className="truncate text-[13px] font-semibold text-zinc-900">{d.name}</p>
                                         <p className="text-xs text-zinc-500">
-                                            {[d.category, d.size, d.page_count ? `${d.page_count} pages` : null].filter(Boolean).join(' · ')}
+                                            {[d.category, d.size, d.page_count ? `${d.page_count} ${d.page_count === 1 ? 'page' : 'pages'}` : null].filter(Boolean).join(' · ')}
                                         </p>
                                     </div>
                                 </div>

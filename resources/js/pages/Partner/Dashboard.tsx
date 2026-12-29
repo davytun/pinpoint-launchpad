@@ -1,9 +1,9 @@
-import { PartnerEmpty, PartnerPage } from '@/components/partner/ui';
+import { AdminEmpty } from '@/components/admin/ui';
+import { PartnerPage, partnerTableHead } from '@/components/partner/ui';
 import { ClockBadge, type Clock } from '@/components/partner/work-order-clock';
 import { WorkOrderStatusBadge, type WorkOrderStatus } from '@/components/partner/work-order-status';
 import PartnerLayout from '@/layouts/partner-layout';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight } from 'lucide-react';
 
 interface WorkOrderRow {
     id: string;
@@ -33,52 +33,62 @@ export default function PartnerDashboard({ firm, work_orders }: DashboardProps) 
         <PartnerLayout>
             <Head title="Work Orders — Pinpoint partners" />
             <PartnerPage
-                eyebrow="Partner portal"
                 title="Work Orders"
                 description={`Work Orders issued to ${firm.name}. You only ever see the matters Pinpoint has instructed you on.`}
                 meta={
                     <>
                         {awaiting > 0 && (
                             <span>
-                                <span className="font-mono font-semibold text-zinc-900">{awaiting}</span> awaiting your response
+                                <span className="font-semibold text-zinc-900">{awaiting}</span> awaiting your response
                             </span>
                         )}
                         <span>
-                            <span className="font-mono font-semibold text-zinc-900">{work_orders.length}</span>{' '}
+                            <span className="font-semibold text-zinc-900">{work_orders.length}</span>{' '}
                             {work_orders.length === 1 ? 'Work Order' : 'Work Orders'}
                         </span>
                     </>
                 }
             >
                 {work_orders.length === 0 ? (
-                    <PartnerEmpty title="No Work Orders yet">
-                        When Pinpoint issues you a Work Order you will be notified by email and it will appear in this inbox.
-                    </PartnerEmpty>
+                    <AdminEmpty>No Work Orders yet. When Pinpoint issues you one, you will be emailed and it will appear here.</AdminEmpty>
                 ) : (
-                    <div className="space-y-3">
-                        {work_orders.map((o) => (
-                            <Link
-                                key={o.id}
-                                href={route('partner.work-orders.show', { workOrder: o.id })}
-                                className="group grid gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-6 transition-colors hover:border-zinc-300 hover:shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
-                            >
-                                <div className="min-w-0">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <h2 className="font-mono text-base font-semibold text-zinc-950">{o.reference}</h2>
-                                        <WorkOrderStatusBadge status={o.status} />
-                                        {o.clock && <ClockBadge clock={o.clock} />}
-                                    </div>
-                                    <p className="mt-1.5 truncate text-sm font-semibold text-zinc-800">{o.client}</p>
-                                    <p className="mt-1 text-sm text-zinc-500">
-                                        {o.stage_label} · {o.jurisdictions.join(', ')} · {o.target_turnaround_days}-day target · Issued{' '}
-                                        {formatDate(o.issued_at)}
-                                    </p>
-                                </div>
-                                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
-                                    Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-                                </span>
-                            </Link>
-                        ))}
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[760px] border-collapse text-left">
+                            <thead>
+                                <tr className="border-b border-zinc-200">
+                                    {['Reference', 'Client', 'Stage', 'Jurisdictions', 'Target', 'Status', 'Issued'].map((h) => (
+                                        <th key={h} className={partnerTableHead}>
+                                            {h}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {work_orders.map((o) => (
+                                    <tr key={o.id} className="border-b border-zinc-100 hover:bg-zinc-50/60">
+                                        <td className="px-3 py-3.5 align-middle">
+                                            <Link
+                                                href={route('partner.work-orders.show', { workOrder: o.id })}
+                                                className="text-[14px] font-semibold text-zinc-950 hover:text-[#3A54A5]"
+                                            >
+                                                {o.reference}
+                                            </Link>
+                                        </td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-900">{o.client}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{o.stage_label}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{o.jurisdictions.join(', ')}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{o.target_turnaround_days} days</td>
+                                        <td className="px-3 py-3.5 align-middle">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <WorkOrderStatusBadge status={o.status} />
+                                                {o.clock && <ClockBadge clock={o.clock} />}
+                                            </div>
+                                        </td>
+                                        <td className="px-3 py-3.5 align-middle text-[12px] text-zinc-500">{formatDate(o.issued_at)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </PartnerPage>

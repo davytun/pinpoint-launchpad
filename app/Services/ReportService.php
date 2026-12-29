@@ -176,6 +176,7 @@ class ReportService
         }
 
         $report->refresh();
+        $this->builder->markFinal($report);
         $this->record($report, 'report.finalised', $actorType, $actorId);
         $this->notifyFounder($report, 'finalised');
         $this->publishScores($report);

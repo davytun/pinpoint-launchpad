@@ -11,6 +11,8 @@ use App\Models\Report;
  */
 class VerifiedProfileEligibility
 {
+    public const NOT_FINAL = 'The report is not final yet.';
+
     /**
      * @return array{eligible: bool, reasons: list<string>}
      */
@@ -34,7 +36,7 @@ class VerifiedProfileEligibility
         }
 
         if ($report === null || $report->status !== Report::FINAL) {
-            $reasons[] = 'The report is not final yet.';
+            $reasons[] = self::NOT_FINAL;
         }
 
         return ['eligible' => $reasons === [], 'reasons' => $reasons];

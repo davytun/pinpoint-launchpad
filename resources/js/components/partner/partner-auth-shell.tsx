@@ -11,10 +11,12 @@ interface PartnerAuthShellProps {
     description: string;
     children: ReactNode;
     footer?: ReactNode;
+    /** Room for the QR code and the recovery code grid. */
+    wide?: boolean;
 }
 
-/** Partner sign-in, forgot and reset pages: same ambient card as the staff sign-in. */
-export function PartnerAuthShell({ title, description, children, footer }: PartnerAuthShellProps) {
+/** Partner sign-in, password and two-factor pages: same ambient card as the staff sign-in. */
+export function PartnerAuthShell({ title, description, children, footer, wide }: PartnerAuthShellProps) {
     return (
         <div className="relative min-h-screen overflow-x-hidden bg-linear-to-b from-[#f1f4ff] via-[#f5f8ff] to-white font-sans text-zinc-900 antialiased">
             <div className="pointer-events-none fixed inset-0 z-0">
@@ -39,7 +41,7 @@ export function PartnerAuthShell({ title, description, children, footer }: Partn
 
             <main className="relative z-10 flex min-h-screen items-center justify-center px-6 py-16">
                 <motion.div
-                    className="w-full max-w-sm"
+                    className={`w-full ${wide ? 'max-w-lg' : 'max-w-sm'}`}
                     initial={{ opacity: 0, y: 20, filter: 'blur(8px)' }}
                     animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                     transition={{ duration: 0.5, ease }}

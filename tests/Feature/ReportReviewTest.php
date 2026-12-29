@@ -209,3 +209,15 @@ test('two reports picking the same number get different ones', function () {
     expect($taken)->toBeTrue()->and($report->report_number)->not->toBe($first->report_number)
         ->and(\App\Models\Report::pluck('report_number')->unique()->count())->toBe(\App\Models\Report::count());
 });
+
+test('a final report no longer says it is not final', function () {
+    Notification::fake();
+    [$report, , $admin] = rvDraft();
+    $reasons = fn () => app(ReportBuilder::class)->founderView($report->fresh())['verified_profile']['auto']['reasons'];
+
+    app(ReportService::class)->send($report, $admin->id);
+    expect($reasons())->toContain('The report is not final yet.');
+
+    app(ReportService::class)->finalise($report->fresh(), 'system');
+    expect($reasons())->not->toContain('The report is not final yet.');
+});

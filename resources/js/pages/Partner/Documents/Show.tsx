@@ -108,7 +108,7 @@ export default function PartnerDocumentShow({ order, document: doc, file_url, wa
                 }
             >
                 {state === 'loading' && (
-                    <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
+                    <p role="status" className="flex items-center justify-center gap-2 py-10 text-[13px] text-zinc-500">
                         <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                         Preparing your watermarked copy{progress > 0 ? ` · page ${progress}` : ''}
                     </p>

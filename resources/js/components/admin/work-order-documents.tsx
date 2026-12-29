@@ -1,4 +1,4 @@
-import { AdminButton as Button } from '@/components/admin/ui';
+import { AdminNotice, AdminButton as Button } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
 import { FileText, LoaderCircle, Trash2, Upload } from 'lucide-react';
@@ -106,6 +106,14 @@ export function WorkOrderDocuments({
                         : 'Access ends 30 days after you accept the findings'}
                 </p>
             </div>
+            {isOpen && attached.length === 0 && (
+                <div className="mt-3">
+                    <AdminNotice tone="warning">
+                        No documents attached. The firm sees the document count when deciding whether to accept, so attach the client&apos;s PDFs
+                        (best before issuing) or the firm will be deciding with nothing to go on.
+                    </AdminNotice>
+                </div>
+            )}
             <p className="mt-1 text-xs leading-relaxed text-zinc-500">
                 View-only, watermarked with the firm and user name, no download. The firm sees only what is attached here, and only once it has
                 accepted the order.
@@ -123,7 +131,9 @@ export function WorkOrderDocuments({
                                     <div className="min-w-0">
                                         <p className="truncate text-[13px] font-semibold text-zinc-900">{d.name}</p>
                                         <p className="text-xs text-zinc-500">
-                                            {[d.category, d.size, d.page_count ? `${d.page_count} ${d.page_count === 1 ? 'page' : 'pages'}` : null].filter(Boolean).join(' · ')}
+                                            {[d.category, d.size, d.page_count ? `${d.page_count} ${d.page_count === 1 ? 'page' : 'pages'}` : null]
+                                                .filter(Boolean)
+                                                .join(' · ')}
                                         </p>
                                     </div>
                                 </div>

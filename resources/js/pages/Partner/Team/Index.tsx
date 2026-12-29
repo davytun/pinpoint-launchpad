@@ -1,4 +1,12 @@
-import { Button } from '@/components/ui/button';
+import {
+    PartnerButton as Button,
+    PartnerCard,
+    PartnerNotice,
+    PartnerPage,
+    partnerField,
+    partnerLabel,
+    partnerTableHead,
+} from '@/components/partner/ui';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import PartnerLayout from '@/layouts/partner-layout';
 import { cn } from '@/lib/utils';
@@ -21,12 +29,11 @@ interface Member {
 
 type Pending = { kind: 'resend' | 'remove' | 'reset2fa'; member: Member };
 
-const input =
-    'h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-950 shadow-xs placeholder:text-zinc-400 focus:border-[#3A54A5] focus:ring-4 focus:ring-[#3A54A5]/10 focus:outline-none';
+const input = partnerField;
 const statusStyle = {
-    active: 'bg-emerald-50 text-emerald-700',
-    invited: 'bg-amber-50 text-amber-700',
-    removed: 'bg-zinc-100 text-zinc-500',
+    active: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    invited: 'border-amber-200 bg-amber-50 text-amber-800',
+    removed: 'border-zinc-200 bg-zinc-100 text-zinc-600',
 } as const;
 
 const confirmCopy: Record<Pending['kind'], { title: string; body: string; action: string }> = {
@@ -38,7 +45,7 @@ const confirmCopy: Record<Pending['kind'], { title: string; body: string; action
 function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
     return (
         <div>
-            <label htmlFor={id} className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
+            <label htmlFor={id} className={partnerLabel}>
                 {label}
             </label>
             {children}
@@ -99,30 +106,27 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
     return (
         <PartnerLayout>
             <Head title="Team — Pinpoint partners" />
-            <h1 className="text-2xl font-black tracking-tight">Team</h1>
-            <p className="mt-2 text-sm leading-6 text-zinc-600">
-                Add the lawyers in your firm who will review client matters. Each person gets their own login and must set up two-factor sign-in.
-            </p>
+            <PartnerPage
+                eyebrow="Partner portal"
+                title="Team"
+                description="Add the lawyers in your firm who will review client matters. Each person gets their own login and must set up two-factor sign-in."
+                meta={
+                    <span>
+                        <span className="font-mono font-semibold text-zinc-900">{members.filter((m) => m.status !== 'removed').length}</span> on your
+                        team
+                    </span>
+                }
+            >
+                {(flash?.success || flash?.error || flash?.info) && (
+                    <PartnerNotice tone={flash.error ? 'error' : 'success'}>{flash.success ?? flash.error ?? flash.info}</PartnerNotice>
+                )}
 
-            {(flash?.success || flash?.error || flash?.info) && (
-                <p
-                    role="status"
-                    className={cn(
-                        'mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold',
-                        flash.error ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700',
-                    )}
-                >
-                    {flash.success ?? flash.error ?? flash.info}
-                </p>
-            )}
-
-            <section className="mt-6 rounded-2xl border border-white/80 bg-white p-5 shadow-[0_20px_55px_rgba(33,56,120,0.10)] sm:p-6">
-                <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-left text-xs">
-                        <thead className="border-b border-zinc-200/80">
+                <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
+                    <table className="w-full min-w-[720px] border-collapse text-left">
+                        <thead className="border-b border-zinc-200 bg-stone-100">
                             <tr>
                                 {['Name', 'Role', 'Status', '2FA', 'Last sign-in', ''].map((h) => (
-                                    <th key={h} className="px-3 py-2.5 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                                    <th key={h} className={partnerTableHead}>
                                         {h}
                                     </th>
                                 ))}
@@ -131,8 +135,8 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                         <tbody className="divide-y divide-zinc-100">
                             {members.map((m) => (
                                 <tr key={m.id} className={cn(m.status === 'removed' && 'opacity-60')}>
-                                    <td className="px-3 py-3">
-                                        <p className="text-[13px] font-semibold text-zinc-950">
+                                    <td className="px-4 py-3.5">
+                                        <p className="text-sm font-semibold text-zinc-950">
                                             {m.name}
                                             {m.is_self && (
                                                 <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-500">
@@ -140,27 +144,27 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                                                 </span>
                                             )}
                                         </p>
-                                        <p className="text-[12px] text-zinc-500">{m.email}</p>
+                                        <p className="text-xs text-zinc-500">{m.email}</p>
                                     </td>
-                                    <td className="px-3 py-3 text-[12.5px] text-zinc-700">
+                                    <td className="px-4 py-3.5 text-[13px] text-zinc-700">
                                         {m.role === 'firm_admin' ? 'Firm admin' : 'Lawyer'}
                                         {m.is_supervising_lawyer && (
-                                            <span className="ml-1.5 text-[11px] font-semibold text-[#3A54A5]">· Supervising</span>
+                                            <span className="ml-1.5 text-xs font-semibold text-[#3A54A5]">· Supervising</span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-3">
+                                    <td className="px-4 py-3.5">
                                         <span
                                             className={cn(
-                                                'inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize',
+                                                'inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize',
                                                 statusStyle[m.status],
                                             )}
                                         >
                                             {m.status}
                                         </span>
                                     </td>
-                                    <td className="px-3 py-3 text-[12.5px] text-zinc-600">{m.two_factor_enabled ? 'On' : 'Off'}</td>
-                                    <td className="px-3 py-3 text-[12.5px] text-zinc-600">{m.last_login_at ?? 'Never'}</td>
-                                    <td className="px-3 py-3">
+                                    <td className="px-4 py-3.5 text-[13px] text-zinc-600">{m.two_factor_enabled ? 'On' : 'Off'}</td>
+                                    <td className="px-4 py-3.5 text-[13px] text-zinc-600">{m.last_login_at ?? 'Never'}</td>
+                                    <td className="px-4 py-3.5">
                                         {m.manageable && (
                                             <div className="flex justify-end gap-1">
                                                 <button title="Edit" aria-label={`Edit ${m.name}`} onClick={() => openEdit(m)} className={iconButton}>
@@ -203,46 +207,47 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                     </table>
                 </div>
 
-                <form onSubmit={submitAdd} autoComplete="off" className="mt-6 space-y-4 border-t border-zinc-100 pt-5">
-                    <h2 className="text-[13px] font-bold text-zinc-950">Add a lawyer</h2>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <Field id="add_name" label="Full name" error={add.errors.name}>
-                            <input
-                                id="add_name"
-                                className={input}
-                                value={add.data.name}
-                                onChange={(e) => add.setData('name', e.target.value)}
-                                required
-                            />
-                        </Field>
-                        <Field id="add_email" label="Work email" error={add.errors.email}>
-                            <input
-                                id="add_email"
-                                type="email"
-                                className={input}
-                                value={add.data.email}
-                                onChange={(e) => add.setData('email', e.target.value)}
-                                required
-                            />
-                        </Field>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <label className="flex items-center gap-2 text-sm text-zinc-700">
-                            <input
-                                type="checkbox"
-                                checked={add.data.is_supervising_lawyer}
-                                onChange={(e) => add.setData('is_supervising_lawyer', e.target.checked)}
-                                className="size-4 accent-[#3A54A5]"
-                            />
-                            Supervising lawyer (can accept Work Orders and sign off findings)
-                        </label>
-                        <Button type="submit" disabled={add.processing}>
-                            {add.processing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
-                            Add and send invite
-                        </Button>
-                    </div>
-                </form>
-            </section>
+                <PartnerCard title="Add a lawyer">
+                    <form onSubmit={submitAdd} autoComplete="off" className="space-y-4">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Field id="add_name" label="Full name" error={add.errors.name}>
+                                <input
+                                    id="add_name"
+                                    className={input}
+                                    value={add.data.name}
+                                    onChange={(e) => add.setData('name', e.target.value)}
+                                    required
+                                />
+                            </Field>
+                            <Field id="add_email" label="Work email" error={add.errors.email}>
+                                <input
+                                    id="add_email"
+                                    type="email"
+                                    className={input}
+                                    value={add.data.email}
+                                    onChange={(e) => add.setData('email', e.target.value)}
+                                    required
+                                />
+                            </Field>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <label className="flex items-center gap-2 text-sm text-zinc-700">
+                                <input
+                                    type="checkbox"
+                                    checked={add.data.is_supervising_lawyer}
+                                    onChange={(e) => add.setData('is_supervising_lawyer', e.target.checked)}
+                                    className="size-4 accent-[#3A54A5]"
+                                />
+                                Supervising lawyer (can accept Work Orders and sign off findings)
+                            </label>
+                            <Button type="submit" disabled={add.processing}>
+                                {add.processing && <LoaderCircle className="size-3.5 animate-spin" />}
+                                Add and send invite
+                            </Button>
+                        </div>
+                    </form>
+                </PartnerCard>
+            </PartnerPage>
 
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent>
@@ -286,7 +291,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                                 </Button>
                             </DialogClose>
                             <Button type="submit" disabled={edit.processing}>
-                                {edit.processing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                                {edit.processing && <LoaderCircle className="size-3.5 animate-spin" />}
                                 Save
                             </Button>
                         </DialogFooter>
@@ -305,7 +310,7 @@ export default function PartnerTeamIndex({ members }: { members: Member[] }) {
                             <Button variant="outline">Cancel</Button>
                         </DialogClose>
                         <Button onClick={runPending} disabled={busy} variant={pending?.kind === 'remove' ? 'destructive' : 'default'}>
-                            {busy && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                            {busy && <LoaderCircle className="size-3.5 animate-spin" />}
                             {pending ? confirmCopy[pending.kind].action : ''}
                         </Button>
                     </DialogFooter>

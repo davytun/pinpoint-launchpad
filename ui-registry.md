@@ -480,23 +480,21 @@ Same status-desk language as the founder dashboard. No uppercase section chrome,
 
 ### Partner portal (law firms)
 
-Files: `resources/js/layouts/partner-layout.tsx`, `resources/js/components/partner/*`, `resources/js/pages/Partner/*`, admin partner screens under `resources/js/pages/Admin/Partner*`
-Last updated: 2026-12-28
+Files: `resources/js/layouts/partner-layout.tsx`, `resources/js/components/partner/ui.tsx` (kit), `resources/js/components/partner/*`, `resources/js/pages/Partner/*`; the admin side of the same screens uses the Admin kit below
+Last updated: 2026-12-29
 
-| Property | Class |
+| Piece | What it is |
 | --- | --- |
-| Page background | `bg-[#f4f7ff]`, header `bg-white`, nav `bg-white/60` |
-| Card / panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
-| Text primary / secondary / muted | `text-zinc-950` or `text-zinc-900` / `text-zinc-600` / `text-xs text-zinc-500` |
-| Section heading | `text-sm font-bold text-zinc-950`; page title `text-2xl font-extrabold tracking-tight` |
-| Status badge | `rounded-full px-2.5 py-0.5 text-[11px] font-bold` with tinted pairs: amber (held), `#3A54A5/10` (awaiting), emerald (accepted), rose (declined), zinc (cancelled) |
-| Active nav tab | `border-b-2 border-[#3A54A5] text-[#3A54A5]`; inactive `text-zinc-500 hover:text-zinc-900` |
-| Unread row | `bg-[#f4f7ff]` inside `divide-y divide-zinc-100` list |
-| Notice (info / warning / error) | `rounded-xl px-4 py-2.5 text-sm font-semibold` with `bg-emerald-50 text-emerald-700` / `bg-amber-50 text-amber-800` / `bg-rose-50 text-rose-700` |
-| Accent | `#3A54A5` only |
+| Sign-in pages | Same panel as the investor login (`#f4f7ff` page, `rounded-2xl` panel, shadcn Input / Label / Button). The 2FA pages mirror the admin 2FA pages on purpose |
+| `PartnerLayout` | The investor header: sticky `bg-white/80 backdrop-blur-xl`, `h-16`, logo, nav pills `rounded-lg px-3 py-2 text-[13px]` (active `bg-zinc-100 font-semibold`), plain `Sign Out` text button; page background `bg-stone-50` |
+| `PartnerPage` | Investor page header: eyebrow `text-[10px] font-bold tracking-[0.16em] uppercase`, title `text-3xl font-semibold tracking-[-0.04em]`, description, count or actions on the right, back link above |
+| `PartnerCard` | `rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6`; title `text-base font-semibold`; `tone` adds an amber or rose left rule |
+| Lists | Data rooms rows: `rounded-xl border bg-white px-4 py-6 hover:border-zinc-300 hover:shadow-sm` with an `Open` arrow; tables use a `bg-stone-100` header strip with 10px uppercase labels |
+| `PartnerNotice` | Left-rule notice (`border-l-2`, light tint, `text-[13px] font-medium`); no boxed banners, no shadcn `Alert` outside the 2FA pages |
+| `PartnerSelect`, `PartnerButton`, `partnerField` | shadcn `Select` styled like the investor fields; primary `bg-[#3A54A5]` `rounded-lg`, outline `border-zinc-300 hover:bg-zinc-950 hover:text-white`; inputs `rounded-xl border-zinc-200 focus:border-[#3A54A5]` |
 
 **Pattern notes:**
-Quiet, no-directory look: firms never see founder or investor chrome. Use the shared `Button` for actions. The founder related-party card (`#legal-review-disclosure` in `Founder/Dashboard.tsx`) is the one partner-related surface on the founder side: `rounded-2xl border border-amber-200 bg-amber-50/60 p-5`, plain buttons to match that dashboard, never shows order details.
+Quiet, no-directory look: firms never see founder or investor chrome. `ClarificationThread` is shared with the admin Work Order page and picks the Partner or Admin card, button and field by `side`. The founder related-party card (`#legal-review-disclosure` in `Founder/Dashboard.tsx`) is the one partner-related surface on the founder side.
 
 ### Admin kit for the partner, scoring and report screens
 

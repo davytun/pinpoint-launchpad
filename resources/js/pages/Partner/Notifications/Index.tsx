@@ -1,6 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 
-import { Button } from '@/components/ui/button';
+import { PartnerButton, PartnerEmpty, PartnerPage, partnerLink } from '@/components/partner/ui';
 import PartnerLayout from '@/layouts/partner-layout';
 import { cn } from '@/lib/utils';
 
@@ -20,33 +20,51 @@ export default function PartnerNotifications({ notifications }: { notifications:
         <PartnerLayout>
             <Head title="Notifications — Partner portal" />
 
-            <div className="mx-auto max-w-3xl space-y-6">
-                <div className="flex items-center justify-between gap-3">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">Notifications</h1>
-                    {unread > 0 && (
-                        <Button variant="outline" size="sm" onClick={() => router.post(route('partner.notifications.read-all'), {}, { preserveScroll: true })}>
+            <PartnerPage
+                eyebrow="Partner portal"
+                title="Notifications"
+                description="Updates about your Work Orders, clarifications and findings."
+                meta={
+                    unread > 0 ? (
+                        <PartnerButton
+                            variant="outline"
+                            size="sm"
+                            onClick={() => router.post(route('partner.notifications.read-all'), {}, { preserveScroll: true })}
+                        >
                             Mark all as read
-                        </Button>
-                    )}
-                </div>
-
+                        </PartnerButton>
+                    ) : (
+                        <span>
+                            <span className="font-mono font-semibold text-zinc-900">{notifications.length}</span> in total
+                        </span>
+                    )
+                }
+            >
                 {notifications.length === 0 ? (
-                    <p className="rounded-2xl border border-zinc-200/80 bg-white px-5 py-10 text-center text-sm text-zinc-500">Nothing here yet.</p>
+                    <PartnerEmpty title="Nothing here yet">Updates about your Work Orders will appear here.</PartnerEmpty>
                 ) : (
-                    <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white">
+                    <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
                         {notifications.map((n) => (
-                            <li key={n.id} className={cn('flex items-start justify-between gap-4 px-5 py-4', !n.read && 'bg-[#f4f7ff]')}>
+                            <li key={n.id} className={cn('flex items-start justify-between gap-4 px-5 py-4', !n.read && 'bg-[#3A54A5]/[0.04]')}>
                                 <div className="min-w-0">
-                                    <p className="text-sm font-semibold text-zinc-900">{n.title}</p>
+                                    <p className="text-sm font-semibold text-zinc-950">
+                                        {!n.read && (
+                                            <span className="mr-2 inline-block size-1.5 rounded-full bg-[#3A54A5] align-middle" aria-label="Unread" />
+                                        )}
+                                        {n.title}
+                                    </p>
                                     <p className="mt-0.5 text-sm text-zinc-600">{n.body}</p>
                                     <p className="mt-1 text-xs text-zinc-400">{n.at}</p>
                                 </div>
-                                <div className="flex shrink-0 gap-2">
+                                <div className="flex shrink-0 gap-4">
                                     {n.url && (
                                         <Link
                                             href={n.url}
-                                            onClick={() => !n.read && router.post(route('partner.notifications.read', { notification: n.id }), {}, { preserveScroll: true })}
-                                            className="text-sm font-semibold text-[#3A54A5] hover:underline"
+                                            onClick={() =>
+                                                !n.read &&
+                                                router.post(route('partner.notifications.read', { notification: n.id }), {}, { preserveScroll: true })
+                                            }
+                                            className={partnerLink}
                                         >
                                             Open
                                         </Link>
@@ -54,8 +72,10 @@ export default function PartnerNotifications({ notifications }: { notifications:
                                     {!n.read && (
                                         <button
                                             type="button"
-                                            className="text-sm text-zinc-500 hover:text-zinc-900"
-                                            onClick={() => router.post(route('partner.notifications.read', { notification: n.id }), {}, { preserveScroll: true })}
+                                            className="text-[13px] font-medium text-zinc-500 hover:text-zinc-900"
+                                            onClick={() =>
+                                                router.post(route('partner.notifications.read', { notification: n.id }), {}, { preserveScroll: true })
+                                            }
                                         >
                                             Mark read
                                         </button>
@@ -65,7 +85,7 @@ export default function PartnerNotifications({ notifications }: { notifications:
                         ))}
                     </ul>
                 )}
-            </div>
+            </PartnerPage>
         </PartnerLayout>
     );
 }

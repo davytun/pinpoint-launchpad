@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button';
+import { AdminButton, AdminCard, adminField } from '@/components/admin/ui';
+import { PartnerButton, PartnerCard, partnerField } from '@/components/partner/ui';
 import { cn } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
 import { LoaderCircle, PauseCircle } from 'lucide-react';
@@ -43,10 +44,14 @@ export function ClarificationThread({
         form.post(postUrl, { preserveScroll: true, onSuccess: () => form.reset() });
     }
 
+    // The same thread is shown in the partner portal and on the admin Work Order page, so it takes each side's own look.
+    const Card = side === 'firm' ? PartnerCard : AdminCard;
+    const Button = side === 'firm' ? PartnerButton : AdminButton;
+    const fieldClass = side === 'firm' ? partnerField : adminField;
+
     return (
-        <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
-            <h2 className="text-sm font-bold text-zinc-950">Messages with {side === 'firm' ? 'Pinpoint' : 'the firm'}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+        <Card title={`Messages with ${side === 'firm' ? 'Pinpoint' : 'the firm'}`}>
+            <p className="text-xs leading-relaxed text-zinc-500">
                 {side === 'firm'
                     ? 'Ask Pinpoint anything about this matter. You never contact the client directly: Pinpoint obtains what you need.'
                     : 'Firm messages arrive here. Founders are not part of this thread: relay to them by hand.'}
@@ -110,7 +115,7 @@ export function ClarificationThread({
                         maxLength={2000}
                         required
                         placeholder={side === 'firm' ? 'Write to Pinpoint' : 'Write to the firm'}
-                        className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-950 placeholder:text-zinc-400 focus:border-[#3A54A5] focus:ring-4 focus:ring-[#3A54A5]/10 focus:outline-none"
+                        className={fieldClass}
                     />
                     {form.errors.body && (
                         <p role="alert" className="text-xs font-semibold text-rose-600">
@@ -145,7 +150,7 @@ export function ClarificationThread({
                             <span />
                         )}
                         <Button type="submit" disabled={form.processing || form.data.body.trim() === ''}>
-                            {form.processing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                            {form.processing && <LoaderCircle className="size-3.5 animate-spin" />}
                             Send
                         </Button>
                     </div>
@@ -153,6 +158,6 @@ export function ClarificationThread({
             ) : (
                 <p className="mt-4 border-t border-zinc-100 pt-4 text-xs text-zinc-500">This Work Order is closed, so the thread is read-only.</p>
             )}
-        </section>
+        </Card>
     );
 }

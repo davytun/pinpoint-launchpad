@@ -1,6 +1,7 @@
+import { PartnerBadge, PartnerNotice, PartnerPage } from '@/components/partner/ui';
 import PartnerLayout from '@/layouts/partner-layout';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle, ShieldAlert } from 'lucide-react';
+import { Head } from '@inertiajs/react';
+import { LoaderCircle, ShieldAlert } from 'lucide-react';
 import { type PDFDocumentProxy } from 'pdfjs-dist';
 import { useEffect, useRef, useState } from 'react';
 
@@ -95,37 +96,31 @@ export default function PartnerDocumentShow({ order, document: doc, file_url, wa
             <Head title={`${doc.name} — Pinpoint partners`} />
             <style>{`@media print { body * { display: none !important; } body::before { content: 'Printing is disabled for client documents.'; display: block; padding: 2rem; font: 16px sans-serif; } }`}</style>
 
-            <Link
-                href={route('partner.work-orders.show', { workOrder: order.id })}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
+            <PartnerPage
+                eyebrow={doc.category}
+                title={doc.name}
+                back={{ href: route('partner.work-orders.show', { workOrder: order.id }), label: `${order.reference} · ${order.client}` }}
+                meta={
+                    <PartnerBadge tone="amber">
+                        <ShieldAlert className="mr-1.5 size-3.5" aria-hidden="true" />
+                        Watermarked for {watermark}. Viewing is logged.
+                    </PartnerBadge>
+                }
             >
-                <ArrowLeft className="size-4" /> {order.reference} · {order.client}
-            </Link>
+                {state === 'loading' && (
+                    <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
+                        <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                        Preparing your watermarked copy{progress > 0 ? ` · page ${progress}` : ''}
+                    </p>
+                )}
+                {state === 'error' && (
+                    <PartnerNotice tone="error">
+                        This document could not be opened. Try again shortly, or tell Pinpoint through your Work Order.
+                    </PartnerNotice>
+                )}
 
-            <div className="mt-4 mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                    <h1 className="truncate text-xl font-black tracking-tight">{doc.name}</h1>
-                    <p className="text-xs text-zinc-500">{doc.category}</p>
-                </div>
-                <p className="flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
-                    <ShieldAlert className="size-3.5" aria-hidden="true" />
-                    Watermarked for {watermark}. Viewing is logged.
-                </p>
-            </div>
-
-            {state === 'loading' && (
-                <p role="status" className="flex items-center justify-center gap-2 py-10 text-sm text-zinc-500">
-                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                    Preparing your watermarked copy{progress > 0 ? ` · page ${progress}` : ''}
-                </p>
-            )}
-            {state === 'error' && (
-                <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
-                    This document could not be opened. Try again shortly, or tell Pinpoint through your Work Order.
-                </p>
-            )}
-
-            <div ref={container} className="select-none" onContextMenu={(e) => e.preventDefault()} />
+                <div ref={container} className="select-none" onContextMenu={(e) => e.preventDefault()} />
+            </PartnerPage>
         </PartnerLayout>
     );
 }

@@ -1,5 +1,4 @@
 import { PinpointLogo } from '@/components/pinpoint-logo';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Link, router, usePage } from '@inertiajs/react';
 import { LogOut } from 'lucide-react';
@@ -34,46 +33,67 @@ export default function PartnerLayout({ children }: { children: ReactNode }) {
     ];
 
     return (
-        <div className="min-h-screen bg-[#f4f7ff] text-zinc-950">
-            <header className="border-b border-white/80 bg-white">
-                <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
-                    <div className="flex items-center gap-4">
-                        <PinpointLogo height={22} />
-                        <span className="hidden h-5 w-px bg-zinc-200 sm:block" aria-hidden="true" />
-                        <span className="hidden text-sm font-semibold text-zinc-700 sm:block">Partner portal</span>
+        <div className="min-h-screen bg-stone-50 text-zinc-900 antialiased selection:bg-zinc-900 selection:text-white">
+            <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur-xl">
+                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+                    <div className="flex items-center gap-10">
+                        <Link href={route('partner.dashboard')} className="flex items-center gap-3 transition-opacity hover:opacity-80">
+                            <PinpointLogo height={24} />
+                            <span className="hidden h-4 w-px bg-zinc-200 sm:block" aria-hidden="true" />
+                            <span className="hidden text-[13px] font-medium text-zinc-500 sm:block">Partner portal</span>
+                        </Link>
+                        <nav aria-label="Partner portal" className="hidden items-center gap-1.5 md:flex">
+                            {navItems.map((item) => (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    aria-current={isActive(item.match) ? 'page' : undefined}
+                                    className={cn(
+                                        'rounded-lg px-3 py-2 text-[13px] transition-colors',
+                                        isActive(item.match)
+                                            ? 'bg-zinc-100 font-semibold text-zinc-950'
+                                            : 'font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-950',
+                                    )}
+                                >
+                                    {item.label}
+                                </Link>
+                            ))}
+                        </nav>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-4">
                         {partner ? (
-                            <div className="text-right leading-tight">
-                                <p className="text-sm font-semibold text-zinc-900">{partner.name}</p>
+                            <div className="hidden text-right leading-tight sm:block">
+                                <p className="text-[13px] font-semibold text-zinc-900">{partner.name}</p>
                                 <p className="text-xs text-zinc-500">{partner.firm_name}</p>
                             </div>
                         ) : null}
-                        <Button variant="ghost" size="sm" onClick={() => router.post(route('partner.logout'))}>
-                            <LogOut data-icon="inline-start" />
-                            Sign out
-                        </Button>
+                        <div className="h-4 w-px bg-zinc-200" />
+                        <button
+                            type="button"
+                            onClick={() => router.post(route('partner.logout'))}
+                            className="inline-flex items-center gap-2 text-[13px] font-medium text-zinc-500 transition-colors hover:text-zinc-900"
+                        >
+                            <LogOut className="size-4" />
+                            <span>Sign Out</span>
+                        </button>
                     </div>
                 </div>
-            </header>
-            <nav aria-label="Partner portal" className="border-b border-white/80 bg-white/60">
-                <div className="mx-auto flex max-w-6xl gap-1 px-6">
+                <nav aria-label="Partner portal" className="flex gap-1 overflow-x-auto border-t border-zinc-100 px-4 py-2 md:hidden">
                     {navItems.map((item) => (
                         <Link
                             key={item.href}
                             href={item.href}
-                            aria-current={isActive(item.match) ? 'page' : undefined}
                             className={cn(
-                                'border-b-2 px-3 py-3 text-sm font-semibold transition-colors',
-                                isActive(item.match) ? 'border-[#3A54A5] text-[#3A54A5]' : 'border-transparent text-zinc-500 hover:text-zinc-900',
+                                'shrink-0 rounded-lg px-3 py-1.5 text-[13px]',
+                                isActive(item.match) ? 'bg-zinc-100 font-semibold text-zinc-950' : 'font-medium text-zinc-500',
                             )}
                         >
                             {item.label}
                         </Link>
                     ))}
-                </div>
-            </nav>
-            <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>
+                </nav>
+            </header>
+            <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">{children}</main>
         </div>
     );
 }

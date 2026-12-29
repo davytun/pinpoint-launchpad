@@ -10,11 +10,11 @@ export interface Clock {
 }
 
 const styles: Record<Clock['state'], string> = {
-    on_track: 'bg-emerald-50 text-emerald-700',
-    due_soon: 'bg-amber-50 text-amber-700',
-    overdue: 'bg-rose-50 text-rose-700',
-    paused: 'bg-[#3A54A5]/10 text-[#3A54A5]',
-    submitted: 'bg-zinc-100 text-zinc-600',
+    on_track: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    due_soon: 'border-amber-200 bg-amber-50 text-amber-800',
+    overdue: 'border-rose-200 bg-rose-50 text-rose-700',
+    paused: 'border-[#3A54A5]/20 bg-[#3A54A5]/10 text-[#3A54A5]',
+    submitted: 'border-zinc-200 bg-zinc-100 text-zinc-600',
 };
 
 export function clockLabel(clock: Clock): string {
@@ -35,7 +35,9 @@ export function clockLabel(clock: Clock): string {
 
 export function ClockBadge({ clock, className }: { clock: Clock; className?: string }) {
     return (
-        <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap', styles[clock.state], className)}>
+        <span
+            className={cn('inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap', styles[clock.state], className)}
+        >
             {clockLabel(clock)}
         </span>
     );

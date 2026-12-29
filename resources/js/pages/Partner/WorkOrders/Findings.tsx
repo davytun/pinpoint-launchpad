@@ -1,9 +1,9 @@
-import { Button } from '@/components/ui/button';
+import { PartnerButton as Button, PartnerCard, PartnerNotice, PartnerPage, PartnerSelect, partnerField, partnerLabel } from '@/components/partner/ui';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import PartnerLayout from '@/layouts/partner-layout';
 import { cn } from '@/lib/utils';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, Check, Flag, LoaderCircle } from 'lucide-react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Check, Flag, LoaderCircle } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 interface FindingData {
@@ -44,15 +44,14 @@ interface PageProps {
 }
 
 const ratingStyle: Record<string, string> = {
-    verified: 'bg-emerald-50 text-emerald-700',
-    minor_gap: 'bg-amber-50 text-amber-700',
-    material_gap: 'bg-orange-50 text-orange-700',
-    red_flag: 'bg-rose-50 text-rose-700',
-    not_verifiable: 'bg-zinc-100 text-zinc-600',
+    verified: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    minor_gap: 'border-amber-200 bg-amber-50 text-amber-800',
+    material_gap: 'border-orange-200 bg-orange-50 text-orange-800',
+    red_flag: 'border-rose-200 bg-rose-50 text-rose-700',
+    not_verifiable: 'border-zinc-200 bg-zinc-100 text-zinc-600',
 };
 
-const input =
-    'w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-950 shadow-xs placeholder:text-zinc-400 focus:border-[#3A54A5] focus:ring-4 focus:ring-[#3A54A5]/10 focus:outline-none';
+const input = partnerField;
 
 const words = (text: string) => (text.match(/\S+/gu) ?? []).length;
 const stamp = (value: string) =>
@@ -99,23 +98,27 @@ function MatterCard({
     }
 
     return (
-        <li className="rounded-2xl border border-white/80 bg-white p-5 shadow-[0_12px_35px_rgba(33,56,120,0.08)]">
+        <li className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <h3 className="text-sm font-bold text-zinc-950">{matter.name}</h3>
+                <h3 className="text-base font-semibold tracking-tight text-zinc-950">{matter.name}</h3>
                 <div className="flex items-center gap-2">
                     {saved && (
-                        <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-bold', ratingStyle[saved.rating])}>
+                        <span className={cn('rounded-full border px-2.5 py-0.5 text-xs font-semibold', ratingStyle[saved.rating])}>
                             {ratings[saved.rating]}
                         </span>
                     )}
                     {saved?.signed_off ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                             <Check className="size-3" aria-hidden="true" /> Signed off
                         </span>
                     ) : saved ? (
-                        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700">Awaiting sign-off</span>
+                        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                            Awaiting sign-off
+                        </span>
                     ) : (
-                        <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-500">Not started</span>
+                        <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-600">
+                            Not started
+                        </span>
                     )}
                 </div>
             </div>
@@ -123,23 +126,20 @@ function MatterCard({
             {editable ? (
                 <form onSubmit={save} className="mt-4 space-y-4">
                     <div>
-                        <label htmlFor={`rating-${matter.key}`} className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
+                        <label htmlFor={`rating-${matter.key}`} className={partnerLabel}>
                             Rating
                         </label>
-                        <select
+                        <PartnerSelect
                             id={`rating-${matter.key}`}
+                            ariaLabel="Rating"
+                            invalid={!!form.errors.rating}
                             value={form.data.rating}
-                            onChange={(e) => form.setData('rating', e.target.value)}
-                            className={cn(input, 'h-11 py-0')}
-                            required
-                        >
-                            <option value="">Choose a rating</option>
-                            {Object.entries(ratings).map(([value, label]) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={(v) => form.setData('rating', v)}
+                            options={[
+                                { value: '', label: 'Choose a rating' },
+                                ...Object.entries(ratings).map(([value, label]) => ({ value, label })),
+                            ]}
+                        />
                         {form.errors.rating && (
                             <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600">
                                 {form.errors.rating}
@@ -148,7 +148,10 @@ function MatterCard({
                     </div>
 
                     {form.data.rating === 'red_flag' && (
-                        <div role="note" className="space-y-2 rounded-xl bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800">
+                        <div
+                            role="note"
+                            className="space-y-2 border-l-2 border-rose-500 bg-rose-50/60 px-3 py-2 text-xs leading-relaxed text-rose-800"
+                        >
                             <p>
                                 <strong>Saving this raises a red flag.</strong> Pinpoint leadership is alerted by email and in the portal straight
                                 away, and the report goes on hold.
@@ -168,7 +171,7 @@ function MatterCard({
                     <div>
                         <label
                             htmlFor={`finding-${matter.key}`}
-                            className="mb-1.5 flex items-baseline justify-between text-[12px] font-bold tracking-wide text-zinc-600 uppercase"
+                            className="mb-1.5 flex items-baseline justify-between text-[12px] font-semibold text-zinc-600"
                         >
                             <span>Finding (written for Pinpoint)</span>
                             <span className={cn('font-semibold normal-case', over ? 'text-rose-600' : 'text-zinc-400')}>
@@ -191,10 +194,7 @@ function MatterCard({
                     </div>
 
                     <div>
-                        <label
-                            htmlFor={`evidence-${matter.key}`}
-                            className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase"
-                        >
+                        <label htmlFor={`evidence-${matter.key}`} className={partnerLabel}>
                             Evidence relied on
                         </label>
                         <textarea
@@ -222,25 +222,25 @@ function MatterCard({
                         <div className="flex gap-2">
                             {canSign && saved && !saved.signed_off && !form.isDirty && (
                                 <Button type="button" variant="outline" onClick={signOff} disabled={signing}>
-                                    {signing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                                    {signing && <LoaderCircle className="size-3.5 animate-spin" />}
                                     Sign off
                                 </Button>
                             )}
                             <Button type="submit" disabled={form.processing || over || !form.isDirty}>
-                                {form.processing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                                {form.processing && <LoaderCircle className="size-3.5 animate-spin" />}
                                 Save
                             </Button>
                         </div>
                     </div>
                 </form>
             ) : saved ? (
-                <dl className="mt-3 space-y-2 text-sm">
+                <dl className="mt-3 space-y-3 text-sm">
                     <div>
-                        <dt className="text-[11px] font-bold tracking-wide text-zinc-500 uppercase">Finding</dt>
+                        <dt className="text-[12px] font-semibold text-zinc-500">Finding</dt>
                         <dd className="text-zinc-900">{saved.finding}</dd>
                     </div>
                     <div>
-                        <dt className="text-[11px] font-bold tracking-wide text-zinc-500 uppercase">Evidence relied on</dt>
+                        <dt className="text-[12px] font-semibold text-zinc-500">Evidence relied on</dt>
                         <dd className="text-zinc-900">{saved.evidence}</dd>
                     </div>
                     {saved.signed_off_at && (
@@ -289,99 +289,93 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
         <PartnerLayout>
             <Head title={`Findings ${order.reference} — Pinpoint partners`} />
 
-            <Link
-                href={route('partner.work-orders.show', { workOrder: order.id })}
-                className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
+            <PartnerPage
+                eyebrow="Findings and sign-off"
+                title={order.reference}
+                description={`${order.stage_label} · ${order.client}`}
+                back={{ href: route('partner.work-orders.show', { workOrder: order.id }), label: `${order.reference} · ${order.client}` }}
+                meta={
+                    <span>
+                        <span className="font-mono font-semibold text-zinc-900">{done}</span> of {matters.length} recorded ·{' '}
+                        <span className="font-mono font-semibold text-zinc-900">{signed}</span> signed off
+                    </span>
+                }
+                actions={
+                    <Button
+                        variant="ghost"
+                        onClick={() => setFlagging(true)}
+                        className="border border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+                    >
+                        <Flag className="size-4" /> Raise red flag
+                    </Button>
+                }
             >
-                <ArrowLeft className="size-4" /> {order.reference} · {order.client}
-            </Link>
+                {(flash?.success || flash?.error || errors?.submit) && (
+                    <PartnerNotice tone={flash.error || errors?.submit ? 'error' : 'success'}>
+                        {errors?.submit ?? flash.success ?? flash.error}
+                    </PartnerNotice>
+                )}
 
-            <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h1 className="text-2xl font-black tracking-tight">Findings</h1>
-                    <p className="mt-1 text-sm text-zinc-600">
-                        {order.stage_label} · {done} of {matters.length} matters recorded · {signed} signed off
-                    </p>
-                </div>
-                <Button variant="outline" onClick={() => setFlagging(true)} className="border-rose-200 text-rose-700 hover:bg-rose-50">
-                    <Flag data-icon="inline-start" /> Raise red flag
-                </Button>
-            </div>
+                {return_note && (
+                    <PartnerNotice tone="warning">
+                        <strong>Pinpoint returned these findings:</strong> {return_note}. Every sign-off was withdrawn, so amend and sign off again.
+                    </PartnerNotice>
+                )}
+                {review_state === 'submitted' && <PartnerNotice>Submitted to Pinpoint and locked while under review.</PartnerNotice>}
+                {review_state === 'accepted' && (
+                    <PartnerNotice tone="success">
+                        Pinpoint accepted these findings. They are locked, and document access ends 30 days after acceptance.
+                    </PartnerNotice>
+                )}
 
-            {(flash?.success || flash?.error || errors?.submit) && (
-                <p
-                    role="status"
-                    className={cn(
-                        'mt-4 rounded-xl px-4 py-2.5 text-sm font-semibold',
-                        flash.error || errors?.submit ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700',
-                    )}
-                >
-                    {errors?.submit ?? flash.success ?? flash.error}
-                </p>
-            )}
+                {red_flags.length > 0 && (
+                    <PartnerCard title="Red flags raised" tone="danger">
+                        <ul className="space-y-1.5 text-sm text-zinc-800">
+                            {red_flags.map((f) => (
+                                <li key={f.id}>
+                                    {stamp(f.raised_at)}
+                                    {f.matter ? ` · ${f.matter}` : ''}
+                                    {f.is_restricted ? ' · Restricted' : ''}: {f.summary}
+                                </li>
+                            ))}
+                        </ul>
+                    </PartnerCard>
+                )}
 
-            {return_note && (
-                <p role="note" className="mt-4 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
-                    <strong>Pinpoint returned these findings:</strong> {return_note}. Every sign-off was withdrawn, so amend and sign off again.
-                </p>
-            )}
-            {review_state === 'submitted' && (
-                <p role="note" className="mt-4 rounded-xl bg-[#3A54A5]/10 px-4 py-3 text-sm text-[#2D4182]">
-                    Submitted to Pinpoint and locked while under review.
-                </p>
-            )}
-            {review_state === 'accepted' && (
-                <p role="note" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                    Pinpoint accepted these findings. They are locked, and document access ends 30 days after acceptance.
-                </p>
-            )}
+                <ul className="space-y-4">
+                    {matters.map((m) => (
+                        <MatterCard
+                            key={m.key}
+                            orderId={order.id}
+                            matter={m}
+                            ratings={ratings}
+                            maxWords={max_words}
+                            editable={editable}
+                            canSign={can_sign}
+                        />
+                    ))}
+                </ul>
 
-            {red_flags.length > 0 && (
-                <section className="mt-4 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3">
-                    <h2 className="text-xs font-bold tracking-wide text-rose-800 uppercase">Red flags raised</h2>
-                    <ul className="mt-2 space-y-1.5 text-sm text-rose-900">
-                        {red_flags.map((f) => (
-                            <li key={f.id}>
-                                {stamp(f.raised_at)}
-                                {f.matter ? ` · ${f.matter}` : ''}
-                                {f.is_restricted ? ' · Restricted' : ''}: {f.summary}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-
-            <ul className="mt-6 space-y-4">
-                {matters.map((m) => (
-                    <MatterCard
-                        key={m.key}
-                        orderId={order.id}
-                        matter={m}
-                        ratings={ratings}
-                        maxWords={max_words}
-                        editable={editable}
-                        canSign={can_sign}
-                    />
-                ))}
-            </ul>
-
-            {editable && (
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/80 bg-white p-5 shadow-[0_12px_35px_rgba(33,56,120,0.08)]">
-                    <p className="text-sm text-zinc-600">
-                        {can_sign
-                            ? ready
-                                ? 'Every matter is recorded and signed off. You can submit.'
-                                : 'Submit once every matter is recorded and signed off.'
-                            : 'A supervising lawyer submits the findings once every matter is signed off.'}
-                    </p>
-                    {can_sign && (
-                        <Button onClick={submitFindings} disabled={!ready || submitting}>
-                            {submitting && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
-                            Submit findings to Pinpoint
-                        </Button>
-                    )}
-                </div>
-            )}
+                {editable && (
+                    <PartnerCard>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm text-zinc-600">
+                                {can_sign
+                                    ? ready
+                                        ? 'Every matter is recorded and signed off. You can submit.'
+                                        : 'Submit once every matter is recorded and signed off.'
+                                    : 'A supervising lawyer submits the findings once every matter is signed off.'}
+                            </p>
+                            {can_sign && (
+                                <Button onClick={submitFindings} disabled={!ready || submitting}>
+                                    {submitting && <LoaderCircle className="size-3.5 animate-spin" />}
+                                    Submit findings to Pinpoint
+                                </Button>
+                            )}
+                        </div>
+                    </PartnerCard>
+                )}
+            </PartnerPage>
 
             <Dialog open={flagging} onOpenChange={setFlagging}>
                 <DialogContent>
@@ -394,25 +388,19 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
                             </DialogDescription>
                         </DialogHeader>
                         <div>
-                            <label htmlFor="flag_matter" className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
+                            <label htmlFor="flag_matter" className={partnerLabel}>
                                 Matter (optional)
                             </label>
-                            <select
+                            <PartnerSelect
                                 id="flag_matter"
+                                ariaLabel="Matter"
                                 value={flag.data.matter_key}
-                                onChange={(e) => flag.setData('matter_key', e.target.value)}
-                                className={cn(input, 'h-11 py-0')}
-                            >
-                                <option value="">Not tied to one matter</option>
-                                {matters.map((m) => (
-                                    <option key={m.key} value={m.key}>
-                                        {m.name}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(v) => flag.setData('matter_key', v)}
+                                options={[{ value: '', label: 'Not tied to one matter' }, ...matters.map((m) => ({ value: m.key, label: m.name }))]}
+                            />
                         </div>
                         <div>
-                            <label htmlFor="flag_summary" className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
+                            <label htmlFor="flag_summary" className={partnerLabel}>
                                 What did you find?
                             </label>
                             <textarea
@@ -446,7 +434,7 @@ export default function PartnerFindings({ order, matters, ratings, max_words, ed
                                 </Button>
                             </DialogClose>
                             <Button type="submit" variant="destructive" disabled={flag.processing}>
-                                {flag.processing && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                                {flag.processing && <LoaderCircle className="size-3.5 animate-spin" />}
                                 Raise red flag now
                             </Button>
                         </DialogFooter>

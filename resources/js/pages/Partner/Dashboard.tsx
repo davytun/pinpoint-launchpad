@@ -1,8 +1,9 @@
+import { PartnerEmpty, PartnerPage } from '@/components/partner/ui';
 import { ClockBadge, type Clock } from '@/components/partner/work-order-clock';
 import { WorkOrderStatusBadge, type WorkOrderStatus } from '@/components/partner/work-order-status';
 import PartnerLayout from '@/layouts/partner-layout';
 import { Head, Link } from '@inertiajs/react';
-import { ChevronRight, Inbox } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 interface WorkOrderRow {
     id: string;
@@ -31,48 +32,56 @@ export default function PartnerDashboard({ firm, work_orders }: DashboardProps) 
     return (
         <PartnerLayout>
             <Head title="Work Orders — Pinpoint partners" />
-            <h1 className="text-2xl font-black tracking-tight">Work Orders</h1>
-            <p className="mt-2 text-sm leading-6 text-zinc-600">
-                Work Orders issued to {firm.name}. You only ever see the matters Pinpoint has instructed you on.
-                {awaiting > 0 ? ` ${awaiting} awaiting your response.` : ''}
-            </p>
-
-            {work_orders.length === 0 ? (
-                <section className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-white/80 bg-white p-12 text-center shadow-[0_20px_55px_rgba(33,56,120,0.10)]">
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-[#3A54A5]/10 text-[#3A54A5]">
-                        <Inbox aria-hidden="true" />
-                    </div>
-                    <h2 className="text-base font-semibold">No Work Orders yet</h2>
-                    <p className="max-w-sm text-sm leading-6 text-zinc-600">
+            <PartnerPage
+                eyebrow="Partner portal"
+                title="Work Orders"
+                description={`Work Orders issued to ${firm.name}. You only ever see the matters Pinpoint has instructed you on.`}
+                meta={
+                    <>
+                        {awaiting > 0 && (
+                            <span>
+                                <span className="font-mono font-semibold text-zinc-900">{awaiting}</span> awaiting your response
+                            </span>
+                        )}
+                        <span>
+                            <span className="font-mono font-semibold text-zinc-900">{work_orders.length}</span>{' '}
+                            {work_orders.length === 1 ? 'Work Order' : 'Work Orders'}
+                        </span>
+                    </>
+                }
+            >
+                {work_orders.length === 0 ? (
+                    <PartnerEmpty title="No Work Orders yet">
                         When Pinpoint issues you a Work Order you will be notified by email and it will appear in this inbox.
-                    </p>
-                </section>
-            ) : (
-                <ul className="mt-8 space-y-3">
-                    {work_orders.map((o) => (
-                        <li key={o.id}>
+                    </PartnerEmpty>
+                ) : (
+                    <div className="space-y-3">
+                        {work_orders.map((o) => (
                             <Link
+                                key={o.id}
                                 href={route('partner.work-orders.show', { workOrder: o.id })}
-                                className="flex items-center justify-between gap-4 rounded-2xl border border-white/80 bg-white p-5 shadow-[0_12px_35px_rgba(33,56,120,0.08)] transition hover:border-[#3A54A5]/30"
+                                className="group grid gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-6 transition-colors hover:border-zinc-300 hover:shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
                             >
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-center gap-3">
-                                        <span className="text-sm font-bold text-zinc-950">{o.reference}</span>
+                                        <h2 className="font-mono text-base font-semibold text-zinc-950">{o.reference}</h2>
                                         <WorkOrderStatusBadge status={o.status} />
                                         {o.clock && <ClockBadge clock={o.clock} />}
                                     </div>
-                                    <p className="mt-1 truncate text-sm font-semibold text-zinc-800">{o.client}</p>
-                                    <p className="mt-0.5 text-xs text-zinc-500">
+                                    <p className="mt-1.5 truncate text-sm font-semibold text-zinc-800">{o.client}</p>
+                                    <p className="mt-1 text-sm text-zinc-500">
                                         {o.stage_label} · {o.jurisdictions.join(', ')} · {o.target_turnaround_days}-day target · Issued{' '}
                                         {formatDate(o.issued_at)}
                                     </p>
                                 </div>
-                                <ChevronRight className="size-5 shrink-0 text-zinc-400" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-zinc-900">
+                                    Open <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+                                </span>
                             </Link>
-                        </li>
-                    ))}
-                </ul>
-            )}
+                        ))}
+                    </div>
+                )}
+            </PartnerPage>
         </PartnerLayout>
     );
 }

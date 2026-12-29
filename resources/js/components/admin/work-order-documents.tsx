@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { AdminButton as Button } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
 import { FileText, LoaderCircle, Trash2, Upload } from 'lucide-react';
@@ -95,9 +95,9 @@ export function WorkOrderDocuments({
     }
 
     return (
-        <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
+        <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-sm font-bold text-zinc-950">Documents for the firm</h2>
+                <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Documents for the firm</h2>
                 <p className="text-xs text-zinc-500">
                     {accessEndsAt
                         ? accessOpen
@@ -112,7 +112,7 @@ export function WorkOrderDocuments({
             </p>
 
             {attached.length === 0 ? (
-                <p className="mt-4 text-sm text-zinc-500">Nothing attached yet.</p>
+                <p className="mt-4 text-[13px] text-zinc-500">Nothing attached yet.</p>
             ) : (
                 <ul className="mt-4 divide-y divide-zinc-100">
                     {attached.map((d) => (
@@ -121,7 +121,7 @@ export function WorkOrderDocuments({
                                 <div className="flex min-w-0 items-start gap-3">
                                     <FileText className="mt-0.5 size-4 shrink-0 text-zinc-400" aria-hidden="true" />
                                     <div className="min-w-0">
-                                        <p className="truncate text-sm font-semibold text-zinc-900">{d.name}</p>
+                                        <p className="truncate text-[13px] font-semibold text-zinc-900">{d.name}</p>
                                         <p className="text-xs text-zinc-500">
                                             {[d.category, d.size, d.page_count ? `${d.page_count} pages` : null].filter(Boolean).join(' · ')}
                                         </p>
@@ -166,13 +166,13 @@ export function WorkOrderDocuments({
                 <div className="mt-5 border-t border-zinc-100 pt-5">
                     <h3 className="text-[13px] font-bold text-zinc-950">Attach from the client&apos;s uploads</h3>
                     {pdfs.length === 0 ? (
-                        <p className="mt-2 text-sm text-zinc-500">No more PDFs available for this client.</p>
+                        <p className="mt-2 text-[13px] text-zinc-500">No more PDFs available for this client.</p>
                     ) : (
                         <>
                             <ul className="mt-3 space-y-1.5">
                                 {pdfs.map((d) => (
                                     <li key={d.id}>
-                                        <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-zinc-50">
+                                        <label className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-[13px] hover:bg-zinc-50">
                                             <input
                                                 type="checkbox"
                                                 checked={selected.includes(d.id)}

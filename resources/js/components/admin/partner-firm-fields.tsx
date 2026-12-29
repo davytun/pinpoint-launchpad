@@ -1,9 +1,9 @@
 import { type ReactNode } from 'react';
 
+import { adminField, adminLabel } from '@/components/admin/ui';
 import { cn } from '@/lib/utils';
 
-export const partnerFieldInput =
-    'h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-zinc-950 shadow-xs transition placeholder:text-zinc-400 focus:border-[#3A54A5] focus:ring-4 focus:ring-[#3A54A5]/10 focus:outline-none';
+export const partnerFieldInput = adminField;
 
 export function PartnerField({
     id,
@@ -20,7 +20,7 @@ export function PartnerField({
 }) {
     return (
         <div>
-            <label htmlFor={id} className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
+            <label htmlFor={id} className={adminLabel}>
                 {label}
             </label>
             {children}
@@ -49,8 +49,8 @@ export function RelatedPartyFields({
     onNote: (value: string) => void;
 }) {
     return (
-        <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4">
-            <label className="flex items-start gap-3 text-sm text-zinc-800">
+        <div className="space-y-3 rounded-xl border border-zinc-200/80 bg-zinc-50/60 p-4">
+            <label className="flex items-start gap-3 text-[13px] text-zinc-800">
                 <input
                     type="checkbox"
                     checked={isRelated}
@@ -72,7 +72,7 @@ export function RelatedPartyFields({
                         rows={3}
                         maxLength={500}
                         placeholder="Describe the relationship, as it will be told to the founder"
-                        className={cn(partnerFieldInput, 'h-auto py-2.5', noteError ? 'border-rose-300' : 'border-zinc-200')}
+                        className={cn(partnerFieldInput, noteError ? 'border-rose-300' : 'border-zinc-200')}
                     />
                     {noteError && (
                         <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600">

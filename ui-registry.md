@@ -498,24 +498,23 @@ Last updated: 2026-12-28
 **Pattern notes:**
 Quiet, no-directory look: firms never see founder or investor chrome. Use the shared `Button` for actions. The founder related-party card (`#legal-review-disclosure` in `Founder/Dashboard.tsx`) is the one partner-related surface on the founder side: `rounded-2xl border border-amber-200 bg-amber-50/60 p-5`, plain buttons to match that dashboard, never shows order details.
 
-### Assessment admin screens (scoring weights, assessment ratings)
+### Admin kit for the partner, scoring and report screens
 
-Files: `resources/js/pages/Admin/ScoringWeights/Index.tsx`, `resources/js/pages/Admin/Assessments/Show.tsx`
-Last updated: 2026-12-28
+Files: `resources/js/components/admin/ui.tsx`; used by `Admin/ScoringWeights`, `Admin/Assessments/Show`, `Admin/Reports/*`, `Admin/PartnerFirms/*`, `Admin/PartnerWorkOrders/*`, `Admin/PartnerClocks`, `Admin/PartnerDocumentViews`
+Last updated: 2026-12-29
 
-| Property | Class |
+| Piece | What it is |
 | --- | --- |
-| Page width | `mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:py-8` |
-| Panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
-| Attention panel | `rounded-2xl border border-amber-200 bg-amber-50/60 p-5 sm:p-6` (pending approvals, red-flag hold) |
-| Inputs | `rounded-lg border border-zinc-300 px-3 py-2 text-sm` (native select / textarea) |
-| Row text | name `text-sm font-semibold text-zinc-900`, helper `text-xs text-zinc-500` |
-| Tables | `text-sm`, header `text-xs text-zinc-500`, rows `divide-y divide-zinc-100` |
-| Link actions | `text-xs font-semibold text-[#3A54A5] hover:underline` |
-| Restricted tag | `rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700` |
+| `AdminSurface` | The page shell from Payment requests: `rounded-[22px] bg-white shadow-[0_16px_36px_rgba(33,56,120,0.06)]`, title `text-[1.5rem] font-semibold`, subtitle `text-[13px] text-zinc-500`, rule `border-b border-zinc-200`, optional back link and header actions |
+| `AdminCard` | Same card as the founder detail page: `rounded-2xl border border-zinc-200/80 p-5 shadow-2xs`, title `text-xs font-bold tracking-wider uppercase` over `border-b border-zinc-100`. `tone="attention"` adds an amber left rule, no tinted box |
+| `AdminNotice` | Payment requests notice: `border-l-2` with a light tint and `text-[13px] font-medium`. No boxed or bold banners |
+| `AdminSelect` | The shadcn `Select`, styled like the founder detail page (`rounded-xl border-zinc-200 bg-white text-xs shadow-2xs`). Never a native `<select>` |
+| `AdminButton` | Same props as `Button` (variant, size) but `rounded-xl text-xs font-semibold shadow-2xs`, primary `bg-zinc-950` |
+| `adminField`, `adminLabel`, `adminTableHead`, `adminLink` | Text input, `text-[11px] font-semibold text-zinc-500` label, `text-[10px]` uppercase table header, `text-[#3A54A5]` link |
+| `AdminBadge`, `AdminEmpty` | Tinted status pill (`rounded-full border px-2.5 py-0.5 text-xs font-semibold`), centred empty line |
 
 **Pattern notes:**
-Same panel and notice language as the partner portal. Use the shared `Button` for submit and approve actions. Restricted red-flag detail is shown to superadmins only; other staff get the plain "On hold" row.
+Check what the app already uses before writing a control: dropdowns are the shadcn `Select`, list filters are underlined text tabs, tables are the operational table (small uppercase header, `border-b border-zinc-100` rows, `hover:bg-zinc-50/60`). Restricted red-flag detail is shown to superadmins only; other staff get the plain "On hold" row.
 
 ### Report screens (staff, founder, investor)
 
@@ -524,7 +523,7 @@ Last updated: 2026-12-28
 
 | Property | Class |
 | --- | --- |
-| Staff panel | same as the assessment admin screens: `rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6` |
+| Staff panel | `AdminSurface` and `AdminCard` (see Admin kit above) |
 | Founder panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6` (no shadow, matches the founder dashboard) |
 | Investor page | `main min-h-screen bg-stone-50`, sections separated by `border-t border-zinc-200 pt-5`, no cards |
 | Section body | `text-sm text-zinc-700`; lists `space-y-2` / `list-decimal pl-5`; helper `text-xs text-zinc-500` |

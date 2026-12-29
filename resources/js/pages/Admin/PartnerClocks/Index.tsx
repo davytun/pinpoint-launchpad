@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 
 import { ClockBadge, type Clock } from '@/components/partner/work-order-clock';
+import { AdminEmpty, AdminSurface, adminTableHead, AdminSelect } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 
 interface Row {
@@ -36,7 +37,6 @@ const memoLabel: Record<string, string> = {
     returned: 'Returned',
     accepted: 'Accepted',
 };
-const field = 'h-9 rounded-lg border border-zinc-200 bg-white px-3 text-xs text-zinc-900';
 
 export default function PartnerClocksIndex({ rows, firms, filters }: PageProps) {
     function filter(next: Partial<{ firm: string; state: string }>) {
@@ -50,54 +50,49 @@ export default function PartnerClocksIndex({ rows, firms, filters }: PageProps) 
         <AdminLayout>
             <Head title="Turnaround clocks — Admin" />
 
-            <div className="flex h-full max-h-full min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] lg:rounded-[22px]">
-                <div className="flex shrink-0 flex-col justify-between gap-3 border-b border-zinc-100 px-6 py-4 sm:flex-row sm:items-center">
-                    <div>
-                        <h1 className="text-[16.5px] font-bold tracking-tight text-zinc-950">Turnaround clocks</h1>
-                        <p className="mt-0.5 text-[12px] text-zinc-500">
-                            Accepted Work Orders across all firms, most urgent first. Calendar days, paused during information requests.
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <select aria-label="Firm" value={filters.firm ?? ''} onChange={(e) => filter({ firm: e.target.value })} className={field}>
-                            <option value="">All firms</option>
-                            {firms.map((f) => (
-                                <option key={f.id} value={f.id}>
-                                    {f.name}
-                                </option>
-                            ))}
-                        </select>
-                        <select aria-label="State" value={filters.state ?? ''} onChange={(e) => filter({ state: e.target.value })} className={field}>
-                            {states.map((s) => (
-                                <option key={s.value} value={s.value}>
-                                    {s.label}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
-                </div>
-
-                <div className="min-h-0 flex-1 overflow-auto">
-                    {rows.length === 0 ? (
-                        <div className="py-20 text-center text-sm text-zinc-500">No running clocks match.</div>
-                    ) : (
-                        <table className="w-full border-collapse text-left text-xs">
-                            <thead className="sticky top-0 z-10 border-b border-zinc-200/80 bg-zinc-50/95 backdrop-blur-xs">
-                                <tr>
+            <AdminSurface
+                title="Turnaround clocks"
+                subtitle="Accepted Work Orders across all firms, most urgent first. Calendar days, paused during information requests."
+                actions={
+                    <>
+                        <AdminSelect
+                            compact
+                            ariaLabel="Firm"
+                            value={filters.firm ?? ''}
+                            onChange={(v) => filter({ firm: v })}
+                            options={[{ value: '', label: 'All firms' }, ...firms.map((f) => ({ value: f.id, label: f.name }))]}
+                        />
+                        <AdminSelect
+                            compact
+                            ariaLabel="State"
+                            value={filters.state ?? ''}
+                            onChange={(v) => filter({ state: v })}
+                            options={states.map((s) => ({ value: s.value, label: s.label }))}
+                        />
+                    </>
+                }
+            >
+                {rows.length === 0 ? (
+                    <AdminEmpty>No running clocks match.</AdminEmpty>
+                ) : (
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[860px] border-collapse text-left">
+                            <thead>
+                                <tr className="border-b border-zinc-200">
                                     {['Clock', 'Work Order', 'Client', 'Firm', 'Stage', 'Accepted', 'Memo', 'Invoice'].map((h) => (
-                                        <th key={h} className="px-6 py-3 text-[11px] font-bold tracking-wider text-zinc-400 uppercase">
+                                        <th key={h} className={adminTableHead}>
                                             {h}
                                         </th>
                                     ))}
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-100">
+                            <tbody>
                                 {rows.map((r) => (
-                                    <tr key={r.id} className="hover:bg-[#F9F9FB]">
-                                        <td className="px-6 py-3">
+                                    <tr key={r.id} className="border-b border-zinc-100 hover:bg-zinc-50/60">
+                                        <td className="px-3 py-3.5 align-middle">
                                             <ClockBadge clock={r.clock} />
                                         </td>
-                                        <td className="px-6 py-3">
+                                        <td className="px-3 py-3.5 align-middle">
                                             <Link
                                                 href={route('admin.partner-work-orders.show', { partnerWorkOrder: r.id })}
                                                 className="font-semibold text-zinc-950 hover:text-[#3A54A5]"
@@ -105,19 +100,19 @@ export default function PartnerClocksIndex({ rows, firms, filters }: PageProps) 
                                                 {r.reference}
                                             </Link>
                                         </td>
-                                        <td className="px-6 py-3 text-zinc-700">{r.client}</td>
-                                        <td className="px-6 py-3 text-zinc-600">{r.firm}</td>
-                                        <td className="px-6 py-3 text-zinc-600">{r.stage_label}</td>
-                                        <td className="px-6 py-3 text-zinc-500">{r.accepted_at}</td>
-                                        <td className="px-6 py-3 text-zinc-600">{memoLabel[r.memo] ?? r.memo}</td>
-                                        <td className="px-6 py-3 text-zinc-600">{r.invoice}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-700">{r.client}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{r.firm}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{r.stage_label}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-500">{r.accepted_at}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{memoLabel[r.memo] ?? r.memo}</td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-600">{r.invoice}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
-                    )}
-                </div>
-            </div>
+                    </div>
+                )}
+            </AdminSurface>
         </AdminLayout>
     );
 }

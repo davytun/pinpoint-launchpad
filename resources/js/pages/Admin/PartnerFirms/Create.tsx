@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { type FormEvent } from 'react';
 
+import { AdminSurface } from '@/components/admin/ui';
 import { PartnerField, RelatedPartyFields, partnerFieldInput } from '@/components/admin/partner-firm-fields';
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -27,25 +28,15 @@ export default function PartnerFirmsCreate() {
         <AdminLayout>
             <Head title="Add partner firm — Admin" />
 
-            <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-8">
-                <Link
-                    href={route('admin.partner-firms.index')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
-                >
-                    <ArrowLeft className="size-4" /> Back to partner firms
-                </Link>
-
-                <div className="mt-5 mb-6">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">Add partner firm</h1>
-                    <p className="mt-1 text-sm text-zinc-600">
-                        Create the firm and its first admin. The admin gets an email to choose a password, then adds their own lawyers.
-                    </p>
-                </div>
-
+            <AdminSurface
+                title="Add partner firm"
+                subtitle="Create the firm and its first admin. The admin gets an email to choose a password, then adds their own lawyers."
+                back={{ href: route('admin.partner-firms.index'), label: 'Back to partner firms' }}
+            >
                 <form
                     onSubmit={submit}
                     autoComplete="off"
-                    className="space-y-6 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-7"
+                    className="space-y-6 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs"
                 >
                     <div className="grid gap-5 sm:grid-cols-2">
                         <PartnerField id="firm_name" label="Firm name" error={errors.name}>
@@ -79,7 +70,7 @@ export default function PartnerFirmsCreate() {
                     />
 
                     <div className="border-t border-zinc-100 pt-6">
-                        <h2 className="text-sm font-bold text-zinc-950">First firm admin</h2>
+                        <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">First firm admin</h2>
                         <div className="mt-4 grid gap-5 sm:grid-cols-2">
                             <PartnerField id="admin_name" label="Full name" error={errors.admin_name}>
                                 <input
@@ -107,21 +98,21 @@ export default function PartnerFirmsCreate() {
                     <div className="flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end">
                         <Link
                             href={route('admin.partner-firms.index')}
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
                         >
                             Cancel
                         </Link>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A54A5] px-6 text-sm font-bold text-white shadow-md shadow-[#3A54A5]/20 transition-colors hover:bg-[#2D4182] disabled:opacity-60"
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A54A5] px-6 text-[13px] font-bold text-white shadow-md shadow-[#3A54A5]/20 transition-colors hover:bg-[#2D4182] disabled:opacity-60"
                         >
                             {processing && <LoaderCircle className="size-4 animate-spin" />}
                             {processing ? 'Creating…' : 'Create firm and send invite'}
                         </button>
                     </div>
                 </form>
-            </div>
+            </AdminSurface>
         </AdminLayout>
     );
 }

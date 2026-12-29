@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 
+import { AdminBadge, AdminEmpty, AdminSurface, adminLink, adminTableHead } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 
 interface Row {
@@ -18,39 +19,52 @@ export const reportStatusLabels: Record<string, string> = {
     superseded: 'Superseded',
 };
 
+const statusTone = { draft: 'amber', founder_review: 'blue', final: 'green', superseded: 'grey' } as const;
+
 export default function ReportsIndex({ reports }: { reports: Row[] }) {
     return (
         <AdminLayout>
             <Head title="Reports" />
 
-            <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-                <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">Reports</h1>
-
+            <AdminSurface title="Reports" subtitle={`${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`}>
                 {reports.length === 0 ? (
-                    <p className="rounded-2xl border border-zinc-200/80 bg-white px-5 py-10 text-center text-sm text-zinc-500">
-                        No reports yet. Start one from a founder&apos;s assessment ratings page once the legal review is accepted.
-                    </p>
+                    <AdminEmpty>No reports yet. Start one from a founder&apos;s assessment ratings page once the legal review is accepted.</AdminEmpty>
                 ) : (
-                    <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white">
-                        {reports.map((r) => (
-                            <li key={r.id}>
-                                <Link href={route('admin.reports.show', { report: r.id })} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 hover:bg-zinc-50">
-                                    <div>
-                                        <p className="text-sm font-semibold text-zinc-900">
-                                            {r.number} <span className="font-normal text-zinc-400">v{r.version}</span>
-                                        </p>
-                                        <p className="text-xs text-zinc-500">{r.company}</p>
-                                    </div>
-                                    <div className="text-right">
-                                        <p className="text-xs font-bold text-[#3A54A5]">{reportStatusLabels[r.status] ?? r.status}</p>
-                                        <p className="text-xs text-zinc-400">{r.created_at}</p>
-                                    </div>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[640px] border-collapse text-left">
+                            <thead>
+                                <tr className="border-b border-zinc-200">
+                                    <th className={adminTableHead}>Report</th>
+                                    <th className={adminTableHead}>Founder</th>
+                                    <th className={adminTableHead}>Status</th>
+                                    <th className={adminTableHead}>Created</th>
+                                    <th className={adminTableHead} />
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {reports.map((r) => (
+                                    <tr key={r.id} className="border-b border-zinc-100 hover:bg-zinc-50/60">
+                                        <td className="px-3 py-3.5 align-middle">
+                                            <p className="text-[14px] font-semibold text-zinc-950">{r.number}</p>
+                                            <p className="mt-0.5 text-[12px] text-zinc-500">Version {r.version}</p>
+                                        </td>
+                                        <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-900">{r.company}</td>
+                                        <td className="px-3 py-3.5 align-middle">
+                                            <AdminBadge tone={statusTone[r.status as keyof typeof statusTone] ?? 'grey'}>{reportStatusLabels[r.status] ?? r.status}</AdminBadge>
+                                        </td>
+                                        <td className="px-3 py-3.5 align-middle text-[12px] text-zinc-500">{r.created_at}</td>
+                                        <td className="px-3 py-3.5 text-right align-middle">
+                                            <Link href={route('admin.reports.show', { report: r.id })} className={adminLink}>
+                                                Open
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 )}
-            </div>
+            </AdminSurface>
         </AdminLayout>
     );
 }

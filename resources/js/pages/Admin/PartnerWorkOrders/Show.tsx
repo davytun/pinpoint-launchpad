@@ -1,16 +1,16 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 import { WorkOrderDocuments, type AttachedDocument, type AvailableDocument } from '@/components/admin/work-order-documents';
 import { WorkOrderFindingsReview, type FindingRow, type RedFlagRow } from '@/components/admin/work-order-findings-review';
 import { ClarificationThread, type ThreadMessage } from '@/components/partner/clarification-thread';
 import { ClockPanel, type Clock } from '@/components/partner/work-order-clock';
+import { AdminNotice, AdminSurface, AdminSelect } from '@/components/admin/ui';
 import { WorkOrderStatusBadge, type WorkOrderStatus } from '@/components/partner/work-order-status';
-import { Button } from '@/components/ui/button';
+import { AdminButton as Button } from '@/components/admin/ui';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/layouts/admin-layout';
-import { cn } from '@/lib/utils';
 
 interface Order {
     id: string;
@@ -61,7 +61,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
     return (
         <div className="grid gap-1 py-3 sm:grid-cols-[180px_1fr]">
             <dt className="text-[12px] font-bold tracking-wide text-zinc-500 uppercase">{label}</dt>
-            <dd className="text-sm text-zinc-900">{children}</dd>
+            <dd className="text-[13px] text-zinc-900">{children}</dd>
         </div>
     );
 }
@@ -122,23 +122,15 @@ export default function PartnerWorkOrderShow({
         <AdminLayout>
             <Head title={`${order.reference} — Work Orders`} />
 
-            <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-                <Link
-                    href={route('admin.partner-work-orders.index')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
-                >
-                    <ArrowLeft className="size-4" /> Back to Work Orders
-                </Link>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">{order.reference}</h1>
+            <AdminSurface
+                title={order.reference}
+                back={{ href: route('admin.partner-work-orders.index'), label: 'Back to Work Orders' }}
+                actions={
+                    <>
                         <WorkOrderStatusBadge status={order.status} />
-                    </div>
-                    <div className="flex gap-2">
                         {order.status === 'held' && (
                             <Button onClick={release} disabled={busy}>
-                                {busy && <LoaderCircle data-icon="inline-start" className="animate-spin" />}
+                                {busy && <LoaderCircle className="size-3.5 animate-spin" />}
                                 {needsOverride ? 'Release anyway' : 'Release to firm'}
                             </Button>
                         )}
@@ -147,29 +139,21 @@ export default function PartnerWorkOrderShow({
                                 Cancel order
                             </Button>
                         )}
-                    </div>
-                </div>
-
+                    </>
+                }
+            >
                 {(flash?.success || flash?.error || flash?.info) && (
-                    <p
-                        role="status"
-                        className={cn(
-                            'rounded-xl px-4 py-2.5 text-sm font-semibold',
-                            flash.error ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700',
-                        )}
-                    >
-                        {flash.success ?? flash.error ?? flash.info}
-                    </p>
+                    <AdminNotice tone={flash.error ? 'error' : 'success'}>{flash.success ?? flash.error ?? flash.info}</AdminNotice>
                 )}
 
                 {errors?.general && (
-                    <p role="alert" className="rounded-xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700">
+                    <p role="alert" className="border-l-2 border-rose-500 bg-rose-50/60 px-3 py-2 text-[13px] font-medium text-rose-800">
                         {errors.general}
                     </p>
                 )}
 
                 {order.is_related_party && order.founder_notified_at && (
-                    <div role="note" className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+                    <div role="note" className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">
                         <p className="font-bold">Related-party firm: founder disclosure</p>
                         <p>Founder told on {order.founder_notified_at}.</p>
                         {order.founder_response === 'proceed' && <p>Founder chose to continue on {order.founder_responded_at}.</p>}
@@ -187,7 +171,7 @@ export default function PartnerWorkOrderShow({
                     </div>
                 )}
 
-                <dl className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white px-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:px-6">
+                <dl className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white px-5 shadow-2xs">
                     <Row label="Client">{order.client}</Row>
                     <Row label="Firm">
                         <Link
@@ -236,8 +220,8 @@ export default function PartnerWorkOrderShow({
                 </dl>
 
                 {order.status === 'accepted' && (
-                    <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
-                        <h2 className="text-sm font-bold text-zinc-950">Turnaround and invoice</h2>
+                    <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
+                        <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Turnaround and invoice</h2>
                         {clock && (
                             <div className="mt-3">
                                 <ClockPanel clock={clock} />
@@ -257,18 +241,13 @@ export default function PartnerWorkOrderShow({
                                 <label htmlFor="invoice_status" className="mb-1.5 block text-[12px] font-bold tracking-wide text-zinc-600 uppercase">
                                     Invoice status
                                 </label>
-                                <select
+                                <AdminSelect
+                                    compact
                                     id="invoice_status"
                                     value={invoiceForm.data.invoice_status}
-                                    onChange={(e) => invoiceForm.setData('invoice_status', e.target.value)}
-                                    className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
-                                >
-                                    {Object.entries(invoice.options).map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
-                                    ))}
-                                </select>
+                                    onChange={(v) => invoiceForm.setData('invoice_status', v)}
+                                    options={Object.entries(invoice.options).map(([value, label]) => ({ value, label }))}
+                                />
                             </div>
                             <div>
                                 <label
@@ -282,7 +261,7 @@ export default function PartnerWorkOrderShow({
                                     value={invoiceForm.data.invoice_reference}
                                     maxLength={60}
                                     onChange={(e) => invoiceForm.setData('invoice_reference', e.target.value)}
-                                    className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
+                                    className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-[13px] text-zinc-900"
                                 />
                             </div>
                             <Button type="submit" disabled={invoiceForm.processing || !invoiceForm.isDirty}>
@@ -327,7 +306,7 @@ export default function PartnerWorkOrderShow({
                     accessEndsAt={order.access_ends_at}
                     accessOpen={order.access_open}
                 />
-            </div>
+            </AdminSurface>
 
             <Dialog open={cancelling} onOpenChange={setCancelling}>
                 <DialogContent>
@@ -347,7 +326,7 @@ export default function PartnerWorkOrderShow({
                                 rows={3}
                                 maxLength={500}
                                 required
-                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-950"
+                                className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[13px] text-zinc-950"
                             />
                             {cancelForm.errors.reason && (
                                 <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600">

@@ -1,9 +1,10 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { ArrowLeft, KeyRound, LoaderCircle, Mail, Pencil, Trash2 } from 'lucide-react';
+import { KeyRound, LoaderCircle, Mail, Pencil, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
+import { AdminBadge, AdminNotice, AdminSurface, AdminSelect } from '@/components/admin/ui';
 import { PartnerField, RelatedPartyFields, partnerFieldInput } from '@/components/admin/partner-firm-fields';
-import { Button } from '@/components/ui/button';
+import { AdminButton as Button } from '@/components/admin/ui';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -31,7 +32,7 @@ interface Member {
 
 type Pending = { kind: 'resend' | 'remove' | 'reset2fa' | 'suspend' | 'reactivate'; member?: Member };
 
-const panel = 'rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6';
+const panel = 'rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs';
 const roleLabel = { firm_admin: 'Firm admin', lawyer: 'Lawyer' } as const;
 const statusStyle = {
     active: 'bg-emerald-50 text-emerald-700',
@@ -116,57 +117,34 @@ export default function PartnerFirmShow({ firm, users }: { firm: Firm; users: Me
         <AdminLayout>
             <Head title={`${firm.name} — Partner firms`} />
 
-            <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
-                <Link
-                    href={route('admin.partner-firms.index')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
-                >
-                    <ArrowLeft className="size-4" /> Back to partner firms
-                </Link>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <div className="flex items-center gap-3">
-                            <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">{firm.name}</h1>
-                            <span
-                                className={cn(
-                                    'rounded-full px-2.5 py-0.5 text-[11px] font-bold',
-                                    firm.status === 'active' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
-                                )}
-                            >
-                                {firm.status === 'active' ? 'Active' : 'Suspended'}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-sm text-zinc-500">Added {firm.created_at}</p>
-                    </div>
-                    <Link
-                        href={route('admin.partner-work-orders.create', { firm: firm.id })}
-                        className="inline-flex h-9 items-center rounded-md border border-zinc-200 bg-white px-4 text-sm font-medium text-zinc-900 hover:bg-zinc-50"
-                    >
-                        Issue Work Order
-                    </Link>
-                    <Button
-                        variant={firm.status === 'active' ? 'outline' : 'default'}
-                        onClick={() => setPending({ kind: firm.status === 'active' ? 'suspend' : 'reactivate' })}
-                    >
-                        {firm.status === 'active' ? 'Suspend firm' : 'Reactivate firm'}
-                    </Button>
-                </div>
-
+            <AdminSurface
+                title={firm.name}
+                subtitle={`Added ${firm.created_at}`}
+                back={{ href: route('admin.partner-firms.index'), label: 'Back to partner firms' }}
+                actions={
+                    <>
+                        <AdminBadge tone={firm.status === 'active' ? 'green' : 'red'}>{firm.status === 'active' ? 'Active' : 'Suspended'}</AdminBadge>
+                        <Link
+                            href={route('admin.partner-work-orders.create', { firm: firm.id })}
+                            className="inline-flex items-center rounded-xl border border-zinc-200/80 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-700 shadow-2xs hover:bg-zinc-50"
+                        >
+                            Issue Work Order
+                        </Link>
+                        <Button
+                            variant={firm.status === 'active' ? 'outline' : 'default'}
+                            onClick={() => setPending({ kind: firm.status === 'active' ? 'suspend' : 'reactivate' })}
+                        >
+                            {firm.status === 'active' ? 'Suspend firm' : 'Reactivate firm'}
+                        </Button>
+                    </>
+                }
+            >
                 {(flash?.success || flash?.error || flash?.info) && (
-                    <p
-                        role="status"
-                        className={cn(
-                            'rounded-xl px-4 py-2.5 text-sm font-semibold',
-                            flash.error ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700',
-                        )}
-                    >
-                        {flash.success ?? flash.error ?? flash.info}
-                    </p>
+                    <AdminNotice tone={flash.error ? 'error' : 'success'}>{flash.success ?? flash.error ?? flash.info}</AdminNotice>
                 )}
 
                 <form onSubmit={saveDetails} className={cn(panel, 'space-y-5')}>
-                    <h2 className="text-sm font-bold text-zinc-950">Firm details</h2>
+                    <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Firm details</h2>
                     <div className="grid gap-5 sm:grid-cols-2">
                         <PartnerField id="d_name" label="Firm name" error={details.errors.name}>
                             <input
@@ -204,7 +182,7 @@ export default function PartnerFirmShow({ firm, users }: { firm: Firm; users: Me
                 </form>
 
                 <section className={panel}>
-                    <h2 className="text-sm font-bold text-zinc-950">Users</h2>
+                    <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Users</h2>
                     <div className="mt-4 overflow-x-auto">
                         <table className="w-full border-collapse text-left text-xs">
                             <thead className="border-b border-zinc-200/80">
@@ -313,16 +291,17 @@ export default function PartnerFirmShow({ firm, users }: { firm: Firm; users: Me
                             </PartnerField>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                            <select
-                                aria-label="Role"
+                            <AdminSelect
+                                compact
+                                ariaLabel="Role"
                                 value={newUser.data.role}
-                                onChange={(e) => newUser.setData('role', e.target.value)}
-                                className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
-                            >
-                                <option value="lawyer">Lawyer</option>
-                                <option value="firm_admin">Firm admin</option>
-                            </select>
-                            <label className="flex items-center gap-2 text-sm text-zinc-700">
+                                onChange={(v) => newUser.setData('role', v)}
+                                options={[
+                                    { value: 'lawyer', label: 'Lawyer' },
+                                    { value: 'firm_admin', label: 'Firm admin' },
+                                ]}
+                            />
+                            <label className="flex items-center gap-2 text-[13px] text-zinc-700">
                                 <input
                                     type="checkbox"
                                     checked={newUser.data.is_supervising_lawyer}
@@ -338,7 +317,7 @@ export default function PartnerFirmShow({ firm, users }: { firm: Firm; users: Me
                         </div>
                     </form>
                 </section>
-            </div>
+            </AdminSurface>
 
             <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
                 <DialogContent>
@@ -367,16 +346,17 @@ export default function PartnerFirmShow({ firm, users }: { firm: Firm; users: Me
                             />
                         </PartnerField>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                            <select
-                                aria-label="Role"
+                            <AdminSelect
+                                compact
+                                ariaLabel="Role"
                                 value={editUser.data.role}
-                                onChange={(e) => editUser.setData('role', e.target.value)}
-                                className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
-                            >
-                                <option value="lawyer">Lawyer</option>
-                                <option value="firm_admin">Firm admin</option>
-                            </select>
-                            <label className="flex items-center gap-2 text-sm text-zinc-700">
+                                onChange={(v) => editUser.setData('role', v)}
+                                options={[
+                                    { value: 'lawyer', label: 'Lawyer' },
+                                    { value: 'firm_admin', label: 'Firm admin' },
+                                ]}
+                            />
+                            <label className="flex items-center gap-2 text-[13px] text-zinc-700">
                                 <input
                                     type="checkbox"
                                     checked={editUser.data.is_supervising_lawyer}

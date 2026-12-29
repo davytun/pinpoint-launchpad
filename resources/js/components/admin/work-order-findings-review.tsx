@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { AdminButton as Button } from '@/components/admin/ui';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { router, useForm } from '@inertiajs/react';
@@ -85,13 +85,13 @@ export function WorkOrderFindingsReview({
     return (
         <>
             {redFlags.length > 0 && (
-                <section className="rounded-2xl border border-rose-200 bg-rose-50/60 p-5 sm:p-6">
-                    <h2 className="flex items-center gap-2 text-sm font-bold text-rose-900">
+                <section className="rounded-2xl border border-zinc-200/80 border-l-2 border-l-rose-500 bg-white p-5 shadow-2xs">
+                    <h2 className="flex items-center gap-2 text-xs font-bold tracking-wider text-rose-900 uppercase">
                         <Flag className="size-4" aria-hidden="true" /> Red flags ({redFlags.length})
                     </h2>
                     <ul className="mt-3 space-y-3">
                         {redFlags.map((f) => (
-                            <li key={f.id} className="text-sm text-rose-950">
+                            <li key={f.id} className="text-[13px] text-rose-950">
                                 <p className="font-semibold">
                                     {f.raised_at} · {f.raised_by ?? 'Firm user'}
                                     {f.matter ? ` · ${f.matter}` : ''}
@@ -114,10 +114,10 @@ export function WorkOrderFindingsReview({
                 </section>
             )}
 
-            <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-6">
+            <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 className="text-sm font-bold text-zinc-950">Findings</h2>
+                        <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Findings</h2>
                         <p className="mt-0.5 text-xs text-zinc-500">
                             {stateLabel[state]} · {recorded} of {findings.length} recorded · {signed} signed off
                             {submittedAt && state === 'submitted' ? ` · submitted ${submittedAt}` : ''}
@@ -138,14 +138,14 @@ export function WorkOrderFindingsReview({
                 </div>
 
                 {returnNote && state === 'in_progress' && (
-                    <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2.5 text-xs text-amber-900">Returned to the firm: {returnNote}</p>
+                    <p className="mt-3 border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">Returned to the firm: {returnNote}</p>
                 )}
 
                 <ul className="mt-4 divide-y divide-zinc-100">
                     {findings.map((f) => (
                         <li key={f.name} className="py-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm font-semibold text-zinc-900">
+                                <p className="text-[13px] font-semibold text-zinc-900">
                                     {f.name} <span className="font-normal text-zinc-400">· {f.dimension}</span>
                                 </p>
                                 {f.rating ? (
@@ -157,7 +157,7 @@ export function WorkOrderFindingsReview({
                                 )}
                             </div>
                             {f.finding && (
-                                <div className="mt-1.5 space-y-1 text-sm text-zinc-700">
+                                <div className="mt-1.5 space-y-1 text-[13px] text-zinc-700">
                                     <p>{f.finding}</p>
                                     <p className="text-xs text-zinc-500">Evidence: {f.evidence}</p>
                                     <p className="text-xs text-zinc-400">
@@ -185,7 +185,7 @@ export function WorkOrderFindingsReview({
                             rows={4}
                             maxLength={1000}
                             required
-                            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-950"
+                            className="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-[13px] text-zinc-950"
                         />
                         {returnForm.errors.note && (
                             <p role="alert" className="text-xs font-semibold text-rose-600">

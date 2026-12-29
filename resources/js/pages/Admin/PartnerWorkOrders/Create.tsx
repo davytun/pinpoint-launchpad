@@ -1,7 +1,8 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, LoaderCircle, X } from 'lucide-react';
+import { LoaderCircle, X } from 'lucide-react';
 import { type FormEvent, type KeyboardEvent, useState } from 'react';
 
+import { AdminSurface, AdminSelect } from '@/components/admin/ui';
 import { PartnerField, partnerFieldInput } from '@/components/admin/partner-firm-fields';
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
@@ -57,61 +58,38 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
         <AdminLayout>
             <Head title="Issue Work Order — Admin" />
 
-            <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:py-8">
-                <Link
-                    href={route('admin.partner-work-orders.index')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-600 transition-colors hover:text-zinc-950"
-                >
-                    <ArrowLeft className="size-4" /> Back to Work Orders
-                </Link>
-
-                <div className="mt-5 mb-6">
-                    <h1 className="text-2xl font-extrabold tracking-tight text-zinc-950">Issue Work Order</h1>
-                    <p className="mt-1 text-sm text-zinc-600">One order per firm and market. At Stage 3, issue a separate order for each market.</p>
-                </div>
-
+            <AdminSurface
+                title="Issue Work Order"
+                subtitle="One order per firm and market. At Stage 3, issue a separate order for each market."
+                back={{ href: route('admin.partner-work-orders.index'), label: 'Back to Work Orders' }}
+            >
                 <form
                     onSubmit={submit}
-                    className="space-y-5 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.03)] sm:p-7"
+                    className="space-y-5 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs"
                 >
                     <div className="grid gap-5 sm:grid-cols-2">
                         <PartnerField id="wo_client" label="Client" error={errors.founder_id} hint="Paid assessments only.">
-                            <select
+                            <AdminSelect
                                 id="wo_client"
+                                invalid={!!errors.founder_id}
                                 value={data.founder_id}
-                                onChange={(e) => pickFounder(e.target.value)}
-                                className={cls(errors.founder_id)}
-                                required
-                            >
-                                <option value="">Choose a client</option>
-                                {founders.map((f) => (
-                                    <option key={f.id} value={f.id}>
-                                        {f.company}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={pickFounder}
+                                options={[{ value: '', label: 'Choose a client' }, ...founders.map((f) => ({ value: f.id, label: f.company }))]}
+                            />
                         </PartnerField>
                         <PartnerField id="wo_firm" label="Partner firm" error={errors.partner_firm_id}>
-                            <select
+                            <AdminSelect
                                 id="wo_firm"
+                                invalid={!!errors.partner_firm_id}
                                 value={data.partner_firm_id}
-                                onChange={(e) => setData('partner_firm_id', e.target.value)}
-                                className={cls(errors.partner_firm_id)}
-                                required
-                            >
-                                <option value="">Choose a firm</option>
-                                {firms.map((f) => (
-                                    <option key={f.id} value={f.id}>
-                                        {f.name}
-                                        {f.is_related_party ? ' (related party)' : ''}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(v) => setData('partner_firm_id', v)}
+                                options={[{ value: '', label: 'Choose a firm' }, ...firms.map((f) => ({ value: f.id, label: `${f.name}${f.is_related_party ? ' (related party)' : ''}` }))]}
+                            />
                         </PartnerField>
                     </div>
 
                     {firm?.is_related_party && (
-                        <p role="note" className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
+                        <p role="note" className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">
                             This firm is a related party. The order is created <strong>held</strong> and stays hidden from the firm until you release
                             it, so the founder can be told first.
                         </p>
@@ -124,18 +102,13 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                             error={errors.stage}
                             hint={`Hours guide: about ${hours_guide[String(data.stage)]}h per market.`}
                         >
-                            <select
+                            <AdminSelect
                                 id="wo_stage"
-                                value={data.stage}
-                                onChange={(e) => setData('stage', Number(e.target.value))}
-                                className={cls(errors.stage)}
-                            >
-                                {[1, 2, 3].map((s) => (
-                                    <option key={s} value={s}>
-                                        {stageNames[s]}
-                                    </option>
-                                ))}
-                            </select>
+                                invalid={!!errors.stage}
+                                value={String(data.stage)}
+                                onChange={(v) => setData('stage', Number(v))}
+                                options={[1, 2, 3].map((s) => ({ value: String(s), label: stageNames[s] }))}
+                            />
                         </PartnerField>
                         <PartnerField id="wo_days" label="Target turnaround (days)" error={errors.target_turnaround_days}>
                             <input
@@ -215,37 +188,34 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                             />
                         </PartnerField>
                         <PartnerField id="wo_cur" label="Currency" error={errors.currency}>
-                            <select
+                            <AdminSelect
                                 id="wo_cur"
+                                invalid={!!errors.currency}
                                 value={data.currency}
-                                onChange={(e) => setData('currency', e.target.value)}
-                                className={cls(errors.currency)}
-                            >
-                                {['USD', 'NGN', 'GBP', 'EUR'].map((c) => (
-                                    <option key={c}>{c}</option>
-                                ))}
-                            </select>
+                                onChange={(v) => setData('currency', v)}
+                                options={['USD', 'NGN', 'GBP', 'EUR'].map((c) => ({ value: c, label: c }))}
+                            />
                         </PartnerField>
                     </div>
 
                     <div className="flex flex-col-reverse gap-3 border-t border-zinc-100 pt-5 sm:flex-row sm:justify-end">
                         <Link
                             href={route('admin.partner-work-orders.index')}
-                            className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
+                            className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-6 text-[13px] font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
                         >
                             Cancel
                         </Link>
                         <button
                             type="submit"
                             disabled={processing}
-                            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A54A5] px-6 text-sm font-bold text-white shadow-md shadow-[#3A54A5]/20 transition-colors hover:bg-[#2D4182] disabled:opacity-60"
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A54A5] px-6 text-[13px] font-bold text-white shadow-md shadow-[#3A54A5]/20 transition-colors hover:bg-[#2D4182] disabled:opacity-60"
                         >
                             {processing && <LoaderCircle className="size-4 animate-spin" />}
                             {processing ? 'Issuing…' : firm?.is_related_party ? 'Create held order' : 'Issue Work Order'}
                         </button>
                     </div>
                 </form>
-            </div>
+            </AdminSurface>
         </AdminLayout>
     );
 }

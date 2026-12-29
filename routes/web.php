@@ -564,6 +564,8 @@ Route::prefix('partner')->name('partner.')->group(function () {
     Route::get('/login', [PartnerAuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [PartnerAuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
     Route::post('/logout', [PartnerAuthController::class, 'logout'])->name('logout');
+    // Opening the logout address directly (refresh, back button, bookmark) goes to sign-in instead of a 405.
+    Route::get('/logout', fn () => redirect()->route('partner.login'));
 
     Route::get('/forgot-password', [PartnerAuthController::class, 'showForgotPassword'])->name('password.request');
     Route::post('/forgot-password', [PartnerAuthController::class, 'sendResetLink'])->middleware('throttle:3,1')->name('password.email');

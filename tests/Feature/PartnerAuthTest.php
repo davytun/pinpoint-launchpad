@@ -162,3 +162,7 @@ test('a partner can reset their password through the partners broker', function 
     partnerPasswordStep($partner, 'a-much-longer-passphrase-1')
         ->assertRedirect(route('partner.two-factor.challenge'));
 });
+
+test('opening the logout address directly goes to sign-in, not a 405', function () {
+    $this->get('/partner/logout')->assertRedirect(route('partner.login'));
+});

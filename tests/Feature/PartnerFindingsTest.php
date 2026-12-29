@@ -263,3 +263,14 @@ test('the admin page shows findings and flags', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('findings', 8)->has('red_flags', 1)->where('order.review_state', 'in_progress'));
 });
+
+test('the findings page opens once findings are saved, and marks a restricted one', function () {
+    $firm = PartnerFirm::factory()->create();
+    $partner = fndSignIn($firm, ['is_supervising_lawyer' => true]);
+    $order = PartnerWorkOrder::factory()->accepted()->create(['partner_firm_id' => $firm->getKey(), 'stage' => 1]);
+    fndSaveAll($order, $partner);
+
+    $this->get(route('partner.work-orders.findings.index', $order->id))->assertOk()->assertInertia(fn ($page) => $page
+        ->where('matters.0.finding.rating', 'verified')
+        ->where('matters.0.finding.is_restricted', false));
+});

@@ -31,7 +31,7 @@ class PartnerFindingController extends Controller
 
         $findings = $order->findings->keyBy('matter_key');
 
-        $matters = collect(LegalMatters::forStage($order->stage))->map(function (array $matter) use ($findings) {
+        $matters = collect(LegalMatters::forStage($order->stage))->map(function (array $matter) use ($findings, $order) {
             $finding = $findings->get($matter['key']);
 
             return [

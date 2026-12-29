@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PartnerUser;
 use App\Models\PartnerWorkOrder;
 use App\Models\User;
+use App\Support\LegalMatters;
 use App\Notifications\PartnerWorkOrderResponseNotification;
 use App\Support\PartnerAudit;
 use Illuminate\Http\RedirectResponse;
@@ -33,6 +34,12 @@ class PartnerWorkOrderController extends Controller
                         'viewable' => $row->isViewable(),
                     ])->values()
                 : [],
+            // What the firm can judge the work by before accepting. Counts only: no file names, no contents.
+            'matters' => collect(LegalMatters::forStage($order->stage))->map(fn (array $m) => ['name' => $m['name'], 'stage' => $m['stage']])->values(),
+            'document_summary' => [
+                'count' => $order->documents()->count(),
+                'pages' => (int) $order->documents()->sum('page_count'),
+            ],
             'memo' => $order->memoStatus(),
             'invoice' => [
                 'status' => $order->invoice_status,

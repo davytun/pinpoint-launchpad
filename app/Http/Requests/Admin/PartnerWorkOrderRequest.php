@@ -21,7 +21,7 @@ class PartnerWorkOrderRequest extends FormRequest
             'partner_firm_id' => ['required', 'string', Rule::exists('partner_firms', 'id')->where('status', 'active')],
             'founder_id' => ['required', 'string', Rule::exists('founders', 'id')],
             'stage' => ['required', 'integer', 'between:1,3'],
-            'scope' => ['required', 'string', 'max:2000'],
+            'scope' => ['required', 'string', 'min:30', 'max:2000'],
             'jurisdictions' => ['required', 'array', 'min:1', 'max:10'],
             'jurisdictions.*' => ['required', 'string', 'max:80'],
             'fee_amount' => ['required', 'integer', 'min:0', 'max:100000000'],
@@ -35,6 +35,7 @@ class PartnerWorkOrderRequest extends FormRequest
         return [
             'partner_firm_id.exists' => 'Choose an active partner firm.',
             'jurisdictions.required' => 'Add at least one jurisdiction.',
+            'scope.min' => 'Describe the scope in a sentence or two (at least 30 characters). The firm decides whether to accept from this.',
         ];
     }
 }

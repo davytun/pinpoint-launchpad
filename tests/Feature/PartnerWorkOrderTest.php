@@ -236,3 +236,33 @@ test('the admin create screen offers only paid assessments with a derived stage'
             ->where('founders.0.company', 'Paid Co')
             ->where('founders.0.stage', 3));
 });
+
+test('a one-word scope cannot be issued', function () {
+    $firm = PartnerFirm::factory()->create();
+    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+
+    $this->actingAs(woSuperadmin())->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['scope' => 'review']))
+        ->assertSessionHasErrors('scope');
+    expect(PartnerWorkOrder::count())->toBe(0);
+});
+
+test('before accepting, the firm sees the matters and a document count, but never file names', function () {
+    Storage::fake('local');
+    $firm = PartnerFirm::factory()->create();
+    woSignedIn($firm, ['role' => 'firm_admin']);
+    $order = PartnerWorkOrder::factory()->create(['partner_firm_id' => $firm->getKey(), 'stage' => 2]);
+    foreach ([3, 4] as $pages) {
+        $path = 'founder-documents/'.$order->founder_id.'/'.uniqid().'.pdf';
+        Storage::disk('local')->put($path, 'x');
+        $doc = App\Models\FounderDocument::create(['founder_id' => $order->founder_id, 'category' => 'customer_contracts', 'visibility' => 'data_room', 'original_filename' => 'secret-deal.pdf', 'stored_filename' => basename($path), 'file_path' => $path, 'file_size' => 1, 'mime_type' => 'application/pdf', 'extension' => 'pdf']);
+        $order->documents()->create(['founder_document_id' => $doc->id, 'page_count' => $pages, 'preflight_status' => 'ok']);
+    }
+
+    $response = $this->get(route('partner.work-orders.show', ['workOrder' => $order->getKey()]));
+    $response->assertOk()->assertInertia(fn ($page) => $page
+        ->where('document_summary', ['count' => 2, 'pages' => 7])
+        ->where('documents', [])
+        ->has('matters', count(App\Support\LegalMatters::forStage(2))));
+    expect($response->getContent())->not->toContain('secret-deal.pdf');
+});
+

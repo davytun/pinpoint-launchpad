@@ -51,6 +51,8 @@ interface DocumentRow {
 
 interface ShowProps {
     order: Order;
+    matters: { name: string; stage: number }[];
+    document_summary: { count: number; pages: number };
     can_respond: boolean;
     documents: DocumentRow[];
     access_ends_at: string | null;
@@ -63,6 +65,8 @@ interface ShowProps {
 
 export default function PartnerWorkOrderShow({
     order,
+    matters,
+    document_summary,
     can_respond,
     documents,
     access_ends_at,
@@ -126,6 +130,17 @@ export default function PartnerWorkOrderShow({
                         <Row label="Scope">
                             <p className="whitespace-pre-line">{order.scope}</p>
                         </Row>
+                        <Row label="Documents">
+                            {document_summary.count === 0 ? (
+                                <span className="text-zinc-500">None attached yet. Pinpoint adds them as the review goes on.</span>
+                            ) : (
+                                <>
+                                    {document_summary.count} {document_summary.count === 1 ? 'document' : 'documents'}
+                                    {document_summary.pages > 0 && `, ${document_summary.pages} ${document_summary.pages === 1 ? 'page' : 'pages'}`}
+                                    <span className="text-zinc-500"> · you can open them once you accept</span>
+                                </>
+                            )}
+                        </Row>
                         <Row label="Fee">
                             <span className="font-mono">
                                 {order.fee_amount.toLocaleString('en-GB')} {order.currency}
@@ -150,6 +165,20 @@ export default function PartnerWorkOrderShow({
                             </>
                         )}
                     </dl>
+                </PartnerCard>
+
+                <PartnerCard title={`Matters you will rate (${matters.length})`}>
+                    <ul className="grid gap-x-8 gap-y-1.5 text-[13px] text-zinc-800 sm:grid-cols-2">
+                        {matters.map((m) => (
+                            <li key={m.name} className="flex gap-2">
+                                <span className="mt-[7px] size-1 shrink-0 rounded-full bg-zinc-400" aria-hidden="true" />
+                                {m.name}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-3 text-xs text-zinc-500">
+                        Each matter gets a rating and a short finding of up to 40 words, then a supervising lawyer signs off.
+                    </p>
                 </PartnerCard>
 
                 {order.status === 'accepted' && (

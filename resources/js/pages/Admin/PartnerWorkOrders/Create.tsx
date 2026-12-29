@@ -162,7 +162,7 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                         id="wo_scope"
                         label="Scope"
                         error={errors.scope}
-                        hint="The matters the firm should review. The stage checklist is added automatically in a later step."
+                        hint="What the firm is being asked to do and anything unusual about this client. The firm decides whether to accept from this and the stage checklist, so be specific (at least 30 characters)."
                     >
                         <textarea
                             id="wo_scope"

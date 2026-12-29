@@ -41,7 +41,7 @@ test('issuing to a related-party firm holds the order and tells the founder', fu
     $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
 
     $this->actingAs(User::factory()->create(['role' => 'superadmin']))->post(route('admin.partner-work-orders.store'), [
-        'partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey(), 'stage' => 2, 'scope' => 'Review contracts.',
+        'partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey(), 'stage' => 2, 'scope' => 'Review the key contracts and the share register for this client.',
         'jurisdictions' => ['Nigeria'], 'fee_amount' => 900, 'currency' => 'USD', 'target_turnaround_days' => 12,
     ]);
 

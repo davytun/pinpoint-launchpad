@@ -111,6 +111,11 @@ class AssessmentService
             return null;
         }
 
+        // A superadmin can fix the rating of an answer; otherwise it follows the answer's rank.
+        if (in_array($chosen['assessment_rating'] ?? null, ['verified', 'minor_gap', 'material_gap'], true)) {
+            return $chosen['assessment_rating'];
+        }
+
         return match ($ranked->search($chosen['points'] ?? 0)) {
             0 => 'verified',
             1 => 'minor_gap',

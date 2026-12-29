@@ -2,7 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle, Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
-import { AdminButton as Button, AdminNotice, AdminSelect, AdminSurface } from '@/components/admin/ui';
+import { AdminBadge, AdminCard, AdminNotice, AdminSelect, AdminSurface, AdminButton as Button } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 
 interface Summary {
@@ -61,6 +61,7 @@ interface PageProps {
     overrides: Override[];
     rating_options: Record<string, string>;
     founder: { id: string; company: string };
+    submission: { completed_at: string | null; completed_by: string | null; can_change: boolean };
     assessment: Summary;
     matters: { key: string; name: string; dimension: string; rating: string | null }[];
     extras: { label: string; rating: string }[];
@@ -72,7 +73,22 @@ interface PageProps {
 
 const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings', self_scan: 'Founder Self-Scan' };
 
-export default function AssessmentShow({ report, hold, rows, overrides, rating_options, founder, assessment, matters, extras, max_extras, ratings, sources, editable }: PageProps) {
+export default function AssessmentShow({
+    report,
+    hold,
+    rows,
+    overrides,
+    rating_options,
+    founder,
+    submission,
+    assessment,
+    matters,
+    extras,
+    max_extras,
+    ratings,
+    sources,
+    editable,
+}: PageProps) {
     const { flash, errors } = usePage<{ flash: { success?: string }; errors: Record<string, string> }>().props;
     const form = useForm<{ ratings: Record<string, string>; extras: { label: string; rating: string }[] }>({
         ratings: Object.fromEntries(matters.map((m) => [m.key, m.rating ?? ''])),
@@ -124,28 +140,80 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
             >
                 {flash?.success && <AdminNotice tone="success">{flash.success}</AdminNotice>}
                 {errors?.general && <AdminNotice tone="error">{errors.general}</AdminNotice>}
+
+                <AdminCard
+                    title="Document submission"
+                    tone={submission.completed_at ? 'default' : 'attention'}
+                    badge={
+                        <AdminBadge tone={submission.completed_at ? 'green' : 'amber'}>
+                            {submission.completed_at ? 'Complete' : 'Not confirmed'}
+                        </AdminBadge>
+                    }
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[13px] text-zinc-600">
+                            {submission.completed_at
+                                ? `Confirmed complete ${new Date(submission.completed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${submission.completed_by ? ` by ${submission.completed_by}` : ''}. Work Orders can be issued.`
+                                : 'Check that the founder has uploaded everything, then confirm. Work Orders cannot be issued until you do.'}
+                        </p>
+                        {submission.can_change &&
+                            (submission.completed_at ? (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.delete(route('admin.founders.submission.destroy', { founder: founder.id }), { preserveScroll: true })
+                                    }
+                                >
+                                    Reopen
+                                </Button>
+                            ) : (
+                                <Button
+                                    size="sm"
+                                    onClick={() =>
+                                        router.post(route('admin.founders.submission.store', { founder: founder.id }), {}, { preserveScroll: true })
+                                    }
+                                >
+                                    Confirm submission complete
+                                </Button>
+                            ))}
+                    </div>
+                </AdminCard>
                 {assessment.on_hold && (
-                    <section role="note" className="space-y-3 rounded-2xl border border-zinc-200/80 border-l-2 border-l-amber-500 bg-white p-5 shadow-2xs">
+                    <section
+                        role="note"
+                        className="space-y-3 rounded-2xl border border-l-2 border-zinc-200/80 border-l-amber-500 bg-white p-5 shadow-2xs"
+                    >
                         <h2 className="text-xs font-bold tracking-wider text-amber-900 uppercase">
                             {hold.state === 'awaiting_founder' ? 'On hold: waiting for the founder' : 'On hold: red flag'}
-                            {hold.restricted && <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700">Restricted</span>}
+                            {hold.restricted && (
+                                <span className="ml-2 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] text-rose-700">Restricted</span>
+                            )}
                         </h2>
                         {hold.restricted && (
-                            <p className="text-xs text-amber-900">The firm marked a flag as restricted (fraud, sanctions or AML). Handle it through compliance only.</p>
+                            <p className="text-xs text-amber-900">
+                                The firm marked a flag as restricted (fraud, sanctions or AML). Handle it through compliance only.
+                            </p>
                         )}
                         {hold.state === 'on_hold' && (
-                            <p className="text-[13px] text-amber-900">The report stays on hold until two different superadmins record the same decision.</p>
+                            <p className="text-[13px] text-amber-900">
+                                The report stays on hold until two different superadmins record the same decision.
+                            </p>
                         )}
                         {hold.decisions.map((d, i) => (
                             <p key={i} className="rounded-lg bg-white px-3 py-2 text-[13px] text-zinc-700">
-                                <span className="font-semibold">{d.by}</span>: {d.decision}. {d.reason} <span className="text-xs text-zinc-400">{d.at}</span>
+                                <span className="font-semibold">{d.by}</span>: {d.decision}. {d.reason}{' '}
+                                <span className="text-xs text-zinc-400">{d.at}</span>
                             </p>
                         ))}
                         {hold.can_decide && (
                             <form
                                 onSubmit={(e) => {
                                     e.preventDefault();
-                                    holdForm.post(route('admin.founders.assessment.hold.store', { founder: founder.id }), { preserveScroll: true, onSuccess: () => holdForm.reset() });
+                                    holdForm.post(route('admin.founders.assessment.hold.store', { founder: founder.id }), {
+                                        preserveScroll: true,
+                                        onSuccess: () => holdForm.reset(),
+                                    });
                                 }}
                                 className="space-y-2"
                             >
@@ -153,7 +221,10 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                     ariaLabel="Decision"
                                     value={holdForm.data.decision}
                                     onChange={(v) => holdForm.setData('decision', v)}
-                                    options={[{ value: '', label: `Record your decision (round ${hold.round})` }, ...Object.entries(hold.options).map(([value, label]) => ({ value, label }))]}
+                                    options={[
+                                        { value: '', label: `Record your decision (round ${hold.round})` },
+                                        ...Object.entries(hold.options).map(([value, label]) => ({ value, label })),
+                                    ]}
                                 />
                                 <textarea
                                     aria-label="Reason"
@@ -207,7 +278,7 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                 </section>
 
                 {overrides.some((o) => o.status === 'pending') && (
-                    <section className="space-y-3 rounded-2xl border border-zinc-200/80 border-l-2 border-l-amber-500 bg-white p-5 shadow-2xs">
+                    <section className="space-y-3 rounded-2xl border border-l-2 border-zinc-200/80 border-l-amber-500 bg-white p-5 shadow-2xs">
                         <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Changes waiting for approval</h2>
                         {overrides
                             .filter((o) => o.status === 'pending')
@@ -230,7 +301,12 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                                     placeholder="Why is this rejected?"
                                                     className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 shadow-2xs focus:border-zinc-400 focus:outline-none"
                                                 />
-                                                <Button size="sm" variant="outline" disabled={!rejectNote.trim()} onClick={() => decide(o.id, false, rejectNote)}>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={!rejectNote.trim()}
+                                                    onClick={() => decide(o.id, false, rejectNote)}
+                                                >
                                                     Confirm reject
                                                 </Button>
                                             </div>
@@ -280,7 +356,9 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                             <td className="py-2 pr-3 font-semibold text-zinc-900">
                                                 {r.rating_label}
                                                 <span className="ml-1 text-xs font-normal text-zinc-400">{r.points}</span>
-                                                {r.original_label && <span className="ml-1 text-xs font-normal text-zinc-400">(was {r.original_label})</span>}
+                                                {r.original_label && (
+                                                    <span className="ml-1 text-xs font-normal text-zinc-400">(was {r.original_label})</span>
+                                                )}
                                             </td>
                                             <td className="py-2 text-right">
                                                 {r.pending && <span className="text-xs font-semibold text-amber-700">Change pending</span>}
@@ -313,7 +391,10 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                 ariaLabel="New rating"
                                 value={overrideForm.data.to_rating}
                                 onChange={(v) => overrideForm.setData('to_rating', v)}
-                                options={[{ value: '', label: 'Choose a rating' }, ...Object.entries(rating_options).map(([value, label]) => ({ value, label }))]}
+                                options={[
+                                    { value: '', label: 'Choose a rating' },
+                                    ...Object.entries(rating_options).map(([value, label]) => ({ value, label })),
+                                ]}
                             />
                             <textarea
                                 aria-label="Reason"
@@ -343,7 +424,10 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                 <section className="rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
                     <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Report</h2>
                     {report.open ? (
-                        <Link href={route('admin.reports.show', { report: report.open })} className="mt-2 inline-block text-[13px] font-semibold text-[#3A54A5] hover:underline">
+                        <Link
+                            href={route('admin.reports.show', { report: report.open })}
+                            className="mt-2 inline-block text-[13px] font-semibold text-[#3A54A5] hover:underline"
+                        >
                             Open the report in progress
                         </Link>
                     ) : report.blockers.length > 0 ? (
@@ -379,7 +463,10 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                     disabled={!editable}
                                     value={form.data.ratings[m.key]}
                                     onChange={(v) => form.setData('ratings', { ...form.data.ratings, [m.key]: v })}
-                                    options={[{ value: '', label: 'Not rated' }, ...Object.entries(ratings).map(([value, label]) => ({ value, label }))]}
+                                    options={[
+                                        { value: '', label: 'Not rated' },
+                                        ...Object.entries(ratings).map(([value, label]) => ({ value, label })),
+                                    ]}
                                 />
                             </div>
                         ))}
@@ -394,7 +481,12 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                     aria-label={`Metric ${i + 1} name`}
                                     value={x.label}
                                     disabled={!editable}
-                                    onChange={(e) => form.setData('extras', form.data.extras.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)))}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'extras',
+                                            form.data.extras.map((y, j) => (j === i ? { ...y, label: e.target.value } : y)),
+                                        )
+                                    }
                                     className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-900 shadow-2xs focus:border-zinc-400 focus:outline-none"
                                     placeholder="Metric name"
                                 />
@@ -403,14 +495,24 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                                     ariaLabel={`Metric ${i + 1} rating`}
                                     disabled={!editable}
                                     value={x.rating}
-                                    onChange={(v) => form.setData('extras', form.data.extras.map((y, j) => (j === i ? { ...y, rating: v } : y)))}
+                                    onChange={(v) =>
+                                        form.setData(
+                                            'extras',
+                                            form.data.extras.map((y, j) => (j === i ? { ...y, rating: v } : y)),
+                                        )
+                                    }
                                     options={Object.entries(ratings).map(([value, label]) => ({ value, label }))}
                                 />
                                 <button
                                     type="button"
                                     aria-label="Remove metric"
                                     disabled={!editable}
-                                    onClick={() => form.setData('extras', form.data.extras.filter((_, j) => j !== i))}
+                                    onClick={() =>
+                                        form.setData(
+                                            'extras',
+                                            form.data.extras.filter((_, j) => j !== i),
+                                        )
+                                    }
                                     className="rounded-md p-1.5 text-zinc-400 hover:text-zinc-900"
                                 >
                                     <X className="size-4" />
@@ -418,7 +520,12 @@ export default function AssessmentShow({ report, hold, rows, overrides, rating_o
                             </div>
                         ))}
                         {form.data.extras.length < max_extras && editable && (
-                            <Button type="button" variant="outline" size="sm" onClick={() => form.setData('extras', [...form.data.extras, { label: '', rating: 'verified' }])}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => form.setData('extras', [...form.data.extras, { label: '', rating: 'verified' }])}
+                            >
                                 <Plus data-icon="inline-start" /> Add metric
                             </Button>
                         )}

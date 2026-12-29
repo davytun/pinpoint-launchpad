@@ -1,3 +1,4 @@
+import { AdminSelect } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 import { cn } from '@/lib/utils';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -13,20 +14,30 @@ interface Question {
     sub_text: string | null;
     points: number;
     is_active: boolean;
+    options: { letter: string; text: string; assessment_rating?: string | null }[] | null;
 }
 
 interface PageProps {
     question: Question;
+    can_map_scores: boolean;
 }
+
+const SCORE_CHOICES = [
+    { value: '', label: 'Automatic (by rank)' },
+    { value: 'verified', label: 'Verified (100)' },
+    { value: 'minor_gap', label: 'Minor gap (65)' },
+    { value: 'material_gap', label: 'Material gap (25)' },
+];
 
 // ─── Page ───────────────────────────────────────────────────────────────────────
 
-export default function AdminQuestionsEdit({ question }: PageProps) {
+export default function AdminQuestionsEdit({ question, can_map_scores }: PageProps) {
     const form = useForm({
         question_text: question.question_text,
         sub_text: question.sub_text ?? '',
         points: question.points,
         is_active: question.is_active,
+        score_map: Object.fromEntries((question.options ?? []).map((o) => [o.letter, o.assessment_rating ?? ''])) as Record<string, string>,
     });
 
     function submit(e: React.FormEvent) {
@@ -133,6 +144,31 @@ export default function AdminQuestionsEdit({ question }: PageProps) {
                                     />
                                 </button>
                             </div>
+
+                            {can_map_scores && (question.options ?? []).length > 0 && (
+                                <div className="space-y-3">
+                                    <div>
+                                        <p className="text-sm font-bold text-zinc-900">Self-Scan score</p>
+                                        <p className="text-xs font-medium text-zinc-500">
+                                            The rating each answer earns in a paid assessment. Automatic uses the answer&apos;s rank (best 100, next
+                                            65, rest 25).
+                                        </p>
+                                    </div>
+                                    {(question.options ?? []).map((o) => (
+                                        <div key={o.letter} className="grid items-center gap-3 sm:grid-cols-[1fr_12rem]">
+                                            <p className="text-[13px] text-zinc-700">
+                                                <span className="font-bold">{o.letter}.</span> {o.text}
+                                            </p>
+                                            <AdminSelect
+                                                ariaLabel={`Self-Scan score for answer ${o.letter}`}
+                                                value={form.data.score_map[o.letter] ?? ''}
+                                                onChange={(v) => form.setData('score_map', { ...form.data.score_map, [o.letter]: v })}
+                                                options={SCORE_CHOICES}
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
 
                             {/* Divider */}
                             <div className="h-px bg-zinc-200" />

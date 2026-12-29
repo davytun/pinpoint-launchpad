@@ -47,6 +47,7 @@ class PartnerWorkOrderController extends Controller
     {
         $founders = Founder::query()
             ->whereNotNull('payment_id')
+            ->whereNotNull('submission_completed_at')
             ->with('payment:id,tier')
             ->orderBy('company_name')
             ->get(['id', 'company_name', 'payment_id'])

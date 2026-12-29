@@ -56,7 +56,7 @@ test('issuing a work order notifies the firm without client details', function (
     $firm = PartnerFirm::factory()->create();
     $admin = PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
     $lawyer = PartnerUser::factory()->create(['partner_firm_id' => $firm->getKey()]);
-    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
 
     $this->actingAs(woSuperadmin())->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder))
         ->assertRedirect();
@@ -75,7 +75,7 @@ test('orders for related-party firms are held and hidden until released', functi
     Notification::fake();
     $firm = PartnerFirm::factory()->relatedParty()->create();
     PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
-    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
     $admin = woSuperadmin();
 
     $this->actingAs($admin)->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder));
@@ -96,7 +96,7 @@ test('orders for related-party firms are held and hidden until released', functi
 
 test('validation rejects suspended firms and missing jurisdictions', function () {
     $firm = PartnerFirm::factory()->suspended()->create();
-    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
 
     $this->actingAs(woSuperadmin())->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['jurisdictions' => []]))
         ->assertSessionHasErrors(['partner_firm_id', 'jurisdictions']);
@@ -217,7 +217,7 @@ test('cancelling removes the firms access immediately', function () {
     $this->post(route('admin.partner-work-orders.cancel', $order), ['reason' => 'again'])->assertSessionHasErrors('general');
 });
 
-test('the admin create screen offers only paid assessments with a derived stage', function () {
+test('the admin create screen offers only paid assessments with a confirmed submission and a derived stage', function () {
     $paid = Payment::create([
         'user_id' => User::factory()->create()->id,
         'customer_email' => 'p@x.test',
@@ -227,7 +227,8 @@ test('the admin create screen offers only paid assessments with a derived stage'
         'currency' => 'USD',
         'paid_at' => now(),
     ]);
-    Founder::create(['email' => 'paid@x.test', 'company_name' => 'Paid Co', 'payment_id' => $paid->id]);
+    tap(Founder::create(['email' => 'paid@x.test', 'company_name' => 'Paid Co', 'payment_id' => $paid->id]), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
+    Founder::create(['email' => 'unconfirmed@x.test', 'company_name' => 'Unconfirmed Co', 'payment_id' => $paid->id]);
     Founder::create(['email' => 'free@x.test', 'company_name' => 'Free Co']);
 
     $this->actingAs(woSuperadmin())->get(route('admin.partner-work-orders.create'))
@@ -239,7 +240,7 @@ test('the admin create screen offers only paid assessments with a derived stage'
 
 test('a one-word scope cannot be issued', function () {
     $firm = PartnerFirm::factory()->create();
-    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
 
     $this->actingAs(woSuperadmin())->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['scope' => 'review']))
         ->assertSessionHasErrors('scope');
@@ -264,5 +265,34 @@ test('before accepting, the firm sees the matters and a document count, but neve
         ->where('documents', [])
         ->has('matters', count(App\Support\LegalMatters::forStage(2))));
     expect($response->getContent())->not->toContain('secret-deal.pdf');
+});
+
+test('a Work Order cannot be issued until the submission is confirmed complete', function () {
+    $firm = PartnerFirm::factory()->create();
+    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+
+    $this->actingAs(woSuperadmin())->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder))->assertSessionHasErrors('founder_id');
+    expect(PartnerWorkOrder::count())->toBe(0);
+
+    $this->post(route('admin.founders.submission.store', $founder))->assertRedirect();
+    expect($founder->fresh()->submission_completed_at)->not->toBeNull()
+        ->and(App\Models\AuditLog::where('event', 'admin.submission.completed')->exists())->toBeTrue();
+
+    $this->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder))->assertSessionHasNoErrors();
+    expect(PartnerWorkOrder::count())->toBe(1);
+
+    // Reopening blocks the next order, and is logged.
+    $this->delete(route('admin.founders.submission.destroy', $founder))->assertRedirect();
+    expect($founder->fresh()->submission_completed_at)->toBeNull()
+        ->and(App\Models\AuditLog::where('event', 'admin.submission.reopened')->exists())->toBeTrue();
+    $this->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder))->assertSessionHasErrors('founder_id');
+});
+
+test('only a superadmin can confirm or reopen a submission', function () {
+    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $analyst = User::factory()->create(['role' => 'analyst']);
+
+    $this->actingAs($analyst)->post(route('admin.founders.submission.store', $founder))->assertForbidden();
+    expect($founder->fresh()->submission_completed_at)->toBeNull();
 });
 

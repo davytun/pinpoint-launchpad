@@ -21,7 +21,7 @@ function rpHeld(?Founder $founder = null, ?PartnerFirm $firm = null): PartnerWor
 {
     $firm ??= PartnerFirm::factory()->relatedParty('Owned by a Pinpoint director.')->create();
     PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
-    $founder ??= Founder::create(['email' => 'f'.uniqid().'@x.test', 'company_name' => 'Acme Ltd']);
+    $founder ??= tap(Founder::create(['email' => 'f'.uniqid().'@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
 
     $order = PartnerWorkOrder::factory()->held()->create(['partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey()]);
     app(RelatedPartyDisclosure::class)->disclose($order);
@@ -38,7 +38,7 @@ test('business days skip weekends', function () {
 test('issuing to a related-party firm holds the order and tells the founder', function () {
     Notification::fake();
     $firm = PartnerFirm::factory()->relatedParty()->create();
-    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
 
     $this->actingAs(User::factory()->create(['role' => 'superadmin']))->post(route('admin.partner-work-orders.store'), [
         'partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey(), 'stage' => 2, 'scope' => 'Review the key contracts and the share register for this client.',

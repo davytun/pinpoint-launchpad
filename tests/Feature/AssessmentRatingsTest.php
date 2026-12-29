@@ -178,3 +178,31 @@ test('only analysts and superadmins can use the assessment page, and a final ass
     $this->get(route('admin.founders.assessment.show', $founder))->assertInertia(fn ($page) => $page->where('assessment.version', 2));
     expect(Assessment::where('status', 'final')->count())->toBe(1);
 });
+
+test('a chosen Self-Scan rating overrides the rank, and only a superadmin can set it', function () {
+    $options = [
+        ['letter' => 'A', 'text' => 'a', 'points' => 0],
+        ['letter' => 'B', 'text' => 'b', 'points' => 3, 'assessment_rating' => 'material_gap'],
+    ];
+    $service = app(App\Services\AssessmentService::class);
+    expect($service->selfScanRating($options, 'B'))->toBe('material_gap')
+        ->and($service->selfScanRating($options, 'A'))->toBe('minor_gap');
+
+    $question = App\Models\DiagnosticQuestion::create([
+        'pillar' => 'agility', 'question_text' => 'Q?', 'order' => 99, 'is_active' => true,
+        'options' => [['letter' => 'A', 'text' => 'a', 'points' => 0], ['letter' => 'B', 'text' => 'b', 'points' => 3]],
+    ]);
+    $payload = ['question_text' => 'Q?', 'sub_text' => null, 'points' => 1, 'is_active' => true];
+
+    $this->actingAs(App\Models\User::factory()->create(['role' => 'analyst']))
+        ->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['B' => 'verified']])->assertRedirect();
+    expect($question->fresh()->options[1])->not->toHaveKey('assessment_rating');
+
+    $this->actingAs(App\Models\User::factory()->create(['role' => 'superadmin']))
+        ->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['A' => 'minor_gap', 'B' => '']])->assertRedirect();
+    expect($question->fresh()->options[0]['assessment_rating'])->toBe('minor_gap')
+        ->and($question->fresh()->options[1])->not->toHaveKey('assessment_rating');
+
+    $this->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['A' => 'bogus']])->assertSessionHasErrors('score_map.A');
+});
+

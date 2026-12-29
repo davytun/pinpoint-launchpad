@@ -68,7 +68,7 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                     className="space-y-5 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs"
                 >
                     <div className="grid gap-5 sm:grid-cols-2">
-                        <PartnerField id="wo_client" label="Client" error={errors.founder_id} hint="Paid assessments only.">
+                        <PartnerField id="wo_client" label="Client" error={errors.founder_id} hint="Paid assessments whose submission has been confirmed complete (Assessment ratings page).">
                             <AdminSelect
                                 id="wo_client"
                                 invalid={!!errors.founder_id}

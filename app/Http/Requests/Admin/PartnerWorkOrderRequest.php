@@ -19,7 +19,7 @@ class PartnerWorkOrderRequest extends FormRequest
     {
         return [
             'partner_firm_id' => ['required', 'string', Rule::exists('partner_firms', 'id')->where('status', 'active')],
-            'founder_id' => ['required', 'string', Rule::exists('founders', 'id')],
+            'founder_id' => ['required', 'string', Rule::exists('founders', 'id')->whereNotNull('submission_completed_at')],
             'stage' => ['required', 'integer', 'between:1,3'],
             'scope' => ['required', 'string', 'min:30', 'max:2000'],
             'jurisdictions' => ['required', 'array', 'min:1', 'max:10'],
@@ -33,6 +33,7 @@ class PartnerWorkOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'founder_id.exists' => 'Confirm this company\'s submission is complete first (Assessment ratings page), then issue the Work Order.',
             'partner_firm_id.exists' => 'Choose an active partner firm.',
             'jurisdictions.required' => 'Add at least one jurisdiction.',
             'scope.min' => 'Describe the scope in a sentence or two (at least 30 characters). The firm decides whether to accept from this.',

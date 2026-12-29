@@ -36,6 +36,11 @@ class AssessmentRatingController extends Controller
 
         return Inertia::render('Admin/Assessments/Show', [
             'founder' => ['id' => $founder->id, 'company' => $founder->company_name ?? $founder->email],
+            'submission' => [
+                'completed_at' => $founder->submission_completed_at?->toIso8601String(),
+                'completed_by' => $founder->submission_completed_by ? \App\Models\User::whereKey($founder->submission_completed_by)->value('name') : null,
+                'can_change' => $request->user()->role === 'superadmin',
+            ],
             'assessment' => $this->summary($assessment->refresh(), $this->concealed($request, $assessment)),
             'hold' => $this->hold($request, $assessment),
             'report' => [

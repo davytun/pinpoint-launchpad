@@ -524,11 +524,9 @@ Last updated: 2026-12-28
 | Property | Class |
 | --- | --- |
 | Staff panel | `AdminSurface` and `AdminCard` (see Admin kit above) |
-| Founder panel | `rounded-2xl border border-zinc-200/80 bg-white p-5 sm:p-6` (no shadow, matches the founder dashboard) |
-| Investor page | `main min-h-screen bg-stone-50`, sections separated by `border-t border-zinc-200 pt-5`, no cards |
-| Section body | `text-sm text-zinc-700`; lists `space-y-2` / `list-decimal pl-5`; helper `text-xs text-zinc-500` |
-| Status text | `text-[#3A54A5] font-semibold` (staff), plain wording for founders |
-| Founder buttons | plain `rounded-lg bg-zinc-950 px-4 py-2 text-[13px] font-semibold text-white` / outline `border-zinc-300 bg-white text-zinc-900` |
+| Founder page | Same shell as the founder dashboard: grey eyebrow, `font-display` title, no card boxes. Sections are flat: `text-[15px] font-semibold` heading, `border-t border-zinc-100` divider, rows `divide-y divide-zinc-100` |
+| Founder callout bands | Dashboard card style, borderless: `rounded-2xl px-5 py-5 sm:px-6 sm:py-6` with `bg-[#3A54A5]/[0.07]` (act), `bg-[#F0F2F8]` (wait) or `bg-amber-50/90` (related-party notice); title `text-[1.125rem] font-semibold`, body `text-[14px] text-zinc-600` |
+| Founder buttons | primary `min-h-11 rounded-xl bg-[#3A54A5] px-5 text-[13px] font-semibold text-white hover:bg-[#2D4182]` (amber-900 inside the amber band); secondary `border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400`. Dropdowns use the shadcn `Select`, never a native select |
 
 **Pattern notes:**
 Use `ReportSection` for any place a report section is shown, so staff, founder and investor stay identical. Founder and investor pages never show the source label (Platform, Calculated, Firm form, Analyst, Fixed); only staff do.

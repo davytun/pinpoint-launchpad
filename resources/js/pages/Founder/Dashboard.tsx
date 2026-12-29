@@ -275,32 +275,46 @@ export default function FounderDashboard({
                     )}
 
                     {report_state !== 'none' && (
-                        <section className="rounded-2xl border border-zinc-200/80 bg-white p-5">
-                            <p className="text-[13px] text-zinc-500">Your assessment report</p>
-                            <h2 className="mt-1 text-[1.1rem] font-semibold tracking-tight text-zinc-950">
-                                {report_state === 'in_progress' ? 'Your report is in progress' : report_state === 'review' ? 'Your draft report is ready to review' : 'Your report is final'}
-                            </h2>
-                            {report_state !== 'in_progress' && (
-                                <Link href={route('founder.report.show')} className="mt-2 inline-block text-[13px] font-semibold text-[#3A54A5] hover:underline">
-                                    {report_state === 'review' ? 'Read and respond' : 'Open your report'}
-                                </Link>
-                            )}
+                        <section className={cn('rounded-2xl px-5 py-5 sm:px-6 sm:py-6', report_state === 'review' ? 'bg-[#3A54A5]/[0.07]' : 'bg-[#F0F2F8]')}>
+                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="max-w-xl min-w-0">
+                                    <h2 className="text-[1.125rem] font-semibold tracking-tight text-zinc-950">
+                                        {report_state === 'in_progress' ? 'Your report is in progress' : report_state === 'review' ? 'Your draft report is ready to review' : 'Your report is final'}
+                                    </h2>
+                                    <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">
+                                        {report_state === 'in_progress'
+                                            ? 'We will tell you as soon as it is ready for you to read.'
+                                            : report_state === 'review'
+                                              ? 'Read it and tell us about any factual errors before it is finalised.'
+                                              : 'You can read it, download the PDF and choose which investors see it.'}
+                                    </p>
+                                </div>
+                                {report_state !== 'in_progress' && (
+                                    <Link
+                                        href={route('founder.report.show')}
+                                        className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-[#3A54A5] px-5 text-[13px] font-semibold text-white transition-colors hover:bg-[#2D4182]"
+                                    >
+                                        {report_state === 'review' ? 'Read and respond' : 'Open your report'}
+                                    </Link>
+                                )}
+                            </div>
                         </section>
                     )}
 
                     {legal_review_disclosures.map((d) => (
-                        <section key={d.id} id="legal-review-disclosure" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
-                            <p className="text-[13px] text-amber-800">A note about your legal review</p>
-                            <h2 className="mt-1 text-[1.1rem] font-semibold tracking-tight text-zinc-950">
-                                {d.firm_name ?? 'The proposed law firm'} is related to Pinpoint
-                            </h2>
-                            <p className="mt-2 text-[14px] leading-relaxed text-zinc-700">
-                                Your assessment includes a review of legal documents by an independent law firm. The firm proposed for you is related to
-                                Pinpoint{d.relationship ? `: ${d.relationship}` : '.'} You can carry on with this firm, or ask us for a different one.
-                            </p>
+                        <section key={d.id} id="legal-review-disclosure" className="rounded-2xl bg-amber-50/90 px-5 py-5 sm:px-6 sm:py-6">
+                            <div className="max-w-xl">
+                                <h2 className="text-[1.125rem] font-semibold tracking-tight text-zinc-950">
+                                    {d.firm_name ?? 'The proposed law firm'} is related to Pinpoint
+                                </h2>
+                                <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">
+                                    Your assessment includes a review of legal documents by an independent law firm. The firm proposed for you is related to
+                                    Pinpoint{d.relationship ? `: ${d.relationship}` : '.'} You can carry on with this firm, or ask us for a different one.
+                                </p>
+                            </div>
                             {d.response === null ? (
                                 <>
-                                    <p className="mt-2 text-[13px] text-zinc-600">
+                                    <p className="mt-3 text-[13px] text-zinc-600">
                                         If we do not hear from you{d.respond_by ? ` by ${d.respond_by}` : ''}, we will go ahead with this firm.
                                     </p>
                                     <div className="mt-4 flex flex-wrap gap-2">
@@ -309,7 +323,7 @@ export default function FounderDashboard({
                                             onClick={() =>
                                                 router.post(route('founder.legal-review.respond', { order: d.id }), { response: 'proceed' }, { preserveScroll: true })
                                             }
-                                            className="rounded-lg bg-zinc-950 px-4 py-2 text-[13px] font-semibold text-white"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-900 px-5 text-[13px] font-semibold text-white transition-colors hover:bg-amber-800"
                                         >
                                             Continue with this firm
                                         </button>
@@ -322,14 +336,14 @@ export default function FounderDashboard({
                                                     { preserveScroll: true },
                                                 )
                                             }
-                                            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-[13px] font-semibold text-zinc-900"
+                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-5 text-[13px] font-medium text-zinc-700 transition-colors hover:border-zinc-400"
                                         >
                                             Ask for a different firm
                                         </button>
                                     </div>
                                 </>
                             ) : (
-                                <p className="mt-2 text-[13px] font-medium text-zinc-700">
+                                <p className="mt-3 text-[13px] font-medium text-zinc-700">
                                     {d.response === 'different_firm'
                                         ? 'You asked for a different firm. We will arrange one and update you.'
                                         : 'Thank you. The legal review will go ahead.'}

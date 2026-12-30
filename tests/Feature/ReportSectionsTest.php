@@ -96,22 +96,20 @@ test('an ordinary red flag is shown, and the summary must name it', function () 
     expect($builder->issues($report))->toBe([]);
 });
 
-test('the firm is named only when it is related to Pinpoint, unless the setting says otherwise', function () {
+test('the law firm is never named to the founder, even when related or in a report saved earlier', function () {
     [$plain] = rsReport();
     [$related] = rsReport(PartnerFirm::factory()->relatedParty()->create(['name' => 'Kin Law']));
     $builder = app(ReportBuilder::class);
 
-    expect($builder->founderView($plain)['cover']['auto']['legal_review_firm'])->toBeNull()
-        ->and(json_encode($builder->founderView($plain)))->not->toContain('Adeyemi')
-        ->and($builder->founderView($related)['cover']['auto']['legal_review_firm'])->toBe('Kin Law');
+    expect(json_encode($builder->founderView($plain)))->not->toContain('Adeyemi')
+        ->and(json_encode($builder->founderView($related)))->not->toContain('Kin Law');
 
-    config(['report.name_firm' => 'always']);
-    $builder->build($plain->fresh());
-    expect($builder->founderView($plain->fresh())['cover']['auto']['legal_review_firm'])->toBe('Adeyemi & Partners');
+    $cover = $related->sections()->where('section_key', 'cover')->first();
+    $content = $cover->content;
+    $content['auto']['legal_review_firm'] = 'Kin Law';
+    $cover->update(['content' => $content]);
 
-    config(['report.name_firm' => 'never']);
-    $builder->build($related->fresh());
-    expect($builder->founderView($related->fresh())['cover']['auto']['legal_review_firm'])->toBeNull();
+    expect(json_encode(app(ReportBuilder::class)->founderView($related->fresh())))->not->toContain('Kin Law');
 });
 
 test('an overridden rating reads Pinpoint assessment and drops the firms finding text', function () {

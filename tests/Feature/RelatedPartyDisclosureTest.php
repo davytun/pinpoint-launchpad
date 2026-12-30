@@ -6,27 +6,31 @@ use App\Models\PartnerUser;
 use App\Models\PartnerWorkOrder;
 use App\Models\User;
 use App\Notifications\FounderRelatedPartyNotice;
-use App\Notifications\PartnerRelatedPartyResponseNotification;
 use App\Notifications\PartnerWorkOrderIssuedNotification;
-use App\Services\RelatedPartyDisclosure;
 use App\Support\BusinessDays;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     config(['auth.admin_two_factor_enabled' => false]);
 });
 
-function rpHeld(?Founder $founder = null, ?PartnerFirm $firm = null): PartnerWorkOrder
+function rpFounder(): Founder
 {
-    $firm ??= PartnerFirm::factory()->relatedParty('Owned by a Pinpoint director.')->create();
-    PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
-    $founder ??= tap(Founder::create(['email' => 'f'.uniqid().'@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
+    return tap(Founder::create(['email' => 'f'.uniqid().'@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
+}
 
-    $order = PartnerWorkOrder::factory()->held()->create(['partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey()]);
-    app(RelatedPartyDisclosure::class)->disclose($order);
+function rpIssue(PartnerFirm $firm, Founder $founder): PartnerWorkOrder
+{
+    $before = PartnerWorkOrder::pluck('id');
+    test()->actingAs(User::factory()->create(['role' => 'superadmin']))->post(route('admin.partner-work-orders.store'), [
+        'partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey(), 'stage' => 2, 'scope' => 'Review the key contracts and the share register for this client.',
+        'jurisdictions' => ['Nigeria'], 'fee_amount' => 900, 'currency' => 'USD', 'target_turnaround_days' => 12,
+    ])->assertSessionHasNoErrors();
+    auth()->forgetGuards();
 
-    return $order->fresh();
+    return PartnerWorkOrder::whereNotIn('id', $before)->firstOrFail();
 }
 
 test('business days skip weekends', function () {
@@ -35,122 +39,75 @@ test('business days skip weekends', function () {
         ->and(BusinessDays::add(Carbon::parse('2026-12-28 10:00'), 3)->toDateString())->toBe('2026-12-31');
 });
 
-test('issuing to a related-party firm holds the order and tells the founder', function () {
+test('an order for a related firm goes straight to the firm and the founder is told', function () {
     Notification::fake();
     $firm = PartnerFirm::factory()->relatedParty()->create();
-    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
+    $firmAdmin = PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
+    $founder = rpFounder();
 
-    $this->actingAs(User::factory()->create(['role' => 'superadmin']))->post(route('admin.partner-work-orders.store'), [
-        'partner_firm_id' => $firm->getKey(), 'founder_id' => $founder->getKey(), 'stage' => 2, 'scope' => 'Review the key contracts and the share register for this client.',
-        'jurisdictions' => ['Nigeria'], 'fee_amount' => 900, 'currency' => 'USD', 'target_turnaround_days' => 12,
-    ]);
+    $order = rpIssue($firm, $founder);
 
-    $order = PartnerWorkOrder::first();
-    expect($order->status)->toBe('held')->and($order->founder_notified_at)->not->toBeNull()->and($order->release_after)->not->toBeNull();
+    expect($order->status)->toBe('issued')->and($order->issued_at)->not->toBeNull()->and($order->founder_notified_at)->not->toBeNull();
+    Notification::assertSentTo($firmAdmin, PartnerWorkOrderIssuedNotification::class);
     Notification::assertSentTo($founder, FounderRelatedPartyNotice::class);
-    Notification::assertNotSentTo(PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]), PartnerWorkOrderIssuedNotification::class);
 });
 
-test('a founder sees the firm name only for their own held related-party order', function () {
-    $order = rpHeld();
-    $other = Founder::create(['email' => 'other@x.test', 'company_name' => 'Other Ltd']);
-    $plainFirm = PartnerFirm::factory()->create(['name' => 'Plain Firm LLP']);
-    PartnerWorkOrder::factory()->held()->create(['partner_firm_id' => $plainFirm->getKey(), 'founder_id' => $order->founder_id]);
+test('an order for any other firm tells the founder nothing', function () {
+    Notification::fake();
+    $firm = PartnerFirm::factory()->create(['name' => 'Plain Firm LLP']);
+    $founder = rpFounder();
 
-    $own = $this->actingAs($order->founder, 'founder')->get(route('founder.dashboard'));
-    $own->assertInertia(fn ($page) => $page->has('legal_review_disclosures', 1)
-        ->where('legal_review_disclosures.0.firm_name', $order->firm->name)
-        ->where('legal_review_disclosures.0.relationship', 'Owned by a Pinpoint director.')
-        ->missing('legal_review_disclosures.0.reference')
-        ->missing('legal_review_disclosures.0.fee'));
-    expect($own->getContent())->not->toContain('Plain Firm LLP');
+    $order = rpIssue($firm, $founder);
+
+    expect($order->status)->toBe('issued')->and($order->founder_notified_at)->toBeNull();
+    Notification::assertNothingSentTo($founder);
+    // Only the admin's own success message may name the firm; the founder signs in on a session of their own.
+    expect(session('success'))->toContain('Plain Firm LLP');
+    session()->flush();
+    $page = $this->actingAs($founder, 'founder')->get(route('founder.dashboard'));
+    $page->assertInertia(fn ($p) => $p->has('legal_review_notices', 0));
+    expect($page->getContent())->not->toContain('Plain Firm LLP');
+});
+
+test('a second order with the same related firm does not tell the founder again', function () {
+    Notification::fake();
+    $firm = PartnerFirm::factory()->relatedParty()->create();
+    $founder = rpFounder();
+
+    rpIssue($firm, $founder);
+    rpIssue($firm, $founder);
+
+    Notification::assertSentToTimes($founder, FounderRelatedPartyNotice::class, 1);
+    $this->actingAs($founder, 'founder')->get(route('founder.dashboard'))->assertInertia(fn ($p) => $p->has('legal_review_notices', 1));
+});
+
+test('the dashboard notice shows only the firm and relationship, to that founder, while the review runs', function () {
+    Notification::fake();
+    $firm = PartnerFirm::factory()->relatedParty('Common ownership only.')->create(['name' => 'Kin Law']);
+    $founder = rpFounder();
+    $order = rpIssue($firm, $founder);
+
+    $this->actingAs($founder, 'founder')->get(route('founder.dashboard'))
+        ->assertInertia(fn ($p) => $p->where('legal_review_notices', [['firm_name' => 'Kin Law', 'relationship' => 'Common ownership only.']]));
 
     auth()->forgetGuards();
-    $this->actingAs($other, 'founder')->get(route('founder.dashboard'))
-        ->assertInertia(fn ($page) => $page->has('legal_review_disclosures', 0));
-});
+    $this->actingAs(rpFounder(), 'founder')->get(route('founder.dashboard'))->assertInertia(fn ($p) => $p->has('legal_review_notices', 0));
 
-test('continuing releases the order and notifies the firm', function () {
-    Notification::fake();
-    $order = rpHeld();
-
-    $this->actingAs($order->founder, 'founder')
-        ->post(route('founder.legal-review.respond', $order->id), ['response' => 'proceed'])
-        ->assertRedirect();
-
-    $order->refresh();
-    expect($order->status)->toBe('issued')->and($order->released_via)->toBe('founder_proceeded')->and($order->founder_response)->toBe('proceed');
-    Notification::assertSentTo($order->firm->users()->first(), PartnerWorkOrderIssuedNotification::class);
-});
-
-test('asking for a different firm keeps the order held, alerts superadmins and blocks auto release', function () {
-    Notification::fake();
-    $admin = User::factory()->create(['role' => 'superadmin']);
-    $order = rpHeld();
-
-    $this->actingAs($order->founder, 'founder')
-        ->post(route('founder.legal-review.respond', $order->id), ['response' => 'different_firm', 'note' => 'Prefer someone else.']);
-
-    $order->refresh();
-    expect($order->status)->toBe('held')->and($order->founder_response_note)->toBe('Prefer someone else.');
-    Notification::assertSentTo($admin, PartnerRelatedPartyResponseNotification::class);
-
-    $this->travel(10)->days();
-    expect(app(RelatedPartyDisclosure::class)->releaseDue())->toBe(0)->and($order->fresh()->status)->toBe('held');
-
-    // Admin needs an explicit override to release against the founder's wish.
+    $order->update(['findings_accepted_at' => now()]);
     auth()->forgetGuards();
-    $this->actingAs($admin)->post(route('admin.partner-work-orders.release', $order))->assertSessionHasErrors('general');
-    expect($order->fresh()->status)->toBe('held');
-    $this->post(route('admin.partner-work-orders.release', $order), ['override' => true]);
-    expect($order->fresh()->status)->toBe('issued')->and($order->fresh()->released_via)->toBe('admin_override');
+    $this->actingAs($founder, 'founder')->get(route('founder.dashboard'))->assertInertia(fn ($p) => $p->has('legal_review_notices', 0));
 });
 
-test('silence releases after the window and the command does it', function () {
-    Notification::fake();
-    $order = rpHeld();
+test('the migration frees orders left on hold and cancels those where the founder asked for another firm', function () {
+    $waiting = PartnerWorkOrder::factory()->create();
+    $refused = PartnerWorkOrder::factory()->create();
+    $accepted = PartnerWorkOrder::factory()->accepted()->create();
+    DB::table('partner_work_orders')->where('id', $waiting->id)->update(['status' => 'held', 'issued_at' => null]);
+    DB::table('partner_work_orders')->where('id', $refused->id)->update(['status' => 'held', 'founder_response' => 'different_firm']);
 
-    expect(app(RelatedPartyDisclosure::class)->releaseDue())->toBe(0);
+    (require database_path('migrations/2026_12_30_190124_release_held_partner_work_orders.php'))->up();
 
-    $order->update(['release_after' => now()->subMinute()]);
-    $this->artisan('partner:release-due-orders')->assertSuccessful();
-
-    expect($order->fresh()->status)->toBe('issued')->and($order->fresh()->released_via)->toBe('window_elapsed');
-    Notification::assertSentTo($order->firm->users()->first(), PartnerWorkOrderIssuedNotification::class);
-});
-
-test('another founder cannot answer for someone else, and an answer cannot be repeated', function () {
-    $order = rpHeld();
-    $other = Founder::create(['email' => 'other@x.test', 'company_name' => 'Other Ltd']);
-
-    $this->actingAs($other, 'founder')->post(route('founder.legal-review.respond', $order->id), ['response' => 'proceed'])->assertNotFound();
-    expect($order->fresh()->status)->toBe('held');
-
-    auth()->forgetGuards();
-    $this->actingAs($order->founder, 'founder')->post(route('founder.legal-review.respond', $order->id), ['response' => 'different_firm']);
-    $this->post(route('founder.legal-review.respond', $order->id), ['response' => 'proceed'])->assertNotFound();
-});
-
-test('the admin Work Order page shows the disclosure state', function () {
-    $order = rpHeld();
-
-    $this->actingAs(User::factory()->create(['role' => 'superadmin']))
-        ->get(route('admin.partner-work-orders.show', $order))
-        ->assertInertia(fn ($page) => $page->where('order.founder_response', null)->where('order.is_related_party', true)->has('order.release_after'));
-});
-
-test('releasing twice notifies the firm once, and a suspended firm is never released', function () {
-    Notification::fake();
-    $order = rpHeld();
-    $service = app(RelatedPartyDisclosure::class);
-
-    expect($service->release($order, 'admin'))->toBeTrue()->and($service->release($order, 'admin'))->toBeFalse();
-    Notification::assertSentTimes(PartnerWorkOrderIssuedNotification::class, 1);
-
-    $held = rpHeld(null, PartnerFirm::factory()->relatedParty()->suspended()->create());
-    $held->update(['release_after' => now()->subMinute()]);
-    expect($service->releaseDue())->toBe(0)->and($held->fresh()->status)->toBe('held');
-
-    $this->actingAs(User::factory()->create(['role' => 'superadmin']))
-        ->post(route('admin.partner-work-orders.release', $held), ['override' => true])->assertSessionHasErrors('general');
+    expect($waiting->fresh()->status)->toBe('issued')->and($waiting->fresh()->issued_at)->not->toBeNull()
+        ->and($refused->fresh()->status)->toBe('cancelled')
+        ->and($accepted->fresh()->status)->toBe('accepted');
 });

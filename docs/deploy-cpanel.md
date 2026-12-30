@@ -19,7 +19,7 @@ Code to deploy: `pinpoint-launchpad` `main` at `528a428` or later.
 4. No SSH? Run it from a temporary route or the cPanel terminal, and remove the route afterwards.
 
 ## One-time setup after the first deploy of this release
-- [ ] cPanel cron, every minute: `php /home/USER/path/artisan schedule:run >> /dev/null 2>&1` (runs `partner:release-due-orders` and `reports:close-review-windows`)
+- [ ] cPanel cron, every minute: `php /home/USER/path/artisan schedule:run >> /dev/null 2>&1` (runs `reports:close-review-windows`)
 - [ ] At least two superadmin accounts (red-flag holds and overrides need two different people)
 - [ ] Real scoring weights saved at `/admin/scoring-weights` (no weights, no overall score)
 - [ ] Do NOT run `DemoDataSeeder`

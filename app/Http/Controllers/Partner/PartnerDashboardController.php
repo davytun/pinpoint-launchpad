@@ -19,8 +19,6 @@ class PartnerDashboardController extends Controller
         /** @var PartnerUser $user */
         $user = $request->user('partner');
 
-        // A held order whose founder window has passed reaches the firm without waiting for the hourly job.
-        app(\App\Services\RelatedPartyDisclosure::class)->releaseDue();
 
         return Inertia::render('Partner/Dashboard', [
             'firm' => ['name' => $user->firm->name],

@@ -21,7 +21,6 @@ export function ReportSectionBody({ s }: { s: ReportSectionData }) {
                     <span className="mx-1.5 text-zinc-300">·</span>
                     Overall <span className="font-mono font-semibold text-zinc-950 tabular-nums">{a.overall_score ?? '—'}</span>
                     {a.band && <span> · {a.band}</span>}
-                    {a.legal_review_firm && <span className="block text-[13px] text-zinc-500">Legal review: {a.legal_review_firm}</span>}
                 </p>
             );
         case 'scope':

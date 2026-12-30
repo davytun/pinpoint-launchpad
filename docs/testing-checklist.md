@@ -22,7 +22,7 @@ Use two browser profiles: **A** = `admin@app.pinpointlaunchpad.com`, **B** = `ad
 - [ ] Founder now appears; scope under 30 characters is rejected
 - [ ] PDF attached; warning shows when none attached
 - [ ] Reopen submission blocks the next order
-- [ ] Related-party firm: order held, founder sees disclosure, releases on proceed
+- [ ] Related firm: order goes straight to the firm, founder sees a short notice with nothing to approve
 
 ## Firm side
 - [ ] Sees matters, document count and scope; no founder details
@@ -46,5 +46,5 @@ Use two browser profiles: **A** = `admin@app.pinpointlaunchpad.com`, **B** = `ad
 
 ## Leak checks
 - [ ] Founder and investor views show no red-flag detail
-- [ ] Firm named only when related-party
+- [ ] No law firm name in the report, for the founder or the investor
 - [ ] Partner session locks after 30 minutes idle

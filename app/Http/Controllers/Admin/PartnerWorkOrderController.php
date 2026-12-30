@@ -26,8 +26,6 @@ class PartnerWorkOrderController extends Controller
 
     public function index(Request $request): Response
     {
-        $this->disclosure->releaseDue();
-
         $status = $request->query('status');
 
         $orders = PartnerWorkOrder::with(['firm:id,name', 'founder:id,company_name'])
@@ -73,31 +71,27 @@ class PartnerWorkOrderController extends Controller
         $data = $request->validated();
         $firm = PartnerFirm::findOrFail($data['partner_firm_id']);
 
-        // A related-party firm is not told about the client until the founder has been informed (released by an admin).
-        $held = $firm->is_related_party;
-
         $order = PartnerWorkOrder::create([
             ...$data,
-            'status' => $held ? PartnerWorkOrder::STATUS_HELD : PartnerWorkOrder::STATUS_ISSUED,
+            'status' => PartnerWorkOrder::STATUS_ISSUED,
             'issued_by' => $request->user()->getKey(),
-            'issued_at' => $held ? null : now(),
+            'issued_at' => now(),
         ]);
 
         PartnerFirmController::audit($request, 'admin.partner_work_order.created', $order, [
-            'reference' => $order->reference, 'firm' => $firm->name, 'held' => $held,
+            'reference' => $order->reference, 'firm' => $firm->name, 'related_party' => $firm->is_related_party,
         ]);
 
-        if ($held) {
+        $this->disclosure->notifyFirm($order);
+
+        if ($firm->is_related_party) {
             $this->disclosure->disclose($order);
-        } else {
-            $this->disclosure->notifyFirm($order);
         }
 
         return redirect()->route('admin.partner-work-orders.show', $order)->with(
             'success',
-            $held
-                ? "Work Order {$order->reference} created and held. {$firm->name} is a related party, so the founder has been told and has 3 business days to respond. The order goes to the firm when they do, or when the window passes."
-                : "Work Order {$order->reference} issued to {$firm->name}.",
+            "Work Order {$order->reference} issued to {$firm->name}."
+                .($firm->is_related_party ? ' The founder has been told the firm is related to Pinpoint.' : ''),
         );
     }
 
@@ -117,11 +111,6 @@ class PartnerWorkOrderController extends Controller
                 'issued_by' => $partnerWorkOrder->issuer?->name,
                 'is_related_party' => $partnerWorkOrder->firm?->is_related_party,
                 'founder_notified_at' => $partnerWorkOrder->founder_notified_at?->format('d M Y, H:i'),
-                'release_after' => $partnerWorkOrder->release_after?->format('d M Y'),
-                'founder_response' => $partnerWorkOrder->founder_response,
-                'founder_responded_at' => $partnerWorkOrder->founder_responded_at?->format('d M Y, H:i'),
-                'founder_response_note' => $partnerWorkOrder->founder_response_note,
-                'released_via' => $partnerWorkOrder->released_via,
                 'responded_by' => $partnerWorkOrder->responder?->name,
                 'responded_at' => $partnerWorkOrder->responded_at?->format('d M Y, H:i'),
                 'conflict_confirmed_at' => $partnerWorkOrder->conflict_confirmed_at?->format('d M Y, H:i'),
@@ -145,7 +134,6 @@ class PartnerWorkOrderController extends Controller
                 'options' => PartnerWorkOrder::INVOICE_STATUSES,
             ],
             'thread' => $partnerWorkOrder->clarifications->sortBy('created_at')->map(fn ($m) => $m->toThreadArray(true))->values(),
-            'thread_open' => $partnerWorkOrder->status !== PartnerWorkOrder::STATUS_HELD,
             'findings' => collect(LegalMatters::forStage($partnerWorkOrder->stage))->map(function (array $matter) use ($partnerWorkOrder) {
                 $f = $partnerWorkOrder->findings->firstWhere('matter_key', $matter['key']);
 
@@ -191,37 +179,6 @@ class PartnerWorkOrderController extends Controller
                     'is_pdf' => $d->extension === 'pdf',
                 ])->values(),
         ]);
-    }
-
-    public function release(Request $request, PartnerWorkOrder $partnerWorkOrder): RedirectResponse
-    {
-        abort_unless($request->user()->role === 'superadmin', 403);
-
-        if ($partnerWorkOrder->status !== PartnerWorkOrder::STATUS_HELD) {
-            return back()->withErrors(['general' => 'Only held Work Orders can be released.']);
-        }
-
-        if ($partnerWorkOrder->firm?->status !== PartnerFirm::STATUS_ACTIVE) {
-            return back()->withErrors(['general' => 'This firm is suspended. Reactivate it, or cancel the order and issue it to another firm.']);
-        }
-
-        $override = $request->boolean('override');
-        $needsOverride = $partnerWorkOrder->founder_response === RelatedPartyDisclosure::DIFFERENT_FIRM
-            || ($partnerWorkOrder->founder_response === null && $partnerWorkOrder->release_after?->isFuture());
-
-        if ($needsOverride && ! $override) {
-            return back()->withErrors(['general' => $partnerWorkOrder->founder_response === RelatedPartyDisclosure::DIFFERENT_FIRM
-                ? 'The founder asked for a different firm. Cancel this order and issue it to another firm, or release with override.'
-                : 'The founder is still inside the 3 business day window. Wait for the answer, or release with override.']);
-        }
-
-        $this->disclosure->release($partnerWorkOrder, $needsOverride ? 'admin_override' : 'admin');
-
-        PartnerFirmController::audit($request, 'admin.partner_work_order.released', $partnerWorkOrder, [
-            'reference' => $partnerWorkOrder->reference, 'override' => $needsOverride, 'founder_response' => $partnerWorkOrder->founder_response,
-        ]);
-
-        return back()->with('success', 'Work Order released to the firm.');
     }
 
     public function updateInvoice(Request $request, PartnerWorkOrder $partnerWorkOrder): RedirectResponse

@@ -60,7 +60,7 @@ export function RelatedPartyFields({
                 <span>
                     <span className="font-semibold">Related party</span>
                     <span className="mt-0.5 block text-xs text-zinc-500">
-                        Only related firms are named to the founder, who can ask for a different firm. Leave off for independent firms.
+                        The founder gets a short notice naming the firm and the relationship. Other firms are never named to the founder.
                     </span>
                 </span>
             </label>

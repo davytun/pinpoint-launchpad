@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
@@ -30,11 +30,6 @@ interface Order {
     issued_by: string | null;
     is_related_party: boolean | null;
     founder_notified_at: string | null;
-    release_after: string | null;
-    founder_response: 'proceed' | 'different_firm' | null;
-    founder_responded_at: string | null;
-    founder_response_note: string | null;
-    released_via: string | null;
     responded_by: string | null;
     responded_at: string | null;
     conflict_confirmed_at: string | null;
@@ -76,7 +71,6 @@ export default function PartnerWorkOrderShow({
     memo,
     invoice,
     thread,
-    thread_open,
 }: {
     order: Order;
     attached_documents: AttachedDocument[];
@@ -87,12 +81,10 @@ export default function PartnerWorkOrderShow({
     memo: { state: string; at: string | null };
     invoice: InvoiceData;
     thread: ThreadMessage[];
-    thread_open: boolean;
 }) {
     const invoiceForm = useForm({ invoice_status: invoice.status, invoice_reference: invoice.reference ?? '' });
     const { flash, errors } = usePage<{ flash: { success?: string; error?: string; info?: string }; errors: Record<string, string> }>().props;
     const [cancelling, setCancelling] = useState(false);
-    const [busy, setBusy] = useState(false);
     const cancelForm = useForm({ reason: '' });
 
     function cancel(e: FormEvent) {
@@ -101,21 +93,6 @@ export default function PartnerWorkOrderShow({
             preserveScroll: true,
             onSuccess: () => setCancelling(false),
         });
-    }
-
-    // Releasing early, or against the founder's wish for a different firm, needs an explicit override.
-    const needsOverride = order.founder_response === 'different_firm' || (order.founder_response === null && order.release_after !== null);
-
-    function release() {
-        if (needsOverride && !window.confirm('Release this order to the firm without the founder\'s go-ahead? This is recorded as an override.')) {
-            return;
-        }
-
-        router.post(
-            route('admin.partner-work-orders.release', { partnerWorkOrder: order.id }),
-            needsOverride ? { override: true } : {},
-            { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) },
-        );
     }
 
     return (
@@ -128,12 +105,6 @@ export default function PartnerWorkOrderShow({
                 actions={
                     <>
                         <WorkOrderStatusBadge status={order.status} />
-                        {order.status === 'held' && (
-                            <Button onClick={release} disabled={busy}>
-                                {busy && <LoaderCircle className="size-3.5 animate-spin" />}
-                                {needsOverride ? 'Release anyway' : 'Release to firm'}
-                            </Button>
-                        )}
                         {order.is_open && (
                             <Button variant="outline" onClick={() => setCancelling(true)}>
                                 Cancel order
@@ -153,22 +124,9 @@ export default function PartnerWorkOrderShow({
                 )}
 
                 {order.is_related_party && order.founder_notified_at && (
-                    <div role="note" className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">
-                        <p className="font-bold">Related-party firm: founder disclosure</p>
-                        <p>Founder told on {order.founder_notified_at}.</p>
-                        {order.founder_response === 'proceed' && <p>Founder chose to continue on {order.founder_responded_at}.</p>}
-                        {order.founder_response === 'different_firm' && (
-                            <p className="font-semibold">
-                                Founder asked for a different firm on {order.founder_responded_at}.
-                                {order.founder_response_note ? ` Note: "${order.founder_response_note}"` : ''} Cancel this order and issue it to another
-                                firm.
-                            </p>
-                        )}
-                        {order.founder_response === null && order.status === 'held' && (
-                            <p>No answer yet. If there is none by {order.release_after}, the order goes to the firm automatically.</p>
-                        )}
-                        {order.released_via && order.status !== 'held' && <p>Released to the firm: {order.released_via.replace(/_/g, ' ')}.</p>}
-                    </div>
+                    <p role="note" className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">
+                        This firm is related to Pinpoint. The founder was told on {order.founder_notified_at}.
+                    </p>
                 )}
 
                 <dl className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white px-5 shadow-2xs">
@@ -272,18 +230,14 @@ export default function PartnerWorkOrderShow({
                     </section>
                 )}
 
-                {thread_open && (
-                    <ClarificationThread
-                        messages={thread}
-                        postUrl={route('admin.partner-work-orders.clarifications.store', { partnerWorkOrder: order.id })}
-                        resolveUrl={(id) =>
-                            route('admin.partner-work-orders.clarifications.resolve', { partnerWorkOrder: order.id, clarification: id })
-                        }
-                        side="pinpoint"
-                        open
-                        canRequest={false}
-                    />
-                )}
+                <ClarificationThread
+                    messages={thread}
+                    postUrl={route('admin.partner-work-orders.clarifications.store', { partnerWorkOrder: order.id })}
+                    resolveUrl={(id) => route('admin.partner-work-orders.clarifications.resolve', { partnerWorkOrder: order.id, clarification: id })}
+                    side="pinpoint"
+                    open
+                    canRequest={false}
+                />
 
                 {(order.status === 'accepted' || red_flags.length > 0) && (
                     <WorkOrderFindingsReview

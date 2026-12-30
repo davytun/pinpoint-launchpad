@@ -25,7 +25,6 @@ interface PageProps {
 
 const filters: { value: string; label: string }[] = [
     { value: '', label: 'All' },
-    { value: 'held', label: 'Held' },
     { value: 'issued', label: 'Awaiting response' },
     { value: 'accepted', label: 'Accepted' },
     { value: 'declined', label: 'Declined' },

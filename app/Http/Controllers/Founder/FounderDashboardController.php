@@ -177,26 +177,22 @@ class FounderDashboardController extends Controller
 
         $assignedAnalyst = $founder->assignedAnalyst();
 
-        app(\App\Services\RelatedPartyDisclosure::class)->releaseDue();
-
-        // Only related-party firms are ever named to a founder, and only for their own held orders.
-        $legalReviewDisclosures = \App\Models\PartnerWorkOrder::query()
+        // Only a related firm is ever named to a founder, once, and only while its review is under way.
+        $legalReviewNotices = \App\Models\PartnerWorkOrder::query()
             ->where('founder_id', $founder->id)
-            ->where('status', \App\Models\PartnerWorkOrder::STATUS_HELD)
-            ->whereNotNull('founder_notified_at')
+            ->whereIn('status', [\App\Models\PartnerWorkOrder::STATUS_ISSUED, \App\Models\PartnerWorkOrder::STATUS_ACCEPTED])
+            ->whereNull('findings_accepted_at')
+            ->whereHas('firm', fn ($q) => $q->where('is_related_party', true))
             ->with('firm:id,name,related_party_note')
-            ->latest('founder_notified_at')
             ->get()
+            ->unique('partner_firm_id')
             ->map(fn ($o) => [
-                'id' => $o->id,
-                'firm_name' => $o->firm?->name,
-                'relationship' => $o->firm?->related_party_note,
-                'respond_by' => $o->release_after?->toDateString(),
-                'response' => $o->founder_response,
+                'firm_name' => $o->firm->name,
+                'relationship' => $o->firm->related_party_note,
             ])->values();
 
         return Inertia::render('Founder/Dashboard', [
-            'legal_review_disclosures' => $legalReviewDisclosures,
+            'legal_review_notices' => $legalReviewNotices,
             // Neutral on purpose: a draft is only ever "in progress"; no firm, rating or flag detail.
             'report_state' => $this->reportState($founder),
             'founder' => [

@@ -523,7 +523,7 @@ Last updated: 2026-12-28
 | --- | --- |
 | Staff panel | `AdminSurface` and `AdminCard` (see Admin kit above) |
 | Founder page | Same shell as the founder dashboard: grey eyebrow, `font-display` title, no card boxes. Sections are flat: `text-[15px] font-semibold` heading, `border-t border-zinc-100` divider, rows `divide-y divide-zinc-100` |
-| Founder callout bands | Dashboard card style, borderless: `rounded-2xl px-5 py-5 sm:px-6 sm:py-6` with `bg-[#3A54A5]/[0.07]` (act), `bg-[#F0F2F8]` (wait) or `bg-amber-50/90` (related-party notice); title `text-[1.125rem] font-semibold`, body `text-[14px] text-zinc-600` |
+| Founder callout bands | Dashboard card style, borderless: `rounded-2xl px-5 py-5 sm:px-6 sm:py-6` with `bg-[#3A54A5]/[0.07]` (act), or `bg-[#F0F2F8]` (wait, and the related-firm notice); title `text-[1.125rem] font-semibold`, body `text-[14px] text-zinc-600` |
 | Founder buttons | primary `min-h-11 rounded-xl bg-[#3A54A5] px-5 text-[13px] font-semibold text-white hover:bg-[#2D4182]` (amber-900 inside the amber band); secondary `border border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400`. Dropdowns use the shadcn `Select`, never a native select |
 | Investor pages | Same as Data rooms: `main min-h-screen bg-stone-50`, `max-w-7xl` section, eyebrow `text-[10px] font-bold tracking-[0.16em] uppercase`, title `text-3xl font-semibold tracking-[-0.04em]`, count on the right in `font-mono`. List rows are `rounded-xl border border-zinc-200 bg-white px-4 py-6 hover:border-zinc-300 hover:shadow-sm` with an Open arrow; report sections are `rounded-xl border bg-white p-5 shadow-sm` cards in a `max-w-3xl` column; empty state is the centred icon circle. A `Read only` pill replaces actions (no PDF) |
 

@@ -15,8 +15,8 @@ use Illuminate\Support\Str;
  * Builds the report's sections from the assessment. Each section stores `auto` (rebuilt from the assessment while the
  * report is a draft) and `text` (what the analyst wrote, never overwritten by a rebuild).
  *
- * What a founder or investor may read comes only from `founderView()`, an allowlist: no restricted flags, no firm
- * unless it is a related party, no analyst-only notes.
+ * What a founder or investor may read comes only from `founderView()`, an allowlist: no restricted flags, no law
+ * firm name, no analyst-only notes.
  */
 class ReportBuilder
 {
@@ -111,6 +111,11 @@ class ReportBuilder
             if ($key === 'dimensions') {
                 // Counts of red flags are never shown outside staff: keep only the allowlisted fields.
                 $content = collect($content)->map(fn ($d) => collect($d)->only(['dimension', 'score', 'matters'])->all())->all();
+            }
+
+            if ($key === 'cover') {
+                // Reports saved before the firm's name was removed still hold it.
+                unset($content['legal_review_firm']);
             }
 
             $view[$key] = ['title' => $meta['title'], 'auto' => $content, 'text' => $text];
@@ -217,7 +222,7 @@ class ReportBuilder
         $founder = $report->founder;
         $rows = $this->ratingRows($report);
         $band = collect(config('assessment_scoring.bands'))->firstWhere('key', $assessment->band);
-        $orders = PartnerWorkOrder::where('founder_id', $report->founder_id)->whereNotNull('findings_accepted_at')->with('firm:id,name,is_related_party')->get();
+        $orders = PartnerWorkOrder::where('founder_id', $report->founder_id)->whereNotNull('findings_accepted_at')->get();
 
         return [
             'cover' => [
@@ -229,7 +234,6 @@ class ReportBuilder
                 'overall_score' => $assessment->overall_score,
                 'band' => $band['label'] ?? null,
                 'band_meaning' => $band['meaning'] ?? null,
-                'legal_review_firm' => $this->firmLine($orders),
                 'footer' => str_replace(':company', (string) $founder?->company_name, config('report.footer')),
             ],
             'scope' => [
@@ -268,19 +272,5 @@ class ReportBuilder
         }
 
         return ['eligible' => $check['eligible'], 'reasons' => $safe];
-    }
-
-    /** Names the firm only as the setting allows: by default only when it is related to Pinpoint. */
-    private function firmLine($orders): ?string
-    {
-        $mode = config('report.name_firm');
-
-        if ($mode === 'never') {
-            return null;
-        }
-
-        $firms = $orders->map->firm->filter()->unique('id')->filter(fn ($f) => $mode === 'always' || $f->is_related_party);
-
-        return $firms->isEmpty() ? null : $firms->pluck('name')->implode(', ');
     }
 }

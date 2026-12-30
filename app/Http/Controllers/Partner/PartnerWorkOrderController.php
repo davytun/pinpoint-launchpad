@@ -97,7 +97,7 @@ class PartnerWorkOrderController extends Controller
     }
 
     /**
-     * Always resolved through the signed-in firm: another firm's order, or a held one, is a plain 404.
+     * Always resolved through the signed-in firm: another firm's order is a plain 404.
      */
     private function resolve(Request $request, string $id): PartnerWorkOrder
     {

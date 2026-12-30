@@ -121,11 +121,11 @@ Middleware: `RequireRole` (`require.role`), `EnsureAdminSide` (`admin.side:centr
 
 Independent law firms review the legal parts of each paid assessment through a restricted portal (`resources/js/pages/Partner/`, layout `partner-layout.tsx`). Admin screens are superadmin-only on the Platform desk (`/admin/partner-firms`, `partner-work-orders`, `partner-clocks`, `partner-document-views`). No new staff role exists: the COO and CCO are superadmins, and red-flag alerts go to all superadmins.
 
-- **Isolation:** every partner lookup starts from the user's firm via `PartnerWorkOrder::visibleToFirm($firm)` (excludes `held`) and returns 404 otherwise. Firm payloads are allowlists (`toFirmArray`); never add founder contact details, scores or report data.
+- **Isolation:** every partner lookup starts from the user's firm via `PartnerWorkOrder::visibleToFirm($firm)` and returns 404 otherwise. Firm payloads are allowlists (`toFirmArray`); never add founder contact details, scores or report data.
 - **Documents:** PDF only, 25 MB cap, watermarked per view by `PartnerDocumentStamper` (setasign/fpdi), shown with pdfjs-dist on canvas, no download or print. Every delivery is logged in `partner_document_views`. Access ends 30 days after `findings_accepted_at` or on cancel (computed at read time). The watermark deters and traces; it cannot stop screenshots.
 - **Findings and red flag:** matters live in `config/legal_matters.php`. Red-flag alerts use `Notification::sendNow` after the flag is saved.
 - **Clock:** `App\Support\TurnaroundClock`, calendar days, paused while an information request is open.
-- **Related-party firms:** orders are created `held`; `App\Services\RelatedPartyDisclosure` tells the founder (the only time a firm is named to a founder) and releases on proceed, on admin override, or after 3 business days of silence. `php artisan partner:release-due-orders` runs hourly via the scheduler (needs the cPanel `schedule:run` cron).
+- **Related-party firms:** orders go straight to the firm like any other. `App\Services\RelatedPartyDisclosure` sends the founder one information-only notice per related firm (clause 7.3 of the agreement), also shown on the dashboard until the findings are accepted. There is no founder approval, hold or wait. This is the only place a firm is named to a founder.
 - **MyISAM:** no foreign keys or cascades; indexed columns only.
 - Phase 2 (scoring, red-flag decisions, report hold) and Phase 3 (report builder) are not built.
 
@@ -146,11 +146,11 @@ Rules live in `config/assessment_scoring.php`; the pure calculator is `App\Servi
 `reports` are numbered `PP-YYYY-NNNN`, one row per version (`superseded` once revised). Staff: `/admin/founder/reports` (superadmin and assigned analyst). Founder: `/founder/report`. Investor: `/investor/reports`.
 
 - **Flow:** draft (gates in `ReportService::blockers`: findings accepted for every live Work Order, no red-flag hold, weights saved) -> analyst writes summary and actions -> `send` freezes it and opens a 5 business day founder window -> founder raises factual corrections or confirms -> final (by the founder, or by `php artisan reports:close-review-windows` hourly once the window passes and no correction is open). A change after sending is a new version (`revise`).
-- **One allowlist:** everything a founder or investor reads comes from `ReportBuilder::founderView()`. Never build founder or investor output from the raw assessment. Rules: restricted-flag matters removed, firm named only when related-party (`config/report.php` `name_firm`), overridden ratings read "Pinpoint assessment", eligibility reasons about red flags or holds are replaced by a neutral line. Add a leak test when adding anything to it.
+- **One allowlist:** everything a founder or investor reads comes from `ReportBuilder::founderView()`. Never build founder or investor output from the raw assessment. Rules: restricted-flag matters removed, the law firm is never named, overridden ratings read "Pinpoint assessment", eligibility reasons about red flags or holds are replaced by a neutral line. Add a leak test when adding anything to it.
 - **Profile scores:** `ProfileScorePublisher` is the only writer of computed scores to `founder_profiles` (sets `score_report_id`, which locks the typed score fields). `VerifiedProfileGate` blocks verifying a badge unless the latest report is Final and eligible (`VerifiedProfileEligibility`, default rule still to be confirmed by the client).
 - **Sharing:** `ReportSharing`. Founder consent per report number and investor (only investors who showed interest); investors read the latest final version, read-only, every open logged in `report_views`; no investor PDF.
 - **Placeholder wording** lives in `config/report.php` and the band lines in `config/assessment_scoring.php`; replace with the client's text. PDF: `resources/views/pdfs/assessment-report.blade.php` (dompdf).
-- **Scheduler:** the cPanel `schedule:run` cron must run for both `partner:release-due-orders` and `reports:close-review-windows`.
+- **Scheduler:** the cPanel `schedule:run` cron must run for `reports:close-review-windows`.
 
 ### Money path
 

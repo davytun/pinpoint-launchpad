@@ -16,7 +16,6 @@ class PartnerClarificationController extends Controller
     public function store(Request $request, PartnerWorkOrder $partnerWorkOrder): RedirectResponse
     {
         abort_unless($request->user()->role === 'superadmin', 403);
-        abort_if($partnerWorkOrder->status === PartnerWorkOrder::STATUS_HELD, 409, 'The firm cannot see a held order yet.');
 
         $data = $request->validate([
             'body' => ['required', 'string', 'max:2000'],

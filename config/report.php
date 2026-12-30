@@ -7,9 +7,6 @@
 */
 
 return [
-    // Who may be named as the legal review firm in the report: related_party_only | always | never.
-    'name_firm' => 'related_party_only',
-
     // Section order. Each has a source: Platform, Calculated, Firm form, Analyst, Fixed.
     'sections' => [
         'cover' => ['title' => 'Cover', 'source' => 'Platform'],

@@ -90,8 +90,7 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
 
                     {firm?.is_related_party && (
                         <p role="note" className="border-l-2 border-amber-500 bg-amber-50/60 px-3 py-2 text-[13px] font-medium text-amber-800">
-                            This firm is a related party. The order is created <strong>held</strong> and stays hidden from the firm until you release
-                            it, so the founder can be told first.
+                            This firm is related to Pinpoint. The order goes to the firm straight away, and the founder gets a short notice saying so.
                         </p>
                     )}
 
@@ -211,7 +210,7 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                             className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#3A54A5] px-6 text-[13px] font-bold text-white shadow-md shadow-[#3A54A5]/20 transition-colors hover:bg-[#2D4182] disabled:opacity-60"
                         >
                             {processing && <LoaderCircle className="size-4 animate-spin" />}
-                            {processing ? 'Issuing…' : firm?.is_related_party ? 'Create held order' : 'Issue Work Order'}
+                            {processing ? 'Issuing…' : 'Issue Work Order'}
                         </button>
                     </div>
                 </form>

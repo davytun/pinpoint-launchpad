@@ -35,10 +35,6 @@ class PartnerWorkOrderFactory extends Factory
         ];
     }
 
-    public function held(): static
-    {
-        return $this->state(['status' => PartnerWorkOrder::STATUS_HELD]);
-    }
 
     public function accepted(): static
     {

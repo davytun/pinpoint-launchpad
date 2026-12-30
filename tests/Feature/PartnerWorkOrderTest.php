@@ -71,29 +71,6 @@ test('issuing a work order notifies the firm without client details', function (
     expect(AuditLog::where('event', 'admin.partner_work_order.created')->exists())->toBeTrue();
 });
 
-test('orders for related-party firms are held and hidden until released', function () {
-    Notification::fake();
-    $firm = PartnerFirm::factory()->relatedParty()->create();
-    PartnerUser::factory()->firmAdmin()->create(['partner_firm_id' => $firm->getKey()]);
-    $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
-    $admin = woSuperadmin();
-
-    $this->actingAs($admin)->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder));
-    $order = PartnerWorkOrder::first();
-
-    expect($order->status)->toBe('held')->and($order->issued_at)->toBeNull();
-    Notification::assertNotSentTo($firm->users()->get(), PartnerWorkOrderIssuedNotification::class);
-
-    // Inside the founder's window, an early release needs an explicit override.
-    $this->post(route('admin.partner-work-orders.release', $order))->assertSessionHasErrors('general');
-    expect($order->fresh()->status)->toBe('held');
-
-    $this->post(route('admin.partner-work-orders.release', $order), ['override' => true]);
-
-    expect($order->fresh()->status)->toBe('issued');
-    Notification::assertSentTimes(PartnerWorkOrderIssuedNotification::class, 1);
-});
-
 test('validation rejects suspended firms and missing jurisdictions', function () {
     $firm = PartnerFirm::factory()->suspended()->create();
     $founder = tap(Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']), fn (Founder $f) => $f->forceFill(['submission_completed_at' => now()])->save());
@@ -107,10 +84,9 @@ test('only superadmins can issue work orders', function () {
         ->post(route('admin.partner-work-orders.store'), [])->assertForbidden();
 });
 
-test('a firm sees only its own non-held orders in the inbox', function () {
+test('a firm sees only its own orders in the inbox', function () {
     $firm = PartnerFirm::factory()->create();
     PartnerWorkOrder::factory()->for($firm, 'firm')->create();
-    PartnerWorkOrder::factory()->for($firm, 'firm')->held()->create();
     PartnerWorkOrder::factory()->create(); // another firm
 
     woSignedIn($firm);
@@ -124,15 +100,13 @@ test('a firm sees only its own non-held orders in the inbox', function () {
     );
 });
 
-test('a firm cannot open another firms order or a held order', function () {
+test('a firm cannot open another firms order', function () {
     $firm = PartnerFirm::factory()->create();
     $other = PartnerWorkOrder::factory()->create();
-    $held = PartnerWorkOrder::factory()->for($firm, 'firm')->held()->create();
 
     woSignedIn($firm, ['role' => PartnerUser::ROLE_FIRM_ADMIN]);
 
     $this->get(route('partner.work-orders.show', $other->id))->assertNotFound();
-    $this->get(route('partner.work-orders.show', $held->id))->assertNotFound();
     $this->post(route('partner.work-orders.accept', $other->id), ['conflict_check' => true])->assertNotFound();
 });
 

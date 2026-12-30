@@ -45,17 +45,14 @@ interface InvestorInterest {
     created_at: string;
 }
 
-interface LegalReviewDisclosure {
-    id: string;
-    firm_name: string | null;
+interface LegalReviewNotice {
+    firm_name: string;
     relationship: string | null;
-    respond_by: string | null;
-    response: 'proceed' | 'different_firm' | null;
 }
 
 interface PageProps {
     report_state?: 'none' | 'in_progress' | 'review' | 'final';
-    legal_review_disclosures?: LegalReviewDisclosure[];
+    legal_review_notices?: LegalReviewNotice[];
     founder: Founder;
     score?: number | null;
     score_band?: string | null;
@@ -227,7 +224,7 @@ export default function FounderDashboard({
     investor_interests = [],
     pending_diligence_count = 0,
     assigned_analyst = null,
-    legal_review_disclosures = [],
+    legal_review_notices = [],
     report_state = 'none',
 }: PageProps) {
     const { flash } = usePage<{ flash?: { info?: string; success?: string; error?: string } }>().props;
@@ -301,54 +298,15 @@ export default function FounderDashboard({
                         </section>
                     )}
 
-                    {legal_review_disclosures.map((d) => (
-                        <section key={d.id} id="legal-review-disclosure" className="rounded-2xl bg-amber-50/90 px-5 py-5 sm:px-6 sm:py-6">
+                    {legal_review_notices.map((n) => (
+                        <section key={n.firm_name} className="rounded-2xl bg-[#F0F2F8] px-5 py-5 sm:px-6 sm:py-6">
                             <div className="max-w-xl">
-                                <h2 className="text-[1.125rem] font-semibold tracking-tight text-zinc-950">
-                                    {d.firm_name ?? 'The proposed law firm'} is related to Pinpoint
-                                </h2>
+                                <h2 className="text-[1.125rem] font-semibold tracking-tight text-zinc-950">A note about your legal review</h2>
                                 <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">
-                                    Your assessment includes a review of legal documents by an independent law firm. The firm proposed for you is related to
-                                    Pinpoint{d.relationship ? `: ${d.relationship}` : '.'} You can carry on with this firm, or ask us for a different one.
+                                    {n.firm_name} is reviewing the legal documents for your assessment. The firm is related to Pinpoint
+                                    {n.relationship ? `: ${n.relationship.trim().replace(/\.$/, '')}` : ''}. You do not need to do anything.
                                 </p>
                             </div>
-                            {d.response === null ? (
-                                <>
-                                    <p className="mt-3 text-[13px] text-zinc-600">
-                                        If we do not hear from you{d.respond_by ? ` by ${d.respond_by}` : ''}, we will go ahead with this firm.
-                                    </p>
-                                    <div className="mt-4 flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                router.post(route('founder.legal-review.respond', { order: d.id }), { response: 'proceed' }, { preserveScroll: true })
-                                            }
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-900 px-5 text-[13px] font-semibold text-white transition-colors hover:bg-amber-800"
-                                        >
-                                            Continue with this firm
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                router.post(
-                                                    route('founder.legal-review.respond', { order: d.id }),
-                                                    { response: 'different_firm' },
-                                                    { preserveScroll: true },
-                                                )
-                                            }
-                                            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200 bg-white px-5 text-[13px] font-medium text-zinc-700 transition-colors hover:border-zinc-400"
-                                        >
-                                            Ask for a different firm
-                                        </button>
-                                    </div>
-                                </>
-                            ) : (
-                                <p className="mt-3 text-[13px] font-medium text-zinc-700">
-                                    {d.response === 'different_firm'
-                                        ? 'You asked for a different firm. We will arrange one and update you.'
-                                        : 'Thank you. The legal review will go ahead.'}
-                                </p>
-                            )}
                         </section>
                     ))}
 

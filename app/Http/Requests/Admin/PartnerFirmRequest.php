@@ -35,7 +35,7 @@ class PartnerFirmRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'related_party_note.required_if' => 'Describe the relationship. The founder is told this before the review starts.',
+            'related_party_note.required_if' => 'Describe the relationship. The founder is told this when the Work Order is issued.',
             'admin_email.unique' => 'That email already belongs to a partner account.',
         ];
     }

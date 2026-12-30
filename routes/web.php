@@ -202,7 +202,6 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/create', [PartnerWorkOrderController::class, 'create'])->name('create');
             Route::post('/', [PartnerWorkOrderController::class, 'store'])->name('store');
             Route::get('/{partnerWorkOrder}', [PartnerWorkOrderController::class, 'show'])->name('show');
-            Route::post('/{partnerWorkOrder}/release', [PartnerWorkOrderController::class, 'release'])->name('release');
             Route::post('/{partnerWorkOrder}/cancel', [PartnerWorkOrderController::class, 'cancel'])->name('cancel');
             Route::patch('/{partnerWorkOrder}/invoice', [PartnerWorkOrderController::class, 'updateInvoice'])->name('invoice.update');
             Route::post('/{partnerWorkOrder}/clarifications', [AdminPartnerClarificationController::class, 'store'])->name('clarifications.store');
@@ -533,7 +532,6 @@ Route::prefix('founder')->name('founder.')->group(function () {
         Route::post('/report/{report}/shares', [App\Http\Controllers\Founder\ReportShareController::class, 'store'])->middleware('throttle:20,1')->name('report.shares.store');
         Route::delete('/report/shares/{share}', [App\Http\Controllers\Founder\ReportShareController::class, 'destroy'])->name('report.shares.destroy');
         Route::get('/report/{report}/pdf', [App\Http\Controllers\Founder\ReportController::class, 'pdf'])->middleware('throttle:20,1')->name('report.pdf');
-        Route::post('/legal-review/{order}/respond', [App\Http\Controllers\Founder\RelatedPartyDisclosureController::class, 'respond'])->middleware('throttle:10,1')->name('legal-review.respond');
         Route::get('/spotlight', [FounderSpotlightController::class, 'edit'])->name('spotlight.edit');
         Route::patch('/spotlight', [FounderSpotlightController::class, 'update'])->name('spotlight.update');
 

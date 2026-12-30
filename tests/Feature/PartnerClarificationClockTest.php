@@ -205,12 +205,8 @@ test('an information request can be marked provided on its own, once', function 
     $this->post(route('admin.partner-work-orders.clarifications.resolve', [$order, $request->id]))->assertSessionHasErrors('general');
 });
 
-test('replies to a held order are refused and only superadmins reply', function () {
-    $held = PartnerWorkOrder::factory()->held()->create();
+test('only superadmins reply', function () {
     $order = clkOrder();
-
-    $this->actingAs(User::factory()->create(['role' => 'superadmin']))
-        ->post(route('admin.partner-work-orders.clarifications.store', $held), ['body' => 'Hi'])->assertStatus(409);
 
     $this->actingAs(User::factory()->create(['role' => 'analyst']))
         ->post(route('admin.partner-work-orders.clarifications.store', $order), ['body' => 'Hi'])->assertForbidden();
@@ -250,5 +246,5 @@ test('the admin order page carries clock, memo, invoice and thread', function ()
     $this->actingAs(User::factory()->create(['role' => 'superadmin']))
         ->get(route('admin.partner-work-orders.show', $order))
         ->assertOk()
-        ->assertInertia(fn ($page) => $page->where('clock.state', 'on_track')->where('memo.state', 'not_submitted')->has('invoice.options', 4)->where('thread_open', true));
+        ->assertInertia(fn ($page) => $page->where('clock.state', 'on_track')->where('memo.state', 'not_submitted')->has('invoice.options', 4)->has('thread'));
 });

@@ -20,9 +20,6 @@ class PartnerWorkOrder extends Model
     /** @use HasFactory<PartnerWorkOrderFactory> */
     use HasFactory, HasUlids;
 
-    /** Issued to a related-party firm; hidden from the firm until released. */
-    public const STATUS_HELD = 'held';
-
     public const STATUS_ISSUED = 'issued';
 
     public const STATUS_ACCEPTED = 'accepted';
@@ -47,13 +44,7 @@ class PartnerWorkOrder extends Model
         'status',
         'issued_by',
         'issued_at',
-        'released_at',
         'founder_notified_at',
-        'release_after',
-        'founder_response',
-        'founder_responded_at',
-        'founder_response_note',
-        'released_via',
         'responded_by',
         'responded_at',
         'accepted_at',
@@ -80,10 +71,7 @@ class PartnerWorkOrder extends Model
             'fee_amount' => 'integer',
             'target_turnaround_days' => 'integer',
             'issued_at' => 'datetime',
-            'released_at' => 'datetime',
             'founder_notified_at' => 'datetime',
-            'release_after' => 'datetime',
-            'founder_responded_at' => 'datetime',
             'responded_at' => 'datetime',
             'accepted_at' => 'datetime',
             'findings_accepted_at' => 'datetime',
@@ -134,13 +122,13 @@ class PartnerWorkOrder extends Model
     }
 
     /**
-     * Orders a firm may see at all: held (related-party) orders stay hidden until released.
+     * Orders a firm may see at all: only its own.
      *
      * @param  Builder<PartnerWorkOrder>  $query
      */
     public function scopeVisibleToFirm(Builder $query, PartnerFirm $firm): void
     {
-        $query->where('partner_firm_id', $firm->getKey())->where('status', '!=', self::STATUS_HELD);
+        $query->where('partner_firm_id', $firm->getKey());
     }
 
     public function documents(): HasMany
@@ -240,7 +228,7 @@ class PartnerWorkOrder extends Model
 
     public function isOpen(): bool
     {
-        return in_array($this->status, [self::STATUS_HELD, self::STATUS_ISSUED, self::STATUS_ACCEPTED], true);
+        return in_array($this->status, [self::STATUS_ISSUED, self::STATUS_ACCEPTED], true);
     }
 
     public function stageLabel(): string

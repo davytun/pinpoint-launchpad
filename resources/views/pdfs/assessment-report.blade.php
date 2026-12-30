@@ -30,7 +30,6 @@
     @if ($cover['band']) · {{ $cover['band'] }} @endif
 </p>
 @if ($cover['band_meaning']) <p class="muted">{{ $cover['band_meaning'] }}</p> @endif
-@if ($cover['legal_review_firm']) <p>Legal review: {{ $cover['legal_review_firm'] }}</p> @endif
 
 @foreach ($sections as $key => $s)
     @continue($key === 'cover')

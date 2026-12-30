@@ -42,7 +42,7 @@ class ReportService
 
         // Every Work Order still in play must have its findings accepted, and at least one must exist (legal review is mandatory).
         $orders = PartnerWorkOrder::where('founder_id', $founder->getKey())
-            ->whereIn('status', [PartnerWorkOrder::STATUS_HELD, PartnerWorkOrder::STATUS_ISSUED, PartnerWorkOrder::STATUS_ACCEPTED])->get();
+            ->whereIn('status', [PartnerWorkOrder::STATUS_ISSUED, PartnerWorkOrder::STATUS_ACCEPTED])->get();
 
         if ($orders->isEmpty()) {
             $blockers[] = 'There is no legal review yet: no Work Order has been accepted by a firm.';

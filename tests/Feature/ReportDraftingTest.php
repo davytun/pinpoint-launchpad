@@ -23,6 +23,7 @@ function rpReady(): Founder
     $order = PartnerWorkOrder::factory()->accepted()->create(['founder_id' => $founder->getKey(), 'stage' => 1, 'findings_submitted_at' => now(), 'findings_accepted_at' => now()]);
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'incorporation_good_standing', 'rating' => 'verified', 'finding' => 'x']);
     app(AssessmentService::class)->syncLegal($order->load('founder'));
+    rateAnalystAreas($founder);
 
     return $founder;
 }
@@ -44,6 +45,11 @@ test('each gate blocks drafting with a plain reason', function () {
     $founder = rpReady();
     $open = PartnerWorkOrder::factory()->accepted()->create(['founder_id' => $founder->getKey(), 'stage' => 1]);
     expect(implode(' ', $service->blockers($founder)))->toContain("Work Order {$open->reference}: findings are not accepted");
+
+    // An area the analyst has not rated.
+    $unrated = rpReady();
+    app(AssessmentService::class)->saveCommercial(app(AssessmentService::class)->forFounder($unrated), ['agility_assessment' => null], []);
+    expect($service->blockers($unrated))->toBe(['The analyst has not rated: Agility.']);
 
     // A hold.
     $held = rpReady();

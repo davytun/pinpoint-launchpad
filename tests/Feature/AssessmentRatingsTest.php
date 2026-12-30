@@ -7,9 +7,11 @@ use App\Models\DiagnosticSession;
 use App\Models\Founder;
 use App\Models\PartnerFinding;
 use App\Models\PartnerWorkOrder;
+use App\Models\Report;
 use App\Models\ScoringWeightSet;
 use App\Models\User;
 use App\Services\AssessmentService;
+use App\Support\AnalystMatters;
 use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
@@ -89,39 +91,56 @@ test('syncing twice does not duplicate ratings', function () {
     expect($assessment->ratings()->count())->toBe(1)->and(Assessment::count())->toBe(1);
 });
 
-test('self-scan answers map best, next and the rest to 100, 65 and 25', function () {
-    $options = [
-        ['letter' => 'A', 'points' => 0], ['letter' => 'B', 'points' => 1], ['letter' => 'C', 'points' => 3], ['letter' => 'D', 'points' => 4],
-    ];
-    $service = app(AssessmentService::class);
-
-    expect($service->selfScanRating($options, 'D'))->toBe('verified')
-        ->and($service->selfScanRating($options, 'C'))->toBe('minor_gap')
-        ->and($service->selfScanRating($options, 'B'))->toBe('material_gap')
-        ->and($service->selfScanRating($options, 'A'))->toBe('material_gap')
-        ->and($service->selfScanRating($options, 'Z'))->toBeNull();
-});
-
-test('self-scan covers only the dimensions its stage allows', function () {
-    $mk = fn (string $pillar) => DiagnosticQuestion::create([
-        'pillar' => $pillar, 'question_text' => "Q $pillar", 'order' => 1, 'is_active' => true,
+test('Self-Scan answers never reach the assessment', function () {
+    $question = DiagnosticQuestion::create([
+        'pillar' => 'agility', 'question_text' => 'Q', 'order' => 1, 'is_active' => true,
         'options' => [['letter' => 'A', 'points' => 0], ['letter' => 'B', 'points' => 4]],
     ]);
-    $agility = $mk('agility');
-    $risk = $mk('risk');
-    $session = DiagnosticSession::create([
-        'email' => 's@x.test', 'pillar_scores' => [], 'answers' => [
-            ['question_id' => $agility->id, 'answer' => 'B'], ['question_id' => $risk->id, 'answer' => 'B'],
-        ],
-    ]);
+    $session = DiagnosticSession::create(['email' => 's@x.test', 'pillar_scores' => [], 'answers' => [['question_id' => $question->id, 'answer' => 'B']]]);
     $founder = arFounder(['diagnostic_session_id' => $session->id]);
+    arOrder($founder, 1);
 
-    // Stage 2: Agility and Network only, so the Risk answer is not used.
+    $this->actingAs(User::factory()->create(['role' => 'superadmin']))->get(route('admin.founders.assessment.show', $founder))
+        ->assertInertia(fn ($page) => $page->has('sources', 2)->has('rows', 0));
+    expect(Assessment::first()->ratings()->count())->toBe(0);
+});
+
+test('the analyst rates the areas each stage needs, and other stages areas are ignored', function () {
+    $areas = fn (int $stage) => collect(AnalystMatters::forStage($stage))->filter(AnalystMatters::isArea(...))->pluck('dimension')->all();
+
+    expect($areas(1))->toBe(['Agility', 'Network', 'Alignment', 'Operations'])
+        ->and($areas(2))->toBe(['Agility', 'Network'])
+        ->and($areas(3))->toBe(['Agility', 'Network']);
+
+    $founder = arFounder();
     arOrder($founder, 2);
-    $assessment = app(AssessmentService::class)->syncSelfScan($founder->fresh());
+    $service = app(AssessmentService::class);
+    $assessment = $service->saveCommercial($service->forFounder($founder), ['agility_assessment' => 'minor_gap', 'operations_assessment' => 'verified'], []);
 
-    expect($assessment->ratings()->where('source', 'self_scan')->pluck('dimension')->all())->toBe(['Agility'])
-        ->and($assessment->dimension_scores['Agility']['score'])->toBe(100);
+    expect($assessment->dimension_scores['Agility']['score'])->toBe(65)
+        ->and($assessment->dimension_scores)->not->toHaveKey('Operations');
+});
+
+test('the migration drops old Self-Scan ratings and recalculates, but leaves an issued report alone', function () {
+    ScoringWeightSet::create(['weights' => ['Governance' => 50, 'Agility' => 50]]);
+    $make = function () {
+        $founder = arFounder();
+        $order = arOrder($founder, 1);
+        arFinding($order, 'incorporation_good_standing', 'verified');
+        $assessment = app(AssessmentService::class)->syncLegal($order->load('founder'));
+        $assessment->ratings()->create(['matter_key' => 'self_scan_1', 'source' => 'self_scan', 'dimension' => 'Agility', 'rating' => 'material_gap', 'points' => 25, 'not_applicable' => false]);
+        $assessment->update(['overall_score' => 63, 'band' => 'investment_worthy']);
+
+        return $assessment;
+    };
+    $draft = $make();
+    $issued = $make();
+    Report::create(['founder_id' => $issued->founder_id, 'assessment_id' => $issued->id, 'version' => 1, 'status' => Report::FINAL, 'report_number' => 'PP-2026-0001']);
+
+    (require glob(database_path('migrations/*_remove_self_scan_ratings_from_assessments.php'))[0])->up();
+
+    expect($draft->fresh()->overall_score)->toBe(100)->and($draft->ratings()->where('source', 'self_scan')->exists())->toBeFalse()
+        ->and($issued->fresh()->overall_score)->toBe(63)->and($issued->ratings()->where('source', 'self_scan')->exists())->toBeTrue();
 });
 
 test('an analyst saves commercial ratings and extras and the scores update', function () {
@@ -171,38 +190,10 @@ test('only analysts and superadmins can use the assessment page, and a final ass
 
     $admin = User::factory()->create(['role' => 'superadmin']);
     $this->actingAs($admin)->get(route('admin.founders.assessment.show', $founder))
-        ->assertInertia(fn ($page) => $page->where('editable', true)->has('matters', 5)->where('assessment.weights_missing', true));
+        ->assertInertia(fn ($page) => $page->where('editable', true)->has('matters', 7)->where('assessment.weights_missing', true));
 
     Assessment::first()->update(['status' => 'final']);
     // A final assessment leaves the draft lookup empty, so a new draft version opens instead of editing the final one.
     $this->get(route('admin.founders.assessment.show', $founder))->assertInertia(fn ($page) => $page->where('assessment.version', 2));
     expect(Assessment::where('status', 'final')->count())->toBe(1);
 });
-
-test('a chosen Self-Scan rating overrides the rank, and only a superadmin can set it', function () {
-    $options = [
-        ['letter' => 'A', 'text' => 'a', 'points' => 0],
-        ['letter' => 'B', 'text' => 'b', 'points' => 3, 'assessment_rating' => 'material_gap'],
-    ];
-    $service = app(App\Services\AssessmentService::class);
-    expect($service->selfScanRating($options, 'B'))->toBe('material_gap')
-        ->and($service->selfScanRating($options, 'A'))->toBe('minor_gap');
-
-    $question = App\Models\DiagnosticQuestion::create([
-        'pillar' => 'agility', 'question_text' => 'Q?', 'order' => 99, 'is_active' => true,
-        'options' => [['letter' => 'A', 'text' => 'a', 'points' => 0], ['letter' => 'B', 'text' => 'b', 'points' => 3]],
-    ]);
-    $payload = ['question_text' => 'Q?', 'sub_text' => null, 'points' => 1, 'is_active' => true];
-
-    $this->actingAs(App\Models\User::factory()->create(['role' => 'analyst']))
-        ->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['B' => 'verified']])->assertRedirect();
-    expect($question->fresh()->options[1])->not->toHaveKey('assessment_rating');
-
-    $this->actingAs(App\Models\User::factory()->create(['role' => 'superadmin']))
-        ->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['A' => 'minor_gap', 'B' => '']])->assertRedirect();
-    expect($question->fresh()->options[0]['assessment_rating'])->toBe('minor_gap')
-        ->and($question->fresh()->options[1])->not->toHaveKey('assessment_rating');
-
-    $this->patch(route('admin.questions.update', $question), $payload + ['score_map' => ['A' => 'bogus']])->assertSessionHasErrors('score_map.A');
-});
-

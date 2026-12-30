@@ -6,6 +6,7 @@ use App\Models\Founder;
 use App\Models\ReportCorrection;
 use App\Models\User;
 use App\Notifications\ReportNotification;
+use App\Support\AnalystMatters;
 use App\Support\BusinessDays;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Notification;
@@ -38,6 +39,14 @@ class ReportService
 
         if ($assessment->ratings()->doesntExist()) {
             $blockers[] = 'Nothing has been rated yet.';
+        }
+
+        // An unrated area would drop out of the average and quietly shift the agreed weights.
+        $rated = $assessment->ratings()->where('source', 'commercial')->pluck('matter_key');
+        $missing = collect(AnalystMatters::forStage($assessment->stage))->filter(AnalystMatters::isArea(...))->whereNotIn('key', $rated)->pluck('name');
+
+        if ($missing->isNotEmpty()) {
+            $blockers[] = 'The analyst has not rated: '.$missing->implode(', ').'.';
         }
 
         // Every Work Order still in play must have its findings accepted, and at least one must exist (legal review is mandatory).

@@ -8,6 +8,7 @@ use App\Models\PartnerWorkOrder;
 use App\Models\PartnerWorkOrderDocument;
 use App\Models\Report;
 use App\Models\ReportSection;
+use App\Support\AnalystMatters;
 use App\Support\VerifiedProfileEligibility;
 use Illuminate\Support\Str;
 
@@ -177,7 +178,9 @@ class ReportBuilder
         $labels = config('legal_matters.ratings');
         $findings = $this->findings($report);
 
-        return $assessment->ratings()->whereIn('source', ['legal', 'commercial'])->get()
+        // Areas rated from the founder's own answers count towards the dimension scores but are not findings.
+        return $assessment->ratings()->whereIn('source', ['legal', 'commercial'])
+            ->whereNotIn('matter_key', AnalystMatters::founderReportedKeys($assessment->stage))->get()
             ->reject(fn ($r) => $r->source === 'legal' && in_array($r->matter_key, $restricted, true))
             ->map(function ($r) use ($labels, $findings) {
                 $finding = $r->source === 'legal' && ! $r->overridden_at ? $findings->first(fn ($f) => $f->matter_key === $r->matter_key) : null;

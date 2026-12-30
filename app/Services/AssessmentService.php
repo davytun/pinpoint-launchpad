@@ -5,15 +5,15 @@ namespace App\Services;
 use App\Models\Assessment;
 use App\Models\AssessmentOverride;
 use App\Models\AssessmentRating;
-use App\Models\DiagnosticQuestion;
 use App\Models\Founder;
 use App\Models\PartnerFinding;
 use App\Models\PartnerWorkOrder;
 use App\Models\ScoringWeightSet;
+use App\Support\AnalystMatters;
 use App\Support\LegalMatters;
 
 /**
- * Collects ratings from the three sources (firm findings, analyst, Self-Scan) onto one assessment per founder and stage,
+ * Collects ratings from the two sources (firm findings, analyst) onto one assessment per founder and stage,
  * and recalculates the cached scores through ScoringEngine.
  */
 class AssessmentService
@@ -70,60 +70,6 @@ class AssessmentService
     }
 
     /**
-     * Maps each Self-Scan answer to a rating by rank within its question: best option 100, next 65, the rest 25.
-     * Only the dimensions the Self-Scan covers at this stage are used.
-     */
-    public function syncSelfScan(Founder $founder): Assessment
-    {
-        $assessment = $this->forFounder($founder);
-        $dimensions = config('assessment_scoring.self_scan_dimensions')[$assessment->stage] ?? [];
-        $answers = collect($founder->diagnosticSession?->answers ?? [])->keyBy('question_id');
-
-        AssessmentRating::where('assessment_id', $assessment->getKey())->where('source', 'self_scan')->delete();
-
-        foreach (DiagnosticQuestion::active()->get() as $question) {
-            $dimension = ucfirst($question->pillar === 'need' ? 'network' : $question->pillar);
-            $letter = strtoupper((string) ($answers[$question->id]['answer'] ?? ''));
-
-            if (! in_array($dimension, $dimensions, true) || $letter === '') {
-                continue;
-            }
-
-            $rating = $this->selfScanRating($question->options ?? [], $letter);
-
-            if ($rating) {
-                $this->put($assessment, "self_scan_{$question->id}", 'self_scan', $dimension, $rating, null, $question->question_text);
-            }
-        }
-
-        return $this->recalculate($assessment);
-    }
-
-    /**
-     * @param  list<array<string, mixed>>  $options
-     */
-    public function selfScanRating(array $options, string $letter): ?string
-    {
-        $ranked = collect($options)->pluck('points')->unique()->sortDesc()->values();
-        $chosen = collect($options)->first(fn ($o) => strtoupper($o['letter'] ?? '') === $letter);
-
-        if (! $chosen) {
-            return null;
-        }
-
-        // A superadmin can fix the rating of an answer; otherwise it follows the answer's rank.
-        if (in_array($chosen['assessment_rating'] ?? null, ['verified', 'minor_gap', 'material_gap'], true)) {
-            return $chosen['assessment_rating'];
-        }
-
-        return match ($ranked->search($chosen['points'] ?? 0)) {
-            0 => 'verified',
-            1 => 'minor_gap',
-            default => 'material_gap',
-        };
-    }
-
-    /**
      * Saves the analyst's commercial ratings. Cleared (null) matters are removed; extras are replaced as a set.
      *
      * @param  array<string, string|null>  $ratings  matter key => rating
@@ -131,8 +77,8 @@ class AssessmentService
      */
     public function saveCommercial(Assessment $assessment, array $ratings, array $extras): Assessment
     {
-        foreach (config('assessment_scoring.commercial_matters') as $matter) {
-            if ($matter['stage'] > $assessment->stage || ! array_key_exists($matter['key'], $ratings)) {
+        foreach (AnalystMatters::forStage($assessment->stage) as $matter) {
+            if (! array_key_exists($matter['key'], $ratings)) {
                 continue;
             }
 
@@ -175,7 +121,7 @@ class AssessmentService
     {
         $weights = ScoringWeightSet::active();
         $result = $this->engine->calculate(
-            $assessment->ratings()->get()->map(fn ($r) => $r->only(['matter_key', 'dimension', 'market', 'rating', 'not_applicable']))->all(),
+            $assessment->ratings()->whereIn('source', config('assessment_scoring.sources'))->get()->map(fn ($r) => $r->only(['matter_key', 'dimension', 'market', 'rating', 'not_applicable']))->all(),
             $weights?->weights,
         );
 

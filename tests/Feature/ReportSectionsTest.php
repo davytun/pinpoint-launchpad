@@ -40,7 +40,8 @@ function rsReport(?PartnerFirm $firm = null, array $ratings = [], ?string $restr
     if ($restrictedMatter) {
         PartnerRedFlag::create(['partner_work_order_id' => $order->id, 'matter_key' => $restrictedMatter, 'raised_by' => 'x', 'raised_at' => now(), 'summary' => 'Sanctions exposure', 'is_restricted' => true, 'status' => 'open']);
     }
-    $assessment = app(AssessmentService::class)->syncLegal($order->load('founder'));
+    app(AssessmentService::class)->syncLegal($order->load('founder'));
+    $assessment = rateAnalystAreas($founder);
     // A red flag holds the report until two superadmins decide; these tests start after that decision.
     $assessment->update(['hold_state' => 'cleared', 'on_hold' => false, 'cleared_keys' => app(AssessmentHoldService::class)->flagKeys($assessment)]);
     $report = app(ReportService::class)->create($founder, User::factory()->create(['role' => 'superadmin'])->id);
@@ -67,6 +68,17 @@ test('legal findings carry the firms text, and open matters are ranked worst fir
     $ip = collect($view['legal']['auto'])->firstWhere('key', 'founder_ip_assignments');
     expect($ip['finding'])->toBe('Finding for founder_ip_assignments.')->and($ip['rating_label'])->toBe('Material gap');
     expect(collect($view['open_matters']['auto'])->pluck('matter')->all())->toBe(['Founder IP assignments', 'Annual returns and statutory filings']);
+});
+
+test('areas rated from the founders answers score but are not listed as findings or open matters', function () {
+    [$report, , $founder] = rsReport();
+    rateAnalystAreas($founder, 'material_gap');
+    app(ReportBuilder::class)->build($report->fresh());
+    $view = app(ReportBuilder::class)->founderView($report->fresh());
+
+    expect(collect($view['dimensions']['auto'])->firstWhere('dimension', 'Agility')['score'])->toBe(25)
+        ->and($view['commercial']['auto'])->toBe([])
+        ->and(collect($view['open_matters']['auto'])->pluck('matter')->all())->not->toContain('Agility');
 });
 
 test('a restricted flag never reaches the founder view', function () {

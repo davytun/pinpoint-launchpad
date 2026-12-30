@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\CommercialRatingsRequest;
 use App\Models\Assessment;
 use App\Models\Founder;
 use App\Services\AssessmentService;
+use App\Support\AnalystMatters;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -27,11 +28,7 @@ class AssessmentRatingController extends Controller
 
         $assessment = $this->assessments->forFounder($founder);
 
-        if (! $assessment->ratings()->where('source', 'self_scan')->exists()) {
-            $this->assessments->syncSelfScan($founder);
-        }
-
-        $ratings = $assessment->ratings()->get();
+        $ratings = $assessment->ratings()->whereIn('source', config('assessment_scoring.sources'))->get();
         $commercial = $ratings->where('source', 'commercial')->keyBy('matter_key');
 
         return Inertia::render('Admin/Assessments/Show', [
@@ -48,9 +45,8 @@ class AssessmentRatingController extends Controller
                 'blockers' => app(\App\Services\ReportService::class)->blockers($founder),
                 'open' => \App\Models\Report::where('founder_id', $founder->getKey())->whereIn('status', \App\Models\Report::OPEN_STATUSES)->value('id'),
             ],
-            'matters' => collect(config('assessment_scoring.commercial_matters'))
-                ->filter(fn ($m) => $m['stage'] <= $assessment->stage)
-                ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'dimension' => $m['dimension'], 'rating' => $commercial[$m['key']]->rating ?? null])
+            'matters' => collect(AnalystMatters::forStage($assessment->stage))
+                ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'dimension' => $m['dimension'], 'area' => AnalystMatters::isArea($m), 'rating' => $commercial[$m['key']]->rating ?? null])
                 ->values(),
             'extras' => $commercial->filter(fn ($r) => str_starts_with($r->matter_key, 'extra_'))
                 ->map(fn ($r) => ['label' => $r->label, 'rating' => $r->rating])->values(),
@@ -78,7 +74,6 @@ class AssessmentRatingController extends Controller
         }
 
         $this->assessments->saveCommercial($assessment, $request->validated('ratings'), $request->validated('extras') ?? []);
-        $this->assessments->syncSelfScan($founder);
 
         PartnerFirmController::audit($request, 'admin.assessment.commercial_saved', $assessment, ['founder_id' => $founder->id]);
 
@@ -125,7 +120,7 @@ class AssessmentRatingController extends Controller
     {
         $labels = config('legal_matters.ratings');
         $pending = $assessment->overrides()->where('status', 'pending')->pluck('assessment_rating_id')->all();
-        $sourceNames = ['legal' => 'Law firm', 'commercial' => 'Analyst', 'self_scan' => 'Founder Self-Scan'];
+        $sourceNames = ['legal' => 'Law firm', 'commercial' => 'Analyst'];
 
         return $ratings->sortBy(['dimension', 'source'])->map(fn (AssessmentRating $r) => $concealed && $r->rating === 'red_flag' ? [
             // A restricted case: staff outside the superadmin desk see only that it is on hold.

@@ -25,6 +25,7 @@ function rvDraft(): array
     $order = PartnerWorkOrder::factory()->accepted()->create(['founder_id' => $founder->getKey(), 'stage' => 1, 'findings_submitted_at' => now(), 'findings_accepted_at' => now()]);
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'founder_ip_assignments', 'rating' => 'material_gap', 'finding' => 'Assignments are missing.']);
     app(AssessmentService::class)->syncLegal($order->load('founder'));
+    rateAnalystAreas($founder);
     $admin = User::factory()->create(['role' => 'superadmin']);
     $report = app(ReportService::class)->create($founder, $admin->id);
     app(ReportBuilder::class)->saveText($report, ['summary' => 'Founder IP assignments is a material gap.', 'actions' => ['Sign the assignments']]);

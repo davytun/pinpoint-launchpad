@@ -35,7 +35,7 @@ Use two browser profiles: **A** = `admin@app.pinpointlaunchpad.com`, **B** = `ad
 - [ ] Commercial ratings and up to 2 extra metrics saved
 - [ ] Override: A proposes, B approves (A cannot approve own)
 - [ ] Red flag: hold starts; A and B record the same decision to clear
-- [ ] Self-Scan score set on `/admin/questions/{id}/edit` changes the assessment
+- [ ] Analyst rates Agility and Network (also Alignment and Operations at Stage 1); a report cannot start until they are rated
 
 ## Report
 - [ ] Draft blocked until findings, hold and weights are in place

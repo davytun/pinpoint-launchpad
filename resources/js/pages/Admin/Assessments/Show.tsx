@@ -63,7 +63,7 @@ interface PageProps {
     founder: { id: string; company: string };
     submission: { founder_submitted_at: string | null; completed_at: string | null; completed_by: string | null; can_change: boolean };
     assessment: Summary;
-    matters: { key: string; name: string; dimension: string; rating: string | null }[];
+    matters: { key: string; name: string; dimension: string; area: boolean; rating: string | null }[];
     extras: { label: string; rating: string }[];
     max_extras: number;
     ratings: Record<string, string>;
@@ -71,7 +71,7 @@ interface PageProps {
     editable: boolean;
 }
 
-const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings', self_scan: 'Founder Self-Scan' };
+const sourceLabels: Record<string, string> = { legal: 'Law firm findings', commercial: 'Analyst ratings' };
 
 export default function AssessmentShow({
     report,
@@ -459,30 +459,42 @@ export default function AssessmentShow({
                 </section>
 
                 <form onSubmit={submit} className="space-y-5 rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-2xs">
-                    <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Commercial matters</h2>
-                    {matters.length === 0 && <p className="text-[13px] text-zinc-500">No commercial matters apply at this stage.</p>}
-
-                    <div className="divide-y divide-zinc-100">
-                        {matters.map((m) => (
-                            <div key={m.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                                <div>
-                                    <p className="text-[13px] font-semibold text-zinc-900">{m.name}</p>
-                                    <p className="text-xs text-zinc-500">Feeds {m.dimension}</p>
+                    {[
+                        { title: 'Commercial matters', note: null, items: matters.filter((m) => !m.area) },
+                        {
+                            title: assessment.stage >= 3 ? 'Areas rated from evidence' : "Areas rated from the founder's answers",
+                            note: 'Every area here needs a rating before a report can start. Self-Scan answers are not used.',
+                            items: matters.filter((m) => m.area),
+                        },
+                    ]
+                        .filter((group) => group.items.length > 0)
+                        .map((group) => (
+                            <div key={group.title}>
+                                <h2 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">{group.title}</h2>
+                                {group.note && <p className="mt-1 text-xs text-zinc-500">{group.note}</p>}
+                                <div className="mt-2 divide-y divide-zinc-100">
+                                    {group.items.map((m) => (
+                                        <div key={m.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                                            <div>
+                                                <p className="text-[13px] font-semibold text-zinc-900">{m.name}</p>
+                                                {!m.area && <p className="text-xs text-zinc-500">Feeds {m.dimension}</p>}
+                                            </div>
+                                            <AdminSelect
+                                                compact
+                                                ariaLabel={m.name}
+                                                disabled={!editable}
+                                                value={form.data.ratings[m.key]}
+                                                onChange={(v) => form.setData('ratings', { ...form.data.ratings, [m.key]: v })}
+                                                options={[
+                                                    { value: '', label: 'Not rated' },
+                                                    ...Object.entries(ratings).map(([value, label]) => ({ value, label })),
+                                                ]}
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
-                                <AdminSelect
-                                    compact
-                                    ariaLabel={m.name}
-                                    disabled={!editable}
-                                    value={form.data.ratings[m.key]}
-                                    onChange={(v) => form.setData('ratings', { ...form.data.ratings, [m.key]: v })}
-                                    options={[
-                                        { value: '', label: 'Not rated' },
-                                        ...Object.entries(ratings).map(([value, label]) => ({ value, label })),
-                                    ]}
-                                />
                             </div>
                         ))}
-                    </div>
 
                     <div className="space-y-3">
                         <h3 className="text-xs font-bold tracking-wider text-zinc-950 uppercase">Extra headline metrics</h3>

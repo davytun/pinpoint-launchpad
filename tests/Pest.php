@@ -44,7 +44,12 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/** The analyst's ratings for the areas with no document-based matter, needed before a report can start. */
+function rateAnalystAreas(App\Models\Founder $founder, string $rating = 'verified'): App\Models\Assessment
 {
-    // ..
+    $service = app(App\Services\AssessmentService::class);
+    $assessment = $service->forFounder($founder);
+    $areas = array_filter(App\Support\AnalystMatters::forStage($assessment->stage), App\Support\AnalystMatters::isArea(...));
+
+    return $service->saveCommercial($assessment, array_fill_keys(array_column($areas, 'key'), $rating), []);
 }

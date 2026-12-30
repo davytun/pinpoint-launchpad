@@ -28,6 +28,7 @@ function vpSent(string $rating = 'verified'): array
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'incorporation_good_standing', 'rating' => $rating, 'finding' => 'x']);
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'founder_ip_assignments', 'rating' => $rating, 'finding' => 'x']);
     app(AssessmentService::class)->syncLegal($order->load('founder'));
+    rateAnalystAreas($founder, $rating);
     $admin = User::factory()->create(['role' => 'superadmin']);
     $report = app(ReportService::class)->create($founder, $admin->id);
     app(ReportBuilder::class)->saveText($report, ['summary' => 'Governance and potential reviewed. Incorporation and good standing and Founder IP assignments.', 'actions' => ['Keep records up to date']]);
@@ -47,7 +48,7 @@ test('a final report writes its scores to the profile once and locks the typed f
 
     $profile->refresh();
     expect($profile->overall_score)->toBe(100)->and($profile->radar_data['governance'])->toBe(100)->and($profile->radar_data['potential'])->toBe(100)
-        ->and($profile->radar_data['agility'])->toBe(50)->and($profile->score_report_id)->toBe($report->id)->and($profile->scored_at)->not->toBeNull()
+        ->and($profile->radar_data['agility'])->toBe(100)->and($profile->radar_data['risk'])->toBe(40)->and($profile->score_report_id)->toBe($report->id)->and($profile->scored_at)->not->toBeNull()
         ->and($report->events()->where('event', 'report.scores_published')->exists())->toBeTrue();
 
     // Typed edits are refused; other fields still save.

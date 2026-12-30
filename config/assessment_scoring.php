@@ -29,7 +29,8 @@ return [
         ['min' => 0, 'key' => 'early_stage', 'label' => 'Early stage', 'meaning' => 'Most of the basics still need to be put in place.'],
     ],
 
-    // Matters rated by the analyst. `stage` is the first stage that includes it (cumulative).
+    // Matters rated by the analyst. `stage` is the first stage that includes it, `last_stage` the last (none = all later ones).
+    // Read them through App\Support\AnalystMatters.
     'commercial_matters' => [
         ['key' => 'revenue_tie_out', 'name' => 'Revenue tie-out', 'stage' => 2, 'dimension' => 'Alignment'],
         ['key' => 'unit_economics', 'name' => 'Unit economics (LTV:CAC)', 'stage' => 2, 'dimension' => 'Alignment'],
@@ -37,24 +38,19 @@ return [
         ['key' => 'active_customers', 'name' => 'Active customers', 'stage' => 2, 'dimension' => 'Potential'],
         ['key' => 'key_supplier_contracts', 'name' => 'Key supplier contracts', 'stage' => 2, 'dimension' => 'Operations'],
         ['key' => 'data_room_completeness', 'name' => 'Data-room completeness', 'stage' => 3, 'dimension' => 'Operations'],
-        // Agility and Network have no legal or commercial matter: the Self-Scan covers them at Stages 1 and 2, the analyst at Stage 3.
-        ['key' => 'agility_assessment', 'name' => 'Agility (analyst assessment)', 'stage' => 3, 'dimension' => 'Agility'],
-        ['key' => 'network_assessment', 'name' => 'Network (analyst assessment)', 'stage' => 3, 'dimension' => 'Network'],
+        // Areas with no document-based matter: the analyst rates them from the founder's questionnaire (Stage 3: from evidence).
+        ['key' => 'agility_assessment', 'name' => 'Agility', 'stage' => 1, 'dimension' => 'Agility', 'area' => true],
+        ['key' => 'network_assessment', 'name' => 'Network', 'stage' => 1, 'dimension' => 'Network', 'area' => true],
+        ['key' => 'alignment_assessment', 'name' => 'Alignment', 'stage' => 1, 'last_stage' => 1, 'dimension' => 'Alignment', 'area' => true],
+        ['key' => 'operations_assessment', 'name' => 'Operations', 'stage' => 1, 'last_stage' => 1, 'dimension' => 'Operations', 'area' => true],
     ],
 
     // The analyst may add up to this many extra headline metrics; they feed this dimension by default.
     'max_extra_metrics' => 2,
     'extra_metric_dimension' => 'Alignment',
 
-    // Dimensions the founder's Self-Scan answers cover, by stage. Stage 3 is analyst-scored instead.
-    'self_scan_dimensions' => [
-        1 => ['Agility', 'Network', 'Alignment', 'Operations'],
-        2 => ['Agility', 'Network'],
-        3 => [],
-    ],
-
     // Ratings an analyst may give a commercial matter. A red flag comes from the firm's findings only.
     'analyst_ratings' => ['verified', 'minor_gap', 'material_gap', 'not_verifiable'],
 
-    'sources' => ['legal', 'commercial', 'self_scan'],
+    'sources' => ['legal', 'commercial'],
 ];

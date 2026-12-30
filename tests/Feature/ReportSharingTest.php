@@ -33,6 +33,7 @@ function shReady(bool $final = true): array
     $order = PartnerWorkOrder::factory()->accepted()->create(['founder_id' => $founder->getKey(), 'stage' => 1, 'findings_submitted_at' => now(), 'findings_accepted_at' => now()]);
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'incorporation_good_standing', 'rating' => 'verified', 'finding' => 'x']);
     app(AssessmentService::class)->syncLegal($order->load('founder'));
+    rateAnalystAreas($founder);
     $admin = User::factory()->create(['role' => 'superadmin']);
     $report = app(ReportService::class)->create($founder, $admin->id);
     app(ReportBuilder::class)->saveText($report, ['summary' => 'All good.', 'actions' => ['Keep going']]);
@@ -149,6 +150,7 @@ test('nothing a restricted flag touches reaches the founder or investor view, el
     PartnerFinding::create(['partner_work_order_id' => $order->getKey(), 'matter_key' => 'primary_operating_licence', 'rating' => 'red_flag', 'finding' => 'Sanctions link found.']);
     PartnerRedFlag::create(['partner_work_order_id' => $order->id, 'matter_key' => 'primary_operating_licence', 'raised_by' => 'x', 'raised_at' => now(), 'summary' => 'Sanctions', 'is_restricted' => true, 'status' => 'open']);
     $assessment = app(AssessmentService::class)->syncLegal($order->load('founder'));
+    rateAnalystAreas($founder);
     $assessment->update(['hold_state' => 'cleared', 'on_hold' => false, 'cleared_keys' => app(AssessmentHoldService::class)->flagKeys($assessment)]);
     $report = app(ReportService::class)->create($founder, User::factory()->create(['role' => 'superadmin'])->id);
 

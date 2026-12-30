@@ -208,3 +208,32 @@ test('the secure agreement link establishes the paid founder session once', func
     $this->get($agreementMail->agreementUrl)
         ->assertRedirect(route('onboarding.sign'));
 });
+
+test('the simulate signed button marks the agreement signed in test environments and is blocked in production', function () {
+    Mail::fake();
+
+    $admin = User::factory()->create(['role' => 'superadmin']);
+    $application = PiaApplication::create([
+        'name' => 'Test Founder', 'email' => 'sim@example.test', 'company' => 'Sim Co', 'country' => 'Nigeria',
+        'stage' => 'seed', 'raise_target' => '$100k-$500k', 'source' => 'diagnostic_tier_selection', 'selected_tier' => 'growth', 'status' => 'converted',
+    ]);
+    $owner = User::factory()->create(['email' => 'sim@example.test']);
+    $payment = Payment::create([
+        'user_id' => $owner->id, 'customer_email' => 'sim@example.test', 'tier' => 'growth', 'tier_base_amount' => 2090000,
+        'paystack_reference' => 'offline-pia-'.$application->id, 'total_amount' => 2090000, 'currency' => 'NGN', 'paid_at' => now(),
+    ]);
+    $signature = App\Models\Signature::create([
+        'payment_id' => $payment->id, 'boldsign_document_id' => 'doc-sim-1', 'status' => 'sent',
+        'signer_email' => 'sim@example.test', 'metadata' => ['tier' => 'growth'],
+    ]);
+
+    // Production: refused, nothing changes.
+    app()->detectEnvironment(fn () => 'production');
+    $this->actingAs($admin)->post(route('admin.founder.pia-requests.simulate-signed', $application))->assertNotFound();
+    expect($signature->fresh()->status)->toBe('sent');
+
+    app()->detectEnvironment(fn () => 'testing');
+    $this->post(route('admin.founder.pia-requests.simulate-signed', $application))->assertRedirect();
+    expect($signature->fresh()->status)->toBe('signed')
+        ->and(App\Models\AuditLog::where('event', 'admin.agreement.simulated_signed')->exists())->toBeTrue();
+});

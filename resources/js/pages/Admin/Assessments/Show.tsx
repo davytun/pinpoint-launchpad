@@ -61,7 +61,7 @@ interface PageProps {
     overrides: Override[];
     rating_options: Record<string, string>;
     founder: { id: string; company: string };
-    submission: { completed_at: string | null; completed_by: string | null; can_change: boolean };
+    submission: { founder_submitted_at: string | null; completed_at: string | null; completed_by: string | null; can_change: boolean };
     assessment: Summary;
     matters: { key: string; name: string; dimension: string; rating: string | null }[];
     extras: { label: string; rating: string }[];
@@ -154,29 +154,41 @@ export default function AssessmentShow({
                         <p className="text-[13px] text-zinc-600">
                             {submission.completed_at
                                 ? `Confirmed complete ${new Date(submission.completed_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${submission.completed_by ? ` by ${submission.completed_by}` : ''}. Work Orders can be issued.`
-                                : 'Check that the founder has uploaded everything, then confirm. Work Orders cannot be issued until you do.'}
+                                : submission.founder_submitted_at
+                                  ? `The founder submitted their documents on ${new Date(submission.founder_submitted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}. Check them, then confirm. Work Orders cannot be issued until you do.`
+                                  : 'The founder has not pressed Submit yet. You can still confirm once you have checked the uploads. Work Orders cannot be issued until you do.'}
                         </p>
-                        {submission.can_change &&
-                            (submission.completed_at ? (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        router.delete(route('admin.founders.submission.destroy', { founder: founder.id }), { preserveScroll: true })
-                                    }
-                                >
-                                    Reopen
-                                </Button>
-                            ) : (
-                                <Button
-                                    size="sm"
-                                    onClick={() =>
-                                        router.post(route('admin.founders.submission.store', { founder: founder.id }), {}, { preserveScroll: true })
-                                    }
-                                >
-                                    Confirm submission complete
-                                </Button>
-                            ))}
+                        {submission.can_change && (
+                            <div className="flex items-center gap-2">
+                                {(submission.completed_at || submission.founder_submitted_at) && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            router.delete(route('admin.founders.submission.destroy', { founder: founder.id }), {
+                                                preserveScroll: true,
+                                            })
+                                        }
+                                    >
+                                        Reopen for founder
+                                    </Button>
+                                )}
+                                {!submission.completed_at && (
+                                    <Button
+                                        size="sm"
+                                        onClick={() =>
+                                            router.post(
+                                                route('admin.founders.submission.store', { founder: founder.id }),
+                                                {},
+                                                { preserveScroll: true },
+                                            )
+                                        }
+                                    >
+                                        Confirm submission complete
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </AdminCard>
                 {assessment.on_hold && (

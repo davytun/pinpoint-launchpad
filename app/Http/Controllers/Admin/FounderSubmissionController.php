@@ -29,11 +29,12 @@ class FounderSubmissionController extends Controller
     {
         abort_unless($request->user()->role === 'superadmin', 403);
 
-        if ($founder->submission_completed_at !== null) {
-            $founder->forceFill(['submission_completed_at' => null, 'submission_completed_by' => null])->save();
+        // Also hands the required slots back to the founder, so they can add what is missing.
+        if ($founder->submission_completed_at !== null || $founder->documents_submitted_at !== null) {
+            $founder->forceFill(['submission_completed_at' => null, 'submission_completed_by' => null, 'documents_submitted_at' => null])->save();
             PartnerFirmController::audit($request, 'admin.submission.reopened', $founder, ['company' => $founder->company_name]);
         }
 
-        return back()->with('success', 'Submission reopened. New Work Orders are blocked until it is confirmed complete again.');
+        return back()->with('success', 'Submission reopened. The founder can edit required documents again, and new Work Orders are blocked until it is confirmed complete again.');
     }
 }

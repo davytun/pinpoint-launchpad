@@ -81,7 +81,12 @@ class PaymentObserver
             );
         }
 
-        Mail::to($founder->email)->send(new VerificationPageLiveMail($founder, $profile));
-        Mail::to(config('mail.admin_address'))->send(new ProfileCreatedAdminMail($founder, $profile));
+        // The profile is already saved. A mail outage must not turn this into a 500 for the admin.
+        try {
+            Mail::to($founder->email)->send(new VerificationPageLiveMail($founder, $profile));
+            Mail::to(config('mail.admin_address'))->send(new ProfileCreatedAdminMail($founder, $profile));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 }

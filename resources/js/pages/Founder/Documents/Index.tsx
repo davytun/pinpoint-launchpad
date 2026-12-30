@@ -36,6 +36,8 @@ interface PageProps {
     can_upload: boolean;
     audit_status: string;
     locked: boolean;
+    submitted_at: string | null;
+    can_submit: boolean;
     total_count: number;
     max_files: number;
     flash?: { success?: string };
@@ -108,11 +110,19 @@ export default function FounderDocuments({
     can_upload = true,
     audit_status,
     locked = false,
+    submitted_at = null,
+    can_submit = false,
     total_count = 0,
     max_files = 20,
 }: PageProps) {
     const [deleteTarget, setDeleteTarget] = useState<{ file: DocFile; label: string } | null>(null);
     const [deleting, setDeleting] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    function submitDocuments() {
+        setSubmitting(true);
+        router.post(route('founder.documents.submit'), {}, { preserveScroll: true, onFinish: () => setSubmitting(false) });
+    }
 
     // Registry of each slot's hidden file input so the "Continue" button can open the right picker.
     const slotInputs = useRef<Record<string, HTMLInputElement | null>>({});
@@ -185,7 +195,7 @@ export default function FounderDocuments({
                             below.
                         </StatePanel>
                     )}
-                    {locked && (
+                    {locked && !submitted_at && (
                         <StatePanel tone="info" icon="solar:lock-security-linear" title="Review is underway">
                             Required documents are locked so your submission stays intact. You can still add extras under Optional documents.
                         </StatePanel>
@@ -201,6 +211,10 @@ export default function FounderDocuments({
                         allRequiredIn={allRequiredIn}
                         reviewComplete={reviewComplete || audit_status === 'complete'}
                         auditComplete={audit_status === 'complete'}
+                        submittedAt={submitted_at}
+                        canSubmit={can_submit}
+                        submitting={submitting}
+                        onSubmit={submitDocuments}
                         nextLabel={nextCategory?.label}
                         onNextClick={nextCategory ? () => focusSlot(nextCategory.value) : undefined}
                     />
@@ -285,12 +299,20 @@ function ContinuePanel({
     allRequiredIn,
     reviewComplete,
     auditComplete,
+    submittedAt,
+    canSubmit,
+    submitting,
+    onSubmit,
     nextLabel,
     onNextClick,
 }: {
     allRequiredIn: boolean;
     reviewComplete: boolean;
     auditComplete: boolean;
+    submittedAt: string | null;
+    canSubmit: boolean;
+    submitting: boolean;
+    onSubmit: () => void;
     nextLabel?: string;
     onNextClick?: () => void;
 }) {
@@ -343,6 +365,29 @@ function ContinuePanel({
                 </div>
             );
         }
+        if (!submittedAt && canSubmit) {
+            return (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAFBFD] p-4 shadow-2xs">
+                    <div>
+                        <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Last step</p>
+                        <p className="text-[13px] font-semibold text-zinc-950">All required documents are uploaded. Submit them for review.</p>
+                        <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
+                            Your analyst only starts once you submit. After that, the required documents lock; you can still add extras.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onSubmit}
+                        disabled={submitting}
+                        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-950 px-4 text-[13px] font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800 disabled:opacity-50"
+                    >
+                        {submitting ? 'Submitting…' : 'Submit documents for review'}
+                        <Icon icon="solar:arrow-right-linear" className="size-4" />
+                    </button>
+                </div>
+            );
+        }
+
         return (
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
                 <span className="mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-[6px] bg-emerald-600 text-white" aria-hidden>
@@ -359,9 +404,13 @@ function ContinuePanel({
                     </svg>
                 </span>
                 <div>
-                    <p className="text-[13px] font-semibold text-emerald-800">Every required document is in.</p>
+                    <p className="text-[13px] font-semibold text-emerald-800">
+                        {submittedAt ? `Submitted on ${submittedAt}. Your documents are with your analyst.` : 'Every required document is in.'}
+                    </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
-                        Your analyst will review and follow up in Messages if anything else is needed.
+                        {submittedAt
+                            ? 'Nothing more to do right now. If anything is missing, your analyst will ask in Messages, and we will unlock the slots for you.'
+                            : 'Your analyst will review and follow up in Messages if anything else is needed.'}
                     </p>
                 </div>
             </div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Founder;
 
 use App\Http\Controllers\Controller;
 use App\Mail\DocumentUploadedMail;
+use App\Mail\FounderDocumentsSubmittedMail;
 use App\Models\FounderDocument;
 use App\Services\DocumentService;
 use Illuminate\Http\JsonResponse;
@@ -74,7 +75,9 @@ class FounderDocumentController extends Controller
             'audit_status' => $auditStatus,
             // Required slots lock once the analyst review has begun so evidence
             // can't be swapped mid-audit; "Other" stays open for extras.
-            'locked' => in_array($auditStatus, ['in_progress', 'complete'], true),
+            'locked' => in_array($auditStatus, ['in_progress', 'complete'], true) || $founder->documents_submitted_at !== null,
+            'submitted_at' => $founder->documents_submitted_at?->format('d M Y'),
+            'can_submit' => $requiredDone >= $requiredTotal && $founder->documents_submitted_at === null,
             'total_count' => $totalCount,
             'max_files' => 20,
         ]);
@@ -92,7 +95,7 @@ class FounderDocumentController extends Controller
 
         $category = $request->input('category');
         $auditStatus = $founder->payment?->audit_status ?? 'pending';
-        if (in_array($auditStatus, ['in_progress', 'complete'], true) && $category !== 'other') {
+        if ((in_array($auditStatus, ['in_progress', 'complete'], true) || $founder->documents_submitted_at) && $category !== 'other') {
             return $this->uploadError(
                 'Required documents are locked while your review is underway. You can still add extras under Optional documents.',
                 $request
@@ -136,6 +139,32 @@ class FounderDocumentController extends Controller
         }
 
         return back()->with('success', $msg);
+    }
+
+    /** The founder says the document pack is finished. Locks the required slots and tells the analyst. */
+    public function submit(): RedirectResponse
+    {
+        $founder = Auth::guard('founder')->user();
+
+        if ($founder->documents_submitted_at) {
+            return back()->with('success', 'Your documents are already submitted.');
+        }
+
+        $categories = $this->categoryList();
+        $required = collect($categories)->where('required', true)->pluck('value');
+        $have = $founder->documents()->pluck('category')->unique();
+
+        if ($required->diff($have)->isNotEmpty()) {
+            return back()->withErrors(['submit' => 'Add every required document before submitting.']);
+        }
+
+        $founder->forceFill(['documents_submitted_at' => now()])->save();
+
+        Mail::to(config('mail.admin_address'))->queue(
+            new FounderDocumentsSubmittedMail($founder->fresh(), $founder->documents()->count())
+        );
+
+        return back()->with('success', 'Documents submitted. Your analyst will review them and reply in Messages.');
     }
 
     private function uploadError(string $message, Request $request): JsonResponse|RedirectResponse

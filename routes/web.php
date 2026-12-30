@@ -137,6 +137,7 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
         Route::patch('/pia-requests/{application}/tier', [PiaApplicationController::class, 'updateTier'])->name('pia-requests.tier');
         Route::post('/pia-requests/{application}/payment-received', [PiaApplicationController::class, 'confirmPaymentReceived'])->name('pia-requests.payment-received');
         Route::post('/pia-requests/{application}/resend-agreement', [PiaApplicationController::class, 'resendAgreement'])->name('pia-requests.resend-agreement');
+        Route::post('/pia-requests/{application}/simulate-signed', [PiaApplicationController::class, 'simulateSigned'])->name('pia-requests.simulate-signed');
 
         Route::get('/assessments', [AssessmentApplicationController::class, 'index'])->name('assessments.index');
         Route::patch('/assessments/{application}/review', [AssessmentApplicationController::class, 'markInReview'])->name('assessments.review');
@@ -248,6 +249,8 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
                 ->name('founder.pia-requests.payment-received');
             Route::post('/pia-requests/{application}/resend-agreement', [PiaApplicationController::class, 'resendAgreement'])
                 ->name('founder.pia-requests.resend-agreement');
+            Route::post('/pia-requests/{application}/simulate-signed', [PiaApplicationController::class, 'simulateSigned'])
+                ->name('founder.pia-requests.simulate-signed');
 
             Route::get('/assessments', [AssessmentApplicationController::class, 'index'])->name('founder.assessments.index');
             Route::patch('/assessments/{application}/review', [AssessmentApplicationController::class, 'markInReview'])->name('founder.assessments.review');
@@ -537,6 +540,7 @@ Route::prefix('founder')->name('founder.')->group(function () {
         Route::prefix('documents')->name('documents.')->group(function () {
             Route::get('/', [FounderDocumentController::class, 'index'])->name('index');
             Route::post('/', [FounderDocumentController::class, 'store'])->name('store')->middleware('throttle:10,1');
+            Route::post('/submit', [FounderDocumentController::class, 'submit'])->name('submit')->middleware('throttle:6,1');
             Route::get('/{document}/download', [FounderDocumentController::class, 'download'])->name('download');
             Route::delete('/{document}', [FounderDocumentController::class, 'destroy'])->name('destroy');
         });

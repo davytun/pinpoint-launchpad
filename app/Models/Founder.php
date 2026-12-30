@@ -42,6 +42,7 @@ class Founder extends Authenticatable
         'last_login_at' => 'datetime',
         'agreement_accepted_at' => 'datetime',
         'submission_completed_at' => 'datetime',
+        'documents_submitted_at' => 'datetime',
         'marketing_opt_in' => 'boolean',
         'password' => 'hashed',
     ];

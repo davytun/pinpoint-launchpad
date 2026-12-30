@@ -25,6 +25,7 @@ interface Application {
     source: string;
     created_at: string;
     agreement_url?: string | null;
+    can_simulate_signing?: boolean;
 }
 
 interface PaginatedApplications {
@@ -127,6 +128,12 @@ export default function PiaRequestsIndex({
         router.post(`${basePath}/${application.id}/resend-agreement`, {}, { preserveScroll: true, onFinish: () => setSubmitting(null) });
     }
 
+    function simulateSigned(application: Application) {
+        if (!window.confirm(`Test only: mark ${application.email} as having signed the agreement and send their setup email?`)) return;
+        setSubmitting(application.id);
+        router.post(`${basePath}/${application.id}/simulate-signed`, {}, { preserveScroll: true, onFinish: () => setSubmitting(null) });
+    }
+
     function setStatus(status: string) {
         router.get(basePath, status === 'all' ? {} : { status }, { preserveState: true, replace: true });
     }
@@ -138,11 +145,7 @@ export default function PiaRequestsIndex({
 
     function saveTier(application: Application, tier: Tier) {
         setSubmitting(application.id);
-        router.patch(
-            `${basePath}/${application.id}/tier`,
-            { selected_tier: tier },
-            { preserveScroll: true, onFinish: () => setSubmitting(null) },
-        );
+        router.patch(`${basePath}/${application.id}/tier`, { selected_tier: tier }, { preserveScroll: true, onFinish: () => setSubmitting(null) });
     }
 
     function openConfirm(application: Application) {
@@ -192,9 +195,7 @@ export default function PiaRequestsIndex({
                     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200 pb-5">
                         <div>
                             <h1 className="text-[1.5rem] font-semibold tracking-tight text-zinc-950">Payment requests</h1>
-                            <p className="mt-1 text-[13px] text-zinc-500">
-                                {openCount} open · reach out, wait for payment, then confirm
-                            </p>
+                            <p className="mt-1 text-[13px] text-zinc-500">{openCount} open · reach out, wait for payment, then confirm</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-5">
                             {filterTabs.map((tab) => (
@@ -210,7 +211,7 @@ export default function PiaRequestsIndex({
                                     )}
                                 >
                                     {tab.label}
-                                    <span className="ml-1.5 tabular-nums text-zinc-400">{statusCounts[tab.key] ?? 0}</span>
+                                    <span className="ml-1.5 text-zinc-400 tabular-nums">{statusCounts[tab.key] ?? 0}</span>
                                 </button>
                             ))}
                         </div>
@@ -223,7 +224,11 @@ export default function PiaRequestsIndex({
                                 flash.error && 'border-rose-500 bg-rose-50/60 text-rose-800',
                                 flash.success && !flash.error && 'border-emerald-500 bg-emerald-50/60 text-emerald-800',
                                 flash.info && !flash.success && !flash.error && 'border-sky-500 bg-sky-50/60 text-sky-800',
-                                !flash.success && !flash.error && !flash.info && flash.agreement_url && 'border-[#3A54A5] bg-[#3A54A5]/5 text-zinc-800',
+                                !flash.success &&
+                                    !flash.error &&
+                                    !flash.info &&
+                                    flash.agreement_url &&
+                                    'border-[#3A54A5] bg-[#3A54A5]/5 text-zinc-800',
                             )}
                         >
                             {(flash.success || flash.error || flash.info) && (
@@ -253,21 +258,13 @@ export default function PiaRequestsIndex({
                             <table className="w-full min-w-[920px] border-collapse text-left">
                                 <thead>
                                     <tr className="border-b border-zinc-200">
-                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
-                                            Company
-                                        </th>
+                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">Company</th>
                                         <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
                                             Diagnostic
                                         </th>
-                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
-                                            Plan
-                                        </th>
-                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
-                                            Status
-                                        </th>
-                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
-                                            Date
-                                        </th>
+                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">Plan</th>
+                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">Status</th>
+                                        <th className="px-3 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">Date</th>
                                         <th className="px-3 py-2.5 text-right text-[10px] font-semibold tracking-[0.12em] text-zinc-400 uppercase">
                                             Action
                                         </th>
@@ -310,11 +307,7 @@ export default function PiaRequestsIndex({
                                                             <p className="text-[13px] font-medium text-zinc-900">
                                                                 {tierLabels[application.selected_tier]}
                                                             </p>
-                                                            {amount && (
-                                                                <p className="mt-0.5 text-[12px] tabular-nums text-zinc-500">
-                                                                    {amount}
-                                                                </p>
-                                                            )}
+                                                            {amount && <p className="mt-0.5 text-[12px] text-zinc-500 tabular-nums">{amount}</p>}
                                                         </div>
                                                     ) : application.status !== 'converted' ? (
                                                         <div className="flex flex-col gap-1">
@@ -349,7 +342,7 @@ export default function PiaRequestsIndex({
                                                 <td className="px-3 py-3.5 align-middle text-[13px] text-zinc-500">
                                                     {formatDate(application.created_at)}
                                                 </td>
-                                                <td className="px-3 py-3.5 align-middle text-right">
+                                                <td className="px-3 py-3.5 text-right align-middle">
                                                     <div className="inline-flex items-center justify-end gap-2">
                                                         {application.status === 'pending' && (
                                                             <button
@@ -367,11 +360,7 @@ export default function PiaRequestsIndex({
                                                                 disabled={busy || !application.selected_tier}
                                                                 onClick={() => openConfirm(application)}
                                                                 className="rounded-lg bg-[#3A54A5] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#2D4182] disabled:opacity-40"
-                                                                title={
-                                                                    !application.selected_tier
-                                                                        ? 'Choose a plan first'
-                                                                        : undefined
-                                                                }
+                                                                title={!application.selected_tier ? 'Choose a plan first' : undefined}
                                                             >
                                                                 Confirm payment
                                                             </button>
@@ -403,6 +392,17 @@ export default function PiaRequestsIndex({
                                                                 >
                                                                     {busy ? 'Sending…' : 'Resend email'}
                                                                 </button>
+                                                                {application.can_simulate_signing && (
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={busy}
+                                                                        onClick={() => simulateSigned(application)}
+                                                                        title="Local and staging only. Runs the same steps as BoldSign's signed webhook."
+                                                                        className="rounded-lg border border-dashed border-zinc-300 px-2.5 py-1.5 text-[12px] font-medium text-zinc-600 hover:bg-zinc-50 disabled:opacity-50"
+                                                                    >
+                                                                        Simulate signed (test)
+                                                                    </button>
+                                                                )}
                                                             </div>
                                                         )}
                                                     </div>
@@ -468,21 +468,15 @@ export default function PiaRequestsIndex({
                                 {confirming.selected_tier ? (
                                     <div className="flex items-center justify-between rounded-xl border border-zinc-200 px-3.5 py-2.5 text-[13px]">
                                         <span className="font-medium text-zinc-900">{tierLabels[confirming.selected_tier]}</span>
-                                        <span className="tabular-nums text-zinc-500">
-                                            {formatMoney(
-                                                tierAmounts[currencyFor(confirming)][confirming.selected_tier],
-                                                currencyFor(confirming),
-                                            )}
+                                        <span className="text-zinc-500 tabular-nums">
+                                            {formatMoney(tierAmounts[currencyFor(confirming)][confirming.selected_tier], currencyFor(confirming))}
                                         </span>
                                     </div>
                                 ) : (
                                     <div className="overflow-hidden rounded-xl border border-zinc-200">
                                         {(['foundation', 'growth', 'institutional'] as Tier[]).map((tier, index) => {
                                             const selected = confirmTier === tier;
-                                            const amountLabel = formatMoney(
-                                                tierAmounts[currencyFor(confirming)][tier],
-                                                currencyFor(confirming),
-                                            );
+                                            const amountLabel = formatMoney(tierAmounts[currencyFor(confirming)][tier], currencyFor(confirming));
                                             return (
                                                 <button
                                                     key={tier}

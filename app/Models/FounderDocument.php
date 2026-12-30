@@ -79,6 +79,11 @@ class FounderDocument extends Model
 
     public function isDeletable(): bool
     {
+        // Once the founder has submitted, required evidence stays put until a superadmin reopens the submission.
+        if ($this->founder->documents_submitted_at && $this->category !== 'other') {
+            return false;
+        }
+
         return in_array(
             $this->founder->payment?->audit_status,
             ['pending']

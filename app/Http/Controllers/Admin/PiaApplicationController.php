@@ -7,6 +7,8 @@ use App\Mail\PiaAgreementInviteMail;
 use App\Models\DiagnosticSession;
 use App\Models\Payment;
 use App\Models\PiaApplication;
+use App\Models\Signature;
+use App\Services\BoldSignService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -59,6 +61,7 @@ class PiaApplicationController extends Controller
                 'source' => $application->source,
                 'created_at' => $application->created_at->toIso8601String(),
                 'agreement_url' => $this->agreementUrlFor($application),
+                'can_simulate_signing' => $this->pendingSignatureFor($application) !== null,
             ];
         });
 
@@ -207,6 +210,37 @@ class PiaApplicationController extends Controller
                     : "Email could not be sent — copy the agreement link and send it to {$application->email}."
             )
             ->with('agreement_url', $agreementUrl);
+    }
+
+    /** Test only: acts as if the founder signed in BoldSign. Blocked in production. */
+    public function simulateSigned(Request $request, PiaApplication $application, BoldSignService $boldSign): RedirectResponse
+    {
+        abort_unless(BoldSignService::canSimulate(), 404);
+        $this->ensurePaymentRequest($application);
+
+        $signature = $this->pendingSignatureFor($application);
+        if (! $signature) {
+            return back()->with('error', 'No unsigned agreement yet. Open the agreement link as the founder first.');
+        }
+
+        $boldSign->simulateSigned($signature);
+        PartnerFirmController::audit($request, 'admin.agreement.simulated_signed', $application, ['signature_id' => $signature->id]);
+
+        return back()->with('success', "Simulated: {$application->email} signed. Their setup email was sent (see the mail log in local testing).");
+    }
+
+    private function pendingSignatureFor(PiaApplication $application): ?Signature
+    {
+        if (! BoldSignService::canSimulate() || $application->status !== 'converted') {
+            return null;
+        }
+
+        return Signature::query()
+            ->where('signer_email', $application->email)
+            ->whereNotNull('boldsign_document_id')
+            ->where('status', '!=', 'signed')
+            ->latest('id')
+            ->first();
     }
 
     private function paymentQuery()

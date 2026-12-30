@@ -191,6 +191,23 @@ class BoldSignService
         };
     }
 
+    /** Where the "simulate signed agreement" test button may run. Never production. */
+    public static function canSimulate(): bool
+    {
+        return app()->environment('local', 'staging', 'testing');
+    }
+
+    /**
+     * Test helper: runs the same code a real BoldSign "Signed" webhook runs, so the
+     * founder gets the setup email without signing in BoldSign. Not available in production.
+     */
+    public function simulateSigned(Signature $signature): void
+    {
+        abort_unless(self::canSimulate() && filled($signature->boldsign_document_id), 403);
+
+        $this->handleDocumentSigned(['data' => ['documentId' => $signature->boldsign_document_id]], downloadFinalPdf: false);
+    }
+
     public function downloadSignedDocument(string $documentId): ?string
     {
         try {

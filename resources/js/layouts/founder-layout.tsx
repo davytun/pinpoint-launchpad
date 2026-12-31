@@ -330,6 +330,15 @@ function SidebarContent({
                         />
 
                         <NavItem
+                            href={route('founder.questions.index')}
+                            icon="solar:question-circle-linear"
+                            label="Questions"
+                            active={isActive('/founder/questions')}
+                            collapsed={collapsed}
+                            onClick={onNav}
+                        />
+
+                        <NavItem
                             href={route('founder.diligence.index')}
                             icon="solar:document-medicine-linear"
                             label="Diligence"

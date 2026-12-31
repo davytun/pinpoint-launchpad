@@ -543,6 +543,12 @@ Route::prefix('founder')->name('founder.')->group(function () {
             Route::delete('/{document}', [FounderDocumentController::class, 'destroy'])->name('destroy');
         });
 
+        Route::prefix('questions')->name('questions.')->group(function () {
+            Route::get('/', [App\Http\Controllers\Founder\AssessmentQuestionController::class, 'index'])->name('index');
+            Route::put('/', [App\Http\Controllers\Founder\AssessmentQuestionController::class, 'update'])->name('update')->middleware('throttle:60,1');
+            Route::post('/submit', [App\Http\Controllers\Founder\AssessmentQuestionController::class, 'submit'])->name('submit')->middleware('throttle:6,1');
+        });
+
         Route::prefix('messages')->name('messages.')->group(function () {
             Route::get('/', [FounderMessageController::class, 'index'])->name('index');
             Route::get('/poll', [FounderMessageController::class, 'poll'])->name('poll');

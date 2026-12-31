@@ -81,6 +81,7 @@ export default function SpotlightShow({ entry }: { entry: Entry }) {
     const radarItems = PILLARS.map(([key, subject]) => ({
         subject,
         value: entry.radar_data?.[key] ?? 0,
+        scored: entry.radar_data?.[key] != null,
     }));
     const companyName = entry.company_name ?? 'Featured Venture';
     const score = entry.overall_score ?? null;
@@ -192,32 +193,32 @@ export default function SpotlightShow({ entry }: { entry: Entry }) {
                         {summary ? (
                             <p className="mt-3 max-w-2xl text-[15px] leading-7 whitespace-pre-line text-zinc-600">{summary}</p>
                         ) : (
-                            <p className="mt-3 text-[14px] text-zinc-400">
-                                Full brief is being prepared. Score and diligence signals below are available now.
-                            </p>
+                            <p className="mt-3 text-[14px] text-zinc-400">Full brief is being prepared.</p>
                         )}
                     </div>
 
-                    <div className="lg:col-span-5">
-                        <h2 className="text-[15px] font-semibold text-zinc-950">PARAGON</h2>
-                        <div className="mt-3 h-52 w-full">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <RadarChart data={radarItems} outerRadius="70%">
-                                    <PolarGrid stroke="#e4e4e7" strokeDasharray="2 3" />
-                                    <PolarAngleAxis dataKey="subject" tick={{ fill: '#71717a', fontSize: 10, fontWeight: 500 }} />
-                                    <Radar dataKey="value" stroke="#3A54A5" fill="#3A54A5" fillOpacity={0.12} strokeWidth={1.5} />
-                                </RadarChart>
-                            </ResponsiveContainer>
+                    {score != null && (
+                        <div className="lg:col-span-5">
+                            <h2 className="text-[15px] font-semibold text-zinc-950">PARAGON</h2>
+                            <div className="mt-3 h-52 w-full">
+                                <ResponsiveContainer width="100%" height="100%">
+                                    <RadarChart data={radarItems} outerRadius="70%">
+                                        <PolarGrid stroke="#e4e4e7" strokeDasharray="2 3" />
+                                        <PolarAngleAxis dataKey="subject" tick={{ fill: '#71717a', fontSize: 10, fontWeight: 500 }} />
+                                        <Radar dataKey="value" stroke="#3A54A5" fill="#3A54A5" fillOpacity={0.12} strokeWidth={1.5} />
+                                    </RadarChart>
+                                </ResponsiveContainer>
+                            </div>
+                            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                                {radarItems.map((pillar) => (
+                                    <div key={pillar.subject} className="flex items-baseline justify-between gap-2 text-[12px]">
+                                        <dt className="text-zinc-500">{pillar.subject}</dt>
+                                        <dd className="font-mono font-semibold text-zinc-800 tabular-nums">{pillar.scored ? pillar.value : '—'}</dd>
+                                    </div>
+                                ))}
+                            </dl>
                         </div>
-                        <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                            {radarItems.map((pillar) => (
-                                <div key={pillar.subject} className="flex items-baseline justify-between gap-2 text-[12px]">
-                                    <dt className="text-zinc-500">{pillar.subject}</dt>
-                                    <dd className="font-mono font-semibold text-zinc-800 tabular-nums">{pillar.value}</dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </div>
+                    )}
                 </section>
 
                 {entry.badges.length > 0 && (

@@ -30,8 +30,8 @@ class ProfileScorePublisher
             return ['published' => false, 'reason' => 'The assessment has no overall score.'];
         }
 
-        // Radar keys are the lowercase pillar names the profile already uses. Dimensions without a score keep their value.
-        $radar = $profile->radar_data ?? [];
+        // Radar keys are the lowercase pillar names the profile already uses. Only what this report scored is shown.
+        $radar = [];
 
         foreach ($assessment->dimension_scores ?? [] as $dimension => $data) {
             $radar[strtolower($dimension)] = $data['score'];

@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DiagnosticSession;
 use App\Models\FounderProfile;
 use App\Models\VerificationBadge;
 use Illuminate\Database\Eloquent\Builder;
@@ -96,25 +95,6 @@ class AdminProfileController extends Controller
             'spotlightEntry',
         ]);
 
-        $diagnosticSession = null;
-        if ($profile->founder?->email) {
-            $diagnosticSession = DiagnosticSession::byEmail($profile->founder->email)
-                ->latest('completed_at')
-                ->first(['id', 'email', 'score', 'score_band', 'pillar_scores', 'completed_at']);
-        }
-
-        $radarData = $profile->radar_data;
-        $overallScore = $profile->overall_score;
-
-        if ($diagnosticSession) {
-            if (empty($radarData) && ! empty($diagnosticSession->pillar_scores)) {
-                $radarData = $diagnosticSession->pillar_scores;
-            }
-            if ($overallScore === null) {
-                $overallScore = $diagnosticSession->score;
-            }
-        }
-
         $investorInterests = $profile->investorInterests
             ->map(fn ($i) => [
                 'id' => $i->id,
@@ -135,9 +115,8 @@ class AdminProfileController extends Controller
                 'slug' => $profile->slug,
                 'is_public' => $profile->is_public,
                 'is_published' => $profile->spotlightEntry?->published_at !== null,
-                'overall_score' => $overallScore,
-                'scores_locked' => (bool) $profile->score_report_id,
-                'radar_data' => $radarData,
+                'overall_score' => $profile->overall_score,
+                'radar_data' => $profile->radar_data,
                 'analyst_summary' => $profile->analyst_summary,
                 'batch' => $profile->batch,
                 'sector' => $profile->sector,
@@ -163,19 +142,11 @@ class AdminProfileController extends Controller
             'analyst_summary' => ['nullable', 'string', 'max:2000'],
             'sector' => ['nullable', 'string', 'max:150'],
             'batch' => ['nullable', 'string', 'max:50'],
-            'overall_score' => ['nullable', 'integer', 'min:0', 'max:100'],
-            'radar_data' => ['nullable', 'array'],
-            'radar_data.*' => ['nullable', 'integer', 'min:0', 'max:100'],
+            // Scores come only from the final assessment report (ProfileScorePublisher).
+            'overall_score' => ['prohibited'],
+            'radar_data' => ['prohibited'],
             'is_public' => ['nullable', 'boolean'],
-        ]);
-
-        // Scores that came from a Final report are not typed over by hand.
-        if ($profile->score_report_id && (array_key_exists('overall_score', $validated) || array_key_exists('radar_data', $validated))) {
-            if (($validated['overall_score'] ?? $profile->overall_score) !== $profile->overall_score || ($validated['radar_data'] ?? $profile->radar_data) != $profile->radar_data) {
-                return back()->withErrors(['overall_score' => 'The scores come from the final assessment report and cannot be edited here.']);
-            }
-            unset($validated['overall_score'], $validated['radar_data']);
-        }
+        ], ['prohibited' => 'The scores come from the final assessment report and cannot be edited here.']);
 
         $profile->update(array_filter($validated, fn ($v) => $v !== null));
 

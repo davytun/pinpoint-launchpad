@@ -48,10 +48,10 @@ test('a final report writes its scores to the profile once and locks the typed f
 
     $profile->refresh();
     expect($profile->overall_score)->toBe(100)->and($profile->radar_data['governance'])->toBe(100)->and($profile->radar_data['potential'])->toBe(100)
-        ->and($profile->radar_data['agility'])->toBe(100)->and($profile->radar_data['risk'])->toBe(40)->and($profile->score_report_id)->toBe($report->id)->and($profile->scored_at)->not->toBeNull()
+        ->and($profile->radar_data['agility'])->toBe(100)->and($profile->radar_data)->not->toHaveKey('risk')->and($profile->score_report_id)->toBe($report->id)->and($profile->scored_at)->not->toBeNull()
         ->and($report->events()->where('event', 'report.scores_published')->exists())->toBeTrue();
 
-    // Typed edits are refused; other fields still save.
+    // Typed edits are always refused; other fields still save.
     $this->actingAs($admin)->patch(route('admin.profiles.update', $profile), ['overall_score' => 10])->assertSessionHasErrors('overall_score');
     $this->patch(route('admin.profiles.update', $profile), ['sector' => 'Fintech'])->assertSessionHasNoErrors()->assertRedirect();
     expect($profile->fresh()->overall_score)->toBe(100)->and($profile->fresh()->sector)->toBe('Fintech');

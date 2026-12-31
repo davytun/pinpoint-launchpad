@@ -13,7 +13,6 @@ interface Profile {
     is_public: boolean;
     is_published?: boolean;
     overall_score: number | null;
-    scores_locked?: boolean;
     radar_data: Record<string, number> | null;
     analyst_summary: string | null;
     batch: string | null;
@@ -62,10 +61,9 @@ export default function AdminProfilesShow({ profile, founder, badges, investor_i
     const [summary, setSummary] = useState(profile.analyst_summary ?? '');
     const [sector, setSector] = useState(profile.sector ?? '');
     const [batch, setBatch] = useState(profile.batch ?? '');
-    const [score, setScore] = useState<number | ''>(profile.overall_score ?? '');
     const [isPublic, setIsPublic] = useState(profile.is_public);
     // Safely parse radar_data, handling potential JSON strings or casing mismatches
-    const [radarData, setRadarData] = useState<Record<string, number | undefined>>(() => {
+    const [radarData] = useState<Record<string, number | undefined>>(() => {
         let raw = profile.radar_data;
         if (typeof raw === 'string') {
             try {
@@ -90,8 +88,6 @@ export default function AdminProfilesShow({ profile, founder, badges, investor_i
                 analyst_summary: summary || null,
                 sector: sector || null,
                 batch: batch || null,
-                overall_score: score === '' ? null : score,
-                radar_data: radarData,
                 is_public: isPublic,
             },
             { onFinish: () => setSaving(false) },
@@ -215,66 +211,27 @@ export default function AdminProfilesShow({ profile, founder, badges, investor_i
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label className="mb-2 block text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
-                                        Overall Score (0–100)
-                                    </label>
-                                    {profile.scores_locked && <p className="mb-2 text-xs text-zinc-500">These scores come from the final assessment report.</p>}
-                                    <input
-                                        type="number"
-                                        min={0}
-                                        max={100}
-                                        value={score}
-                                        disabled={profile.scores_locked}
-                                        onChange={(e) => setScore(e.target.value === '' ? '' : Number(e.target.value))}
-                                        className={cn(inputClass, 'max-w-37.5 font-mono font-medium')}
-                                    />
-                                </div>
-
-                                <div className="border-t border-zinc-100 pt-2">
-                                    <label className="mb-4 block text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
-                                        Radar Pillar Scores (Measurements)
-                                    </label>
-
-                                    {Object.keys(radarData).length === 0 ? (
-                                        <div className="flex max-w-sm flex-col items-start gap-3 rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50 p-5">
-                                            <p className="text-[12px] text-zinc-500">
-                                                No pillar scores have been computed or assigned for this profile.
-                                            </p>
-                                            <button
-                                                type="button"
-                                                onClick={() => setRadarData(Object.fromEntries(PILLAR_KEYS.map((k) => [k, 50])))}
-                                                className="rounded-lg bg-zinc-900 px-3 py-1.5 text-[11.5px] font-semibold text-white shadow-xs transition-colors hover:bg-zinc-800"
-                                            >
-                                                Initialize Scores
-                                            </button>
-                                        </div>
+                                <div className="border-t border-zinc-100 pt-4">
+                                    <p className="text-[11px] font-bold tracking-wider text-zinc-500 uppercase">Assessment score</p>
+                                    {profile.overall_score === null ? (
+                                        <p className="mt-2 text-[13px] text-zinc-500">
+                                            No score yet. It appears here when the assessment report is final.
+                                        </p>
                                     ) : (
-                                        <div className="max-w-sm space-y-4">
-                                            {PILLAR_KEYS.map((key) => (
-                                                <div key={key} className="flex items-center gap-4">
-                                                    <span className="w-24 text-[12px] font-semibold text-zinc-700 capitalize">{key}</span>
-                                                    <input
-                                                        type="range"
-                                                        min={0}
-                                                        max={100}
-                                                        value={radarData[key] ?? 50}
-                                                        disabled={profile.scores_locked}
-                                                        onChange={(e) => setRadarData((d) => ({ ...d, [key]: Number(e.target.value) }))}
-                                                        style={{
-                                                            background:
-                                                                radarData[key] !== undefined
-                                                                    ? `linear-gradient(to right, #18181b ${radarData[key]}%, #f4f4f5 ${radarData[key]}%)`
-                                                                    : '#f4f4f5',
-                                                        }}
-                                                        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full border border-zinc-200/60 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border [&::-webkit-slider-thumb]:border-zinc-300 [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-xs [&::-webkit-slider-thumb]:transition-colors hover:[&::-webkit-slider-thumb]:border-zinc-400"
-                                                    />
-                                                    <span className="w-8 text-right text-[12px] font-bold text-zinc-700 tabular-nums">
-                                                        {radarData[key] ?? 50}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
+                                        <>
+                                            <p className="mt-2 text-xl font-bold text-zinc-950 tabular-nums">
+                                                {profile.overall_score}
+                                                <span className="text-[13px] font-normal text-zinc-400">/100</span>
+                                            </p>
+                                            <dl className="mt-3 grid max-w-sm grid-cols-2 gap-x-8 gap-y-2">
+                                                {PILLAR_KEYS.map((key) => (
+                                                    <div key={key} className="flex items-baseline justify-between text-[13px]">
+                                                        <dt className="text-zinc-600 capitalize">{key}</dt>
+                                                        <dd className="font-semibold text-zinc-900 tabular-nums">{radarData[key] ?? '—'}</dd>
+                                                    </div>
+                                                ))}
+                                            </dl>
+                                        </>
                                     )}
                                 </div>
 

@@ -209,16 +209,20 @@ export default function SpotlightIndex({ entries = [], categories = ['All'] }: P
                                         </div>
 
                                         <div className="flex items-center gap-5 sm:justify-end">
-                                            {entry.radar_data && (
+                                            {score != null && entry.radar_data && (
                                                 <div className="hidden items-end gap-1 lg:flex" aria-hidden="true">
                                                     {PILLARS.map(([key, label]) => {
                                                         const v = entry.radar_data?.[key] ?? 0;
                                                         return (
-                                                            <div key={key} className="flex flex-col items-center gap-1" title={`${label}: ${v}`}>
+                                                            <div
+                                                                key={key}
+                                                                className="flex flex-col items-center gap-1"
+                                                                title={`${label}: ${entry.radar_data?.[key] ?? 'not scored'}`}
+                                                            >
                                                                 <div className="flex h-8 w-2.5 items-end overflow-hidden rounded-[2px] bg-zinc-100">
                                                                     <div
                                                                         className={cn('w-full rounded-[2px]', pillarBarTone(v))}
-                                                                        style={{ height: `${Math.max(v, 8)}%` }}
+                                                                        style={{ height: entry.radar_data?.[key] == null ? 0 : `${Math.max(v, 8)}%` }}
                                                                     />
                                                                 </div>
                                                                 <span className="text-[8px] font-bold text-zinc-400">{label.charAt(0)}</span>

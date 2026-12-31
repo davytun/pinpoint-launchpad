@@ -7,7 +7,9 @@ use App\Mail\VerificationPageLiveMail;
 use App\Models\Founder;
 use App\Models\FounderProfile;
 use App\Models\Payment;
+use App\Models\Report;
 use App\Models\VerificationBadge;
+use App\Services\ReportService;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -30,18 +32,6 @@ class PaymentObserver
             return;
         }
 
-        $pillarScores = $founder->diagnosticSession?->pillar_scores ?? [
-            'potential' => 0,
-            'agility' => 0,
-            'risk' => 0,
-            'alignment' => 0,
-            'governance' => 0,
-            'operations' => 0,
-            'network' => 0,
-        ];
-
-        $overallScore = $founder->diagnosticSession?->score ?? 0;
-
         $slug = Str::slug($founder->company_name ?? $founder->email);
         $baseSlug = $slug;
         $counter = 1;
@@ -56,13 +46,19 @@ class PaymentObserver
                 'payment_id' => $payment->id,
                 'slug' => $slug,
                 'is_public' => true,
-                'radar_data' => $pillarScores,
-                'overall_score' => $overallScore,
                 'batch' => 'Spring 2026',
                 'verified_at' => now(),
                 'expires_at' => now()->addDays(90),
             ]
         );
+
+        // The score is only ever the paid one: none until a report is Final, and picked up here if that happened first.
+        $final = Report::where('founder_id', $founder->id)->where('status', Report::FINAL)->latest('finalised_at')->first();
+
+        if ($final) {
+            app(ReportService::class)->publishScores($final);
+            $profile->refresh();
+        }
 
         $defaultBadges = [
             'legal' => 'LEGAL: VERIFIED',

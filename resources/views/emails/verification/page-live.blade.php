@@ -35,10 +35,12 @@
   <div style="background-color: #F9FAFB; border-radius: 8px; border: 1px solid #D1D5DB; padding: 24px; margin-bottom: 32px;">
     <p style="margin: 0 0 12px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #111827;">Your profile includes:</p>
     <ul style="margin: 0; padding: 0; list-style-type: none; font-size: 14px; color: #4B5563;">
+      @if ($profile->overall_score !== null)
       <li style="margin-bottom: 8px; padding-left: 20px; position: relative;">
         <span style="position: absolute; left: 0; color: #2F4587;">&bull;</span>
         Your verified PARAGON score
       </li>
+      @endif
       <li style="margin-bottom: 8px; padding-left: 20px; position: relative;">
         <span style="position: absolute; left: 0; color: #2F4587;">&bull;</span>
         Analyst executive summary

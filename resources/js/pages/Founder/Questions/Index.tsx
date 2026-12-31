@@ -1,5 +1,5 @@
 import { Icon } from '@iconify/react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,6 +19,8 @@ interface PageProps {
     answers: Record<string, string>;
     locked: boolean;
     submitted_at: string | null;
+    documents_submitted: boolean;
+    next_step: string | null;
     [key: string]: unknown;
 }
 
@@ -47,7 +49,7 @@ async function putAnswers(answers: Record<string, string>): Promise<void> {
     }
 }
 
-export default function FounderQuestions({ founder, topics, answers, locked, submitted_at }: PageProps) {
+export default function FounderQuestions({ founder, topics, answers, locked, submitted_at, documents_submitted, next_step }: PageProps) {
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [values, setValues] = useState<Record<string, string>>(answers);
     const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
@@ -98,7 +100,7 @@ export default function FounderQuestions({ founder, topics, answers, locked, sub
     // The browser's Back button restores old page props, so ask for the saved answers again, keeping anything typed since.
     useEffect(() => {
         // After a tick: on a full page load Inertia's router is not ready until the first effects have run.
-        const id = setTimeout(() => router.reload({ only: ['answers', 'locked', 'submitted_at'] }), 0);
+        const id = setTimeout(() => router.reload({ only: ['answers', 'locked', 'submitted_at', 'documents_submitted', 'next_step'] }), 0);
         return () => clearTimeout(id);
     }, []);
     useEffect(() => {
@@ -217,15 +219,42 @@ export default function FounderQuestions({ founder, topics, answers, locked, sub
                     </nav>
 
                     <div ref={scroller} className="no-scrollbar min-h-0 min-w-0 flex-1 space-y-5 overflow-y-auto pr-1 pb-6">
-                        {submitted_at && (
+                        {!locked && documents_submitted && remaining > 0 && (
+                            <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                                <Icon icon="solar:check-circle-bold" className="mt-0.5 size-[18px] shrink-0 text-emerald-600" />
+                                <p className="text-[13px] font-semibold text-emerald-800">Documents submitted. Now answer these questions.</p>
+                            </div>
+                        )}
+
+                        {submitted_at && next_step && (
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAFBFD] p-4 shadow-2xs">
+                                <div>
+                                    <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Next up</p>
+                                    <p className="text-[13px] font-semibold text-zinc-950">
+                                        {next_step === 'submit_documents'
+                                            ? 'Answers submitted. Now submit your documents.'
+                                            : 'Answers submitted. Now upload your documents.'}
+                                    </p>
+                                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
+                                        Your analyst starts once your documents and your answers are both in.
+                                    </p>
+                                </div>
+                                <Link href={route('founder.documents.index')} className={darkButton}>
+                                    Go to Documents
+                                    <Icon icon="solar:arrow-right-linear" className="size-4" />
+                                </Link>
+                            </div>
+                        )}
+
+                        {submitted_at && !next_step && (
                             <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
                                 <Icon icon="solar:check-circle-bold" className="mt-0.5 size-[18px] shrink-0 text-emerald-600" />
                                 <div>
                                     <p className="text-[13px] font-semibold text-emerald-800">
-                                        Submitted on {submitted_at}. Your answers are with your analyst.
+                                        All done. Your analyst will review everything and message you if anything is missing.
                                     </p>
                                     <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
-                                        If you need to correct something, tell your analyst in Messages.
+                                        Submitted on {submitted_at}. If you need to correct something, tell your analyst in Messages.
                                     </p>
                                 </div>
                             </div>

@@ -61,6 +61,8 @@ interface PageProps {
     tier?: string | null;
     tier_features: string[];
     audit_status: string;
+    next_step?: string | null;
+    questions_started?: boolean;
     audit_status_config: Record<string, { label: string; color: string; description: string }>;
     payment?: { tier: string; total_amount: number; currency?: string; paid_at?: string | null } | null;
     signature?: { status: string; signed_at?: string | null } | null;
@@ -130,8 +132,50 @@ type NextAction = {
     cta?: string;
 };
 
+/** What the founder still has to send in, in order. See App\Support\FounderNextStep. */
+function submissionStep(step: string, questionsStarted: boolean): NextAction | null {
+    switch (step) {
+        case 'upload_documents':
+            return {
+                tone: 'action',
+                title: 'Upload your documents',
+                body: 'Your review starts with these. After them, you answer the questions about your company.',
+                href: route('founder.documents.index'),
+                cta: 'Upload documents',
+            };
+        case 'submit_documents':
+            return {
+                tone: 'action',
+                title: 'Submit your documents',
+                body: 'Every required document is uploaded. Submit them, then answer the questions about your company.',
+                href: route('founder.documents.index'),
+                cta: 'Review and submit',
+            };
+        case 'answer_questions':
+            return {
+                tone: 'action',
+                title: questionsStarted ? 'Finish your questions' : 'Answer the questions about your company',
+                body: 'Your answers save as you type, so you can stop and come back.',
+                href: route('founder.questions.index'),
+                cta: questionsStarted ? 'Continue' : 'Start',
+            };
+        case 'submit_questions':
+            return {
+                tone: 'action',
+                title: 'Submit your answers',
+                body: 'Every question is answered. Submit them so your analyst can start.',
+                href: route('founder.questions.index'),
+                cta: 'Review and submit',
+            };
+        default:
+            return null;
+    }
+}
+
 function nextAction(args: {
     auditStatus: string;
+    nextStep: string | null;
+    questionsStarted: boolean;
     pendingDiligence: number;
     spotlightReady: boolean;
     spotlightFeatured: boolean;
@@ -157,6 +201,10 @@ function nextAction(args: {
             href: route('founder.diligence.index'),
             cta: 'Respond',
         };
+    }
+    if (args.auditStatus !== 'on_hold' && args.nextStep) {
+        const step = submissionStep(args.nextStep, args.questionsStarted);
+        if (step) return step;
     }
     if (args.spotlightReady && !args.spotlightFeatured) {
         return {
@@ -198,7 +246,7 @@ function nextAction(args: {
         return {
             tone: 'wait',
             title: `Your analyst is ${analyst}`,
-            body: 'They will drive the review. Message them anytime — or upload documents while you wait.',
+            body: 'Your documents and answers are in. They will message you if anything is missing.',
             href: route('founder.messages.index'),
             cta: 'Messages',
         };
@@ -206,9 +254,9 @@ function nextAction(args: {
     return {
         tone: 'wait',
         title: 'Waiting for an analyst',
-        body: 'While you wait, upload the documents your review will need. You can also message Pinpoint.',
-        href: route('founder.documents.index'),
-        cta: 'Upload documents',
+        body: 'Your documents and answers are in. We will message you if anything is missing.',
+        href: route('founder.messages.index'),
+        cta: 'Messages',
     };
 }
 
@@ -219,6 +267,8 @@ export default function FounderDashboard({
     pillar_scores = {},
     tier,
     audit_status = 'pending',
+    next_step = null,
+    questions_started = false,
     spotlight_ready = false,
     spotlight_featured = false,
     investor_interests = [],
@@ -236,6 +286,8 @@ export default function FounderDashboard({
     const showNextBand = awaitingYou.length === 0 || audit_status === 'needs_info';
     const next = nextAction({
         auditStatus: audit_status,
+        nextStep: next_step,
+        questionsStarted: questions_started,
         pendingDiligence: pending_diligence_count,
         spotlightReady: spotlight_ready,
         spotlightFeatured: spotlight_featured,
@@ -272,11 +324,20 @@ export default function FounderDashboard({
                     )}
 
                     {report_state !== 'none' && (
-                        <section className={cn('rounded-2xl px-5 py-5 sm:px-6 sm:py-6', report_state === 'review' ? 'bg-[#3A54A5]/[0.07]' : 'bg-[#F0F2F8]')}>
+                        <section
+                            className={cn(
+                                'rounded-2xl px-5 py-5 sm:px-6 sm:py-6',
+                                report_state === 'review' ? 'bg-[#3A54A5]/[0.07]' : 'bg-[#F0F2F8]',
+                            )}
+                        >
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div className="max-w-xl min-w-0">
                                     <h2 className="text-[1.125rem] font-semibold tracking-tight text-zinc-950">
-                                        {report_state === 'in_progress' ? 'Your report is in progress' : report_state === 'review' ? 'Your draft report is ready to review' : 'Your report is final'}
+                                        {report_state === 'in_progress'
+                                            ? 'Your report is in progress'
+                                            : report_state === 'review'
+                                              ? 'Your draft report is ready to review'
+                                              : 'Your report is final'}
                                     </h2>
                                     <p className="mt-1.5 text-[14px] leading-relaxed text-zinc-600">
                                         {report_state === 'in_progress'

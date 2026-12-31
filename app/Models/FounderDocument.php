@@ -11,6 +11,12 @@ class FounderDocument extends Model
 {
     use HasUlids;
 
+    /** What a founder must upload before submitting, in the order the page asks for them. */
+    public const REQUIRED_CATEGORIES = [
+        'pitch_deck', 'cap_table', 'financial_forecast', 'bank_statement',
+        'unit_economics', 'customer_contracts', 'ip_assignment', 'articles_of_incorporation',
+    ];
+
     protected $fillable = [
         'founder_id',
         'payment_id',

@@ -10,6 +10,8 @@ use App\Models\FounderProfile;
 use App\Models\InvestorDataRoomGrant;
 use App\Models\InvestorInterest;
 use App\Services\InvestorInterestWorkflowService;
+use App\Support\AssessmentQuestionnaire;
+use App\Support\FounderNextStep;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -211,6 +213,8 @@ class FounderDashboardController extends Controller
             'tier' => $tier,
             'tier_features' => $tierFeatures[$tier ?? ''] ?? [],
             'audit_status' => $auditStatus,
+            'next_step' => FounderNextStep::for($founder),
+            'questions_started' => AssessmentQuestionnaire::answers($founder) !== [],
             'audit_status_config' => $auditStatusConfig,
             'payment' => $founder->payment ? [
                 'tier' => $founder->payment->tier,

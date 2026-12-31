@@ -1,5 +1,5 @@
 import { Icon } from '@iconify/react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -38,6 +38,7 @@ interface PageProps {
     locked: boolean;
     submitted_at: string | null;
     can_submit: boolean;
+    next_step: string | null;
     total_count: number;
     max_files: number;
     flash?: { success?: string };
@@ -112,6 +113,7 @@ export default function FounderDocuments({
     locked = false,
     submitted_at = null,
     can_submit = false,
+    next_step = null,
     total_count = 0,
     max_files = 20,
 }: PageProps) {
@@ -213,6 +215,7 @@ export default function FounderDocuments({
                         auditComplete={audit_status === 'complete'}
                         submittedAt={submitted_at}
                         canSubmit={can_submit}
+                        nextStep={next_step}
                         submitting={submitting}
                         onSubmit={submitDocuments}
                         nextLabel={nextCategory?.label}
@@ -301,6 +304,7 @@ function ContinuePanel({
     auditComplete,
     submittedAt,
     canSubmit,
+    nextStep,
     submitting,
     onSubmit,
     nextLabel,
@@ -311,16 +315,39 @@ function ContinuePanel({
     auditComplete: boolean;
     submittedAt: string | null;
     canSubmit: boolean;
+    nextStep: string | null;
     submitting: boolean;
     onSubmit: () => void;
     nextLabel?: string;
     onNextClick?: () => void;
 }) {
-    // All required docs are in: keep the "analyst will review" reassurance until every uploaded
-    // file has been reviewed. Once review is done, hide the banner.
+    // The documents are submitted, so the questions are what is left.
+    if (nextStep === 'answer_questions' || nextStep === 'submit_questions') {
+        return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAFBFD] p-4 shadow-2xs">
+                <div>
+                    <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Next up</p>
+                    <p className="text-[13px] font-semibold text-zinc-950">
+                        {submittedAt ? 'Documents submitted. ' : ''}
+                        {nextStep === 'submit_questions' ? 'Now submit your answers.' : 'Now answer the questions about your company.'}
+                    </p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">Your answers save as you type, so you can stop and come back.</p>
+                </div>
+                <Link
+                    href={route('founder.questions.index')}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-zinc-950 px-4 text-[13px] font-semibold text-white shadow-2xs transition-colors hover:bg-zinc-800"
+                >
+                    Go to Questions
+                    <Icon icon="solar:arrow-right-linear" className="size-4" />
+                </Link>
+            </div>
+        );
+    }
+
+    // All required docs are in: submit them first, then reassure until the review is done.
     if (allRequiredIn) {
         // Review finished: point the founder to the next stage instead of a dead end.
-        if (reviewComplete) {
+        if (reviewComplete && (auditComplete || !canSubmit)) {
             return (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
                     <div className="flex items-start gap-3">
@@ -365,14 +392,14 @@ function ContinuePanel({
                 </div>
             );
         }
-        if (!submittedAt && canSubmit) {
+        if (canSubmit) {
             return (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-[#FAFBFD] p-4 shadow-2xs">
                     <div>
-                        <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Last step</p>
+                        <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">Next up</p>
                         <p className="text-[13px] font-semibold text-zinc-950">All required documents are uploaded. Submit them for review.</p>
                         <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">
-                            Your analyst only starts once you submit. After that, the required documents lock; you can still add extras.
+                            Check your files first: the required documents lock after you submit. You can still add extras.
                         </p>
                     </div>
                     <button
@@ -405,12 +432,10 @@ function ContinuePanel({
                 </span>
                 <div>
                     <p className="text-[13px] font-semibold text-emerald-800">
-                        {submittedAt ? `Submitted on ${submittedAt}. Your documents are with your analyst.` : 'Every required document is in.'}
+                        All done. Your analyst will review everything and message you if anything is missing.
                     </p>
                     <p className="mt-0.5 text-xs leading-relaxed text-emerald-700">
-                        {submittedAt
-                            ? 'Nothing more to do right now. If anything is missing, your analyst will ask in Messages, and we will unlock the slots for you.'
-                            : 'Your analyst will review and follow up in Messages if anything else is needed.'}
+                        {submittedAt && `Documents submitted on ${submittedAt}. `}If a document has to change, we will unlock the slots for you.
                     </p>
                 </div>
             </div>
@@ -489,7 +514,7 @@ function DocRow({ category, isNext, canUpload, locked, remaining, registerInput,
                 setUploading(false);
                 setProgress(0);
                 router.reload({
-                    only: ['categories', 'required_done', 'required_total', 'total_count', 'can_upload'],
+                    only: ['categories', 'required_done', 'required_total', 'total_count', 'can_upload', 'can_submit', 'next_step'],
                 });
             },
             onError: (message) => {

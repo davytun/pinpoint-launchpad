@@ -7,6 +7,7 @@ use App\Mail\DocumentUploadedMail;
 use App\Mail\FounderDocumentsSubmittedMail;
 use App\Models\FounderDocument;
 use App\Services\DocumentService;
+use App\Support\FounderNextStep;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,6 +79,7 @@ class FounderDocumentController extends Controller
             'locked' => in_array($auditStatus, ['in_progress', 'complete'], true) || $founder->documents_submitted_at !== null,
             'submitted_at' => $founder->documents_submitted_at?->format('d M Y'),
             'can_submit' => $requiredDone >= $requiredTotal && $founder->documents_submitted_at === null,
+            'next_step' => FounderNextStep::for($founder),
             'total_count' => $totalCount,
             'max_files' => 20,
         ]);
@@ -141,7 +143,7 @@ class FounderDocumentController extends Controller
         return back()->with('success', $msg);
     }
 
-    /** The founder says the document pack is finished. Locks the required slots and tells the analyst. */
+    /** The founder says the document pack is finished. Locks the required slots, tells the analyst and moves on to the questions. */
     public function submit(): RedirectResponse
     {
         $founder = Auth::guard('founder')->user();
@@ -150,11 +152,9 @@ class FounderDocumentController extends Controller
             return back()->with('success', 'Your documents are already submitted.');
         }
 
-        $categories = $this->categoryList();
-        $required = collect($categories)->where('required', true)->pluck('value');
-        $have = $founder->documents()->pluck('category')->unique();
+        $have = $founder->documents()->pluck('category');
 
-        if ($required->diff($have)->isNotEmpty()) {
+        if (collect(FounderDocument::REQUIRED_CATEGORIES)->diff($have)->isNotEmpty()) {
             return back()->withErrors(['submit' => 'Add every required document before submitting.']);
         }
 
@@ -163,6 +163,10 @@ class FounderDocumentController extends Controller
         Mail::to(config('mail.admin_address'))->queue(
             new FounderDocumentsSubmittedMail($founder->fresh(), $founder->documents()->count())
         );
+
+        if (in_array(FounderNextStep::for($founder), [FounderNextStep::ANSWER_QUESTIONS, FounderNextStep::SUBMIT_QUESTIONS], true)) {
+            return redirect()->route('founder.questions.index');
+        }
 
         return back()->with('success', 'Documents submitted. Your analyst will review them and reply in Messages.');
     }
@@ -207,16 +211,20 @@ class FounderDocumentController extends Controller
     {
         // Order matters: the checklist surfaces these top-to-bottom and treats the
         // first unfilled required slot as the founder's "next" action.
+        $labels = [
+            'pitch_deck' => 'Pitch Deck',
+            'cap_table' => 'Cap Table',
+            'financial_forecast' => 'Financial Forecast',
+            'bank_statement' => 'Bank Statement',
+            'unit_economics' => 'Unit Economics Model',
+            'customer_contracts' => 'Customer Contracts / LOIs',
+            'ip_assignment' => 'IP Assignment',
+            'articles_of_incorporation' => 'Articles of Incorporation',
+        ];
+
         return [
-            ['value' => 'pitch_deck',                'label' => 'Pitch Deck',                'required' => true],
-            ['value' => 'cap_table',                 'label' => 'Cap Table',                 'required' => true],
-            ['value' => 'financial_forecast',        'label' => 'Financial Forecast',        'required' => true],
-            ['value' => 'bank_statement',            'label' => 'Bank Statement',            'required' => true],
-            ['value' => 'unit_economics',            'label' => 'Unit Economics Model',      'required' => true],
-            ['value' => 'customer_contracts',        'label' => 'Customer Contracts / LOIs', 'required' => true],
-            ['value' => 'ip_assignment',             'label' => 'IP Assignment',             'required' => true],
-            ['value' => 'articles_of_incorporation', 'label' => 'Articles of Incorporation', 'required' => true],
-            ['value' => 'other',                     'label' => 'Other documents',           'required' => false],
+            ...array_map(fn (string $value) => ['value' => $value, 'label' => $labels[$value], 'required' => true], FounderDocument::REQUIRED_CATEGORIES),
+            ['value' => 'other', 'label' => 'Other documents', 'required' => false],
         ];
     }
 }

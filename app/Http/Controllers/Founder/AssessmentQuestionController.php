@@ -7,6 +7,7 @@ use App\Mail\FounderQuestionnaireSubmittedMail;
 use App\Models\Founder;
 use App\Services\AssessmentService;
 use App\Support\AssessmentQuestionnaire;
+use App\Support\FounderNextStep;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,8 @@ class AssessmentQuestionController extends Controller
             'answers' => (object) AssessmentQuestionnaire::answers($founder),
             'locked' => $this->locked($founder),
             'submitted_at' => AssessmentQuestionnaire::isSubmitted($founder) ? $founder->questionnaire_submitted_at->format('d M Y') : null,
+            'documents_submitted' => $founder->documents_submitted_at !== null,
+            'next_step' => FounderNextStep::for($founder),
         ]);
     }
 

@@ -20,6 +20,7 @@ Use two browser profiles: **A** = `admin@app.pinpointlaunchpad.com`, **B** = `ad
 - [ ] Founder not in the Work Order dropdown before confirming
 - [ ] A clicks Confirm submission complete on `/admin/founder/founders/{id}/assessment`
 - [ ] Founder now appears; scope under 30 characters is rejected
+- [ ] Stage fills in from what the founder paid for, and lower stages are not offered
 - [ ] PDF attached; warning shows when none attached
 - [ ] Reopen submission blocks the next order
 - [ ] Related firm: order goes straight to the firm, founder sees a short notice with nothing to approve

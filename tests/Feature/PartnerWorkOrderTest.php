@@ -270,3 +270,19 @@ test('only a superadmin can confirm or reopen a submission', function () {
     expect($founder->fresh()->submission_completed_at)->toBeNull();
 });
 
+
+test('a Work Order cannot be issued below the stage the client paid for', function () {
+    Notification::fake();
+    $firm = PartnerFirm::factory()->create();
+    $payment = Payment::create(['user_id' => User::factory()->create()->id, 'paystack_reference' => 'offline-stage', 'tier' => 'growth', 'total_amount' => 1500, 'customer_email' => 'f@x.test']);
+    $founder = Founder::create(['email' => 'f@x.test', 'company_name' => 'Acme Ltd']);
+    $founder->forceFill(['payment_id' => $payment->id, 'submission_completed_at' => now()])->save();
+    $this->actingAs(woSuperadmin());
+
+    $this->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['stage' => 1]))->assertSessionHasErrors('stage');
+    expect(PartnerWorkOrder::count())->toBe(0);
+
+    $this->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['stage' => 2]))->assertSessionHasNoErrors();
+    $this->post(route('admin.partner-work-orders.store'), woPayload($firm, $founder, ['stage' => 3]))->assertSessionHasNoErrors();
+    expect(PartnerWorkOrder::count())->toBe(2);
+});

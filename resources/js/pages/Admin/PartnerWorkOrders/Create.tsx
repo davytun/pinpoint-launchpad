@@ -31,6 +31,8 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
 
     const cls = (error?: string) => cn(partnerFieldInput, error ? 'border-rose-300' : 'border-zinc-200');
     const firm = firms.find((f) => f.id === data.partner_firm_id);
+    // Never below the stage the client paid for: the firm would be asked to review too little.
+    const paidStage = founders.find((f) => f.id === data.founder_id)?.stage ?? 1;
 
     function pickFounder(id: string) {
         setData((d) => ({ ...d, founder_id: id, stage: founders.find((f) => f.id === id)?.stage ?? d.stage }));
@@ -105,8 +107,8 @@ export default function PartnerWorkOrdersCreate({ founders, firms, hours_guide, 
                                 id="wo_stage"
                                 invalid={!!errors.stage}
                                 value={String(data.stage)}
-                                onChange={(v) => setData('stage', Number(v))}
-                                options={[1, 2, 3].map((s) => ({ value: String(s), label: stageNames[s] }))}
+                                onChange={(v) => v && setData('stage', Number(v))}
+                                options={[1, 2, 3].filter((s) => s >= paidStage).map((s) => ({ value: String(s), label: stageNames[s] }))}
                             />
                         </PartnerField>
                         <PartnerField id="wo_days" label="Target turnaround (days)" error={errors.target_turnaround_days}>

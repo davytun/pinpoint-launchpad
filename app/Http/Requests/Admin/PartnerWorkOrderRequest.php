@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Models\Founder;
+use App\Models\PartnerWorkOrder;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -20,7 +23,14 @@ class PartnerWorkOrderRequest extends FormRequest
         return [
             'partner_firm_id' => ['required', 'string', Rule::exists('partner_firms', 'id')->where('status', 'active')],
             'founder_id' => ['required', 'string', Rule::exists('founders', 'id')->whereNotNull('submission_completed_at')],
-            'stage' => ['required', 'integer', 'between:1,3'],
+            'stage' => ['required', 'integer', 'between:1,3', function (string $attribute, mixed $value, Closure $fail) {
+                // A lower stage would leave out legal matters the founder paid to have reviewed.
+                $paid = PartnerWorkOrder::stageForTier(Founder::with('payment:id,tier')->find((string) $this->input('founder_id'))?->payment?->tier);
+
+                if ((int) $value < $paid) {
+                    $fail("This client paid for Stage {$paid}. Issue the Work Order at Stage {$paid} or higher.");
+                }
+            }],
             'scope' => ['required', 'string', 'min:30', 'max:2000'],
             'jurisdictions' => ['required', 'array', 'min:1', 'max:10'],
             'jurisdictions.*' => ['required', 'string', 'max:80'],

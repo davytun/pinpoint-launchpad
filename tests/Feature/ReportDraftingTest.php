@@ -48,8 +48,8 @@ test('each gate blocks drafting with a plain reason', function () {
 
     // An area the analyst has not rated.
     $unrated = rpReady();
-    app(AssessmentService::class)->saveCommercial(app(AssessmentService::class)->forFounder($unrated), ['agility_assessment' => null], []);
-    expect($service->blockers($unrated))->toBe(['The analyst has not rated: Agility.']);
+    app(AssessmentService::class)->saveCommercial(app(AssessmentService::class)->forFounder($unrated), ['pia_a1' => null], []);
+    expect($service->blockers($unrated))->toBe(['The analyst has not rated: Learning system and experiment cadence.']);
 
     // A hold.
     $held = rpReady();

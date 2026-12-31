@@ -2,12 +2,17 @@
 
 use App\Mail\FounderQuestionnaireSubmittedMail;
 use App\Models\AssessmentAnswer;
+use App\Models\AuditAssignment;
 use App\Models\Founder;
 use App\Models\PartnerWorkOrder;
+use App\Models\User;
 use App\Support\AssessmentQuestionnaire;
 use Illuminate\Support\Facades\Mail;
 
-beforeEach(fn () => Mail::fake());
+beforeEach(function () {
+    config(['auth.admin_two_factor_enabled' => false]);
+    Mail::fake();
+});
 
 function aqFounder(int $stage = 1): Founder
 {
@@ -83,4 +88,34 @@ test('answers are private to the founder, and signed-out visitors are sent to si
 
     $this->get(route('founder.questions.index'))->assertRedirect(route('founder.login'));
     $this->actingAs(aqFounder(), 'founder')->get(route('founder.questions.index'))->assertOk()->assertDontSee('Private words');
+});
+
+test('the reviewer notes cover every topic and never reach the founder', function () {
+    expect(array_keys(config('assessment_reviewer_notes')))->toBe(array_column(config('assessment_questionnaire.topics'), 'key'));
+
+    $this->actingAs(aqFounder(3), 'founder')->get(route('founder.questions.index'))->assertInertia(fn ($page) => $page
+        ->has('topics.0', 4)->has('topics.0.key')->has('topics.0.name')->has('topics.0.dimension')->has('topics.0.questions'))
+        ->assertDontSee('DEAL-STOPPER')->assertDontSee('Product changelog or sprint history');
+});
+
+test('the assigned analyst reads the answers, and only a superadmin can reopen them', function () {
+    $founder = aqFounder();
+    aqAnswerAll($founder);
+    $founder->forceFill(['questionnaire_submitted_at' => now()])->save();
+    $analyst = User::factory()->create(['role' => 'analyst']);
+    $show = route('admin.founders.assessment.show', $founder);
+
+    $this->actingAs($analyst)->get($show)->assertForbidden();
+    AuditAssignment::create(['analyst_id' => $analyst->id, 'founder_id' => $founder->id, 'assigned_by' => $analyst->id, 'assigned_at' => now()]);
+    $this->actingAs($analyst->fresh())->get($show)->assertInertia(fn ($page) => $page
+        ->has('matters', 13)->has('questionnaire.topics', 22)->where('questionnaire.answered', 87)->where('questionnaire.can_reopen', false)
+        ->where('questionnaire.topics.0.questions.0.answer', 'My answer')->has('questionnaire.topics.0.notes.verify')
+        ->whereNot('questionnaire.submitted_at', null));
+
+    $this->delete(route('admin.founders.questionnaire.destroy', $founder))->assertForbidden();
+    expect($founder->fresh()->questionnaire_submitted_at)->not->toBeNull();
+
+    $this->actingAs(User::factory()->create(['role' => 'superadmin']))->delete(route('admin.founders.questionnaire.destroy', $founder))->assertRedirect();
+    expect($founder->fresh()->questionnaire_submitted_at)->toBeNull()
+        ->and(AssessmentQuestionnaire::answers($founder))->toHaveCount(87);
 });

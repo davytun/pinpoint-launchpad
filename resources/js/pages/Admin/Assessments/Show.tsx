@@ -2,6 +2,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle, Plus, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
+import { TopicAnswers, type QuestionnaireTopic } from '@/components/admin/topic-answers';
 import { AdminBadge, AdminCard, AdminNotice, AdminSelect, AdminSurface, AdminButton as Button } from '@/components/admin/ui';
 import AdminLayout from '@/layouts/admin-layout';
 
@@ -64,6 +65,7 @@ interface PageProps {
     submission: { founder_submitted_at: string | null; completed_at: string | null; completed_by: string | null; can_change: boolean };
     assessment: Summary;
     matters: { key: string; name: string; dimension: string; area: boolean; rating: string | null }[];
+    questionnaire: { submitted_at: string | null; answered: number; total: number; can_reopen: boolean; topics: QuestionnaireTopic[] };
     extras: { label: string; rating: string }[];
     max_extras: number;
     ratings: Record<string, string>;
@@ -83,6 +85,7 @@ export default function AssessmentShow({
     submission,
     assessment,
     matters,
+    questionnaire,
     extras,
     max_extras,
     ratings,
@@ -94,6 +97,10 @@ export default function AssessmentShow({
         ratings: Object.fromEntries(matters.map((m) => [m.key, m.rating ?? ''])),
         extras: extras.map((e) => ({ label: e.label, rating: e.rating })),
     });
+
+    // Topics rated from the answers show them beside the rating; the rest are background for areas scored another way.
+    const answersFor = (key: string) => questionnaire.topics.find((t) => t.key === key);
+    const backgroundTopics = questionnaire.topics.filter((t) => !matters.some((m) => m.key === t.key));
 
     const [requesting, setRequesting] = useState<Row | null>(null);
     const overrideForm = useForm({ rating_id: '', to_rating: '', reason: '' });
@@ -190,6 +197,52 @@ export default function AssessmentShow({
                             </div>
                         )}
                     </div>
+                </AdminCard>
+                <AdminCard
+                    title="Assessment questions"
+                    badge={
+                        <AdminBadge tone={questionnaire.submitted_at ? 'green' : 'amber'}>
+                            {questionnaire.submitted_at ? 'Submitted' : 'Not submitted'}
+                        </AdminBadge>
+                    }
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-[13px] text-zinc-600">
+                            {questionnaire.submitted_at
+                                ? `The founder submitted their answers on ${new Date(questionnaire.submitted_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`
+                                : `The founder has answered ${questionnaire.answered} of ${questionnaire.total} questions and has not submitted them yet.`}
+                        </p>
+                        {questionnaire.submitted_at && questionnaire.can_reopen && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.delete(route('admin.founders.questionnaire.destroy', { founder: founder.id }), { preserveScroll: true })
+                                }
+                            >
+                                Reopen for founder
+                            </Button>
+                        )}
+                    </div>
+                    {backgroundTopics.length > 0 && (
+                        <div className="mt-4 border-t border-zinc-100 pt-4">
+                            <p className="text-xs text-zinc-500">
+                                These answers are for reference. Their areas are scored from the law firm findings and the documents.
+                            </p>
+                            {[...new Set(backgroundTopics.map((t) => t.dimension))].map((dimension) => (
+                                <div key={dimension} className="mt-3">
+                                    <p className="text-xs font-semibold text-zinc-500">{dimension}</p>
+                                    <div className="mt-1 space-y-2">
+                                        {backgroundTopics
+                                            .filter((t) => t.dimension === dimension)
+                                            .map((t) => (
+                                                <TopicAnswers key={t.key} topic={t} />
+                                            ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </AdminCard>
                 {assessment.on_hold && (
                     <section
@@ -463,7 +516,7 @@ export default function AssessmentShow({
                         { title: 'Commercial matters', note: null, items: matters.filter((m) => !m.area) },
                         {
                             title: assessment.stage >= 3 ? 'Areas rated from evidence' : "Areas rated from the founder's answers",
-                            note: 'Every area here needs a rating before a report can start. Self-Scan answers are not used.',
+                            note: 'Everything here needs a rating before a report can start. Self-Scan answers are not used.',
                             items: matters.filter((m) => m.area),
                         },
                     ]
@@ -477,7 +530,7 @@ export default function AssessmentShow({
                                         <div key={m.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                                             <div>
                                                 <p className="text-[13px] font-semibold text-zinc-900">{m.name}</p>
-                                                {!m.area && <p className="text-xs text-zinc-500">Feeds {m.dimension}</p>}
+                                                {m.name !== m.dimension && <p className="text-xs text-zinc-500">Feeds {m.dimension}</p>}
                                             </div>
                                             <AdminSelect
                                                 compact
@@ -490,6 +543,7 @@ export default function AssessmentShow({
                                                     ...Object.entries(ratings).map(([value, label]) => ({ value, label })),
                                                 ]}
                                             />
+                                            {answersFor(m.key) && <TopicAnswers topic={answersFor(m.key)!} label="Read the answers" />}
                                         </div>
                                     ))}
                                 </div>

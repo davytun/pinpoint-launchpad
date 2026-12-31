@@ -35,7 +35,9 @@ Use two browser profiles: **A** = `admin@app.pinpointlaunchpad.com`, **B** = `ad
 - [ ] Commercial ratings and up to 2 extra metrics saved
 - [ ] Override: A proposes, B approves (A cannot approve own)
 - [ ] Red flag: hold starts; A and B record the same decision to clear
-- [ ] Analyst rates Agility and Network (also Alignment and Operations at Stage 1); a report cannot start until they are rated
+- [ ] Founder answers the questions at `/founder/questions` (87 at Stage 1, 145 at Stages 2 and 3), leaves, comes back, submits; answers lock
+- [ ] Superadmin reopens the questions and the founder can edit again
+- [ ] Analyst reads the answers and rates each Agility and Network topic (also Alignment and Operations at Stage 1); a report cannot start until they are rated
 
 ## Report
 - [ ] Draft blocked until findings, hold and weights are in place

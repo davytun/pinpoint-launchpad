@@ -272,6 +272,7 @@ Route::prefix('admin')->name('admin.')->middleware(['admin.2fa.configured', 'adm
             Route::get('/founders/{founder}/assessment', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'show'])->name('founders.assessment.show');
             Route::post('/founders/{founder}/submission', [App\Http\Controllers\Admin\FounderSubmissionController::class, 'store'])->middleware('require.role:superadmin')->name('founders.submission.store');
             Route::delete('/founders/{founder}/submission', [App\Http\Controllers\Admin\FounderSubmissionController::class, 'destroy'])->middleware('require.role:superadmin')->name('founders.submission.destroy');
+            Route::delete('/founders/{founder}/questionnaire', [App\Http\Controllers\Admin\FounderQuestionnaireController::class, 'destroy'])->middleware('require.role:superadmin')->name('founders.questionnaire.destroy');
             Route::put('/founders/{founder}/assessment/commercial', [App\Http\Controllers\Admin\AssessmentRatingController::class, 'update'])->name('founders.assessment.commercial');
             Route::post('/founders/{founder}/assessment/overrides', [App\Http\Controllers\Admin\AssessmentOverrideController::class, 'store'])->name('founders.assessment.overrides.store');
             Route::get('/reports', [App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');

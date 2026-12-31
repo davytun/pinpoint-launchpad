@@ -29,7 +29,7 @@ return [
         ['min' => 0, 'key' => 'early_stage', 'label' => 'Early stage', 'meaning' => 'Most of the basics still need to be put in place.'],
     ],
 
-    // Matters rated by the analyst. `stage` is the first stage that includes it, `last_stage` the last (none = all later ones).
+    // Matters rated by the analyst. `stage` is the first stage that includes it.
     // Read them through App\Support\AnalystMatters.
     'commercial_matters' => [
         ['key' => 'revenue_tie_out', 'name' => 'Revenue tie-out', 'stage' => 2, 'dimension' => 'Alignment'],
@@ -38,11 +38,15 @@ return [
         ['key' => 'active_customers', 'name' => 'Active customers', 'stage' => 2, 'dimension' => 'Potential'],
         ['key' => 'key_supplier_contracts', 'name' => 'Key supplier contracts', 'stage' => 2, 'dimension' => 'Operations'],
         ['key' => 'data_room_completeness', 'name' => 'Data-room completeness', 'stage' => 3, 'dimension' => 'Operations'],
-        // Areas with no document-based matter: the analyst rates them from the founder's questionnaire (Stage 3: from evidence).
-        ['key' => 'agility_assessment', 'name' => 'Agility', 'stage' => 1, 'dimension' => 'Agility', 'area' => true],
-        ['key' => 'network_assessment', 'name' => 'Network', 'stage' => 1, 'dimension' => 'Network', 'area' => true],
-        ['key' => 'alignment_assessment', 'name' => 'Alignment', 'stage' => 1, 'last_stage' => 1, 'dimension' => 'Alignment', 'area' => true],
-        ['key' => 'operations_assessment', 'name' => 'Operations', 'stage' => 1, 'last_stage' => 1, 'dimension' => 'Operations', 'area' => true],
+        // Areas with no document-based matter: one rating each at Stage 3, from evidence. Below Stage 3 see rated_from_answers.
+        ['key' => 'agility_assessment', 'name' => 'Agility', 'stage' => 3, 'dimension' => 'Agility', 'area' => true],
+        ['key' => 'network_assessment', 'name' => 'Network', 'stage' => 3, 'dimension' => 'Network', 'area' => true],
+    ],
+
+    // Stage => areas nothing else covers. The analyst rates each of their questionnaire topics from the founder's answers.
+    'rated_from_answers' => [
+        1 => ['Agility', 'Alignment', 'Operations', 'Network'],
+        2 => ['Agility', 'Network'],
     ],
 
     // The analyst may add up to this many extra headline metrics; they feed this dimension by default.

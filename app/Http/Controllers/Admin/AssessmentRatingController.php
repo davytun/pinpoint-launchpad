@@ -8,6 +8,7 @@ use App\Models\Assessment;
 use App\Models\Founder;
 use App\Services\AssessmentService;
 use App\Support\AnalystMatters;
+use App\Support\AssessmentQuestionnaire;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -48,6 +49,7 @@ class AssessmentRatingController extends Controller
             'matters' => collect(AnalystMatters::forStage($assessment->stage))
                 ->map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'dimension' => $m['dimension'], 'area' => AnalystMatters::isArea($m), 'rating' => $commercial[$m['key']]->rating ?? null])
                 ->values(),
+            'questionnaire' => $this->questionnaire($request, $founder, $assessment),
             'extras' => $commercial->filter(fn ($r) => str_starts_with($r->matter_key, 'extra_'))
                 ->map(fn ($r) => ['label' => $r->label, 'rating' => $r->rating])->values(),
             'max_extras' => config('assessment_scoring.max_extra_metrics'),
@@ -78,6 +80,31 @@ class AssessmentRatingController extends Controller
         PartnerFirmController::audit($request, 'admin.assessment.commercial_saved', $assessment, ['founder_id' => $founder->id]);
 
         return back()->with('success', 'Ratings saved.');
+    }
+
+    /**
+     * The founder's answers per topic with the client's reviewer notes. Staff only: the notes never go to a founder.
+     *
+     * @return array<string, mixed>
+     */
+    private function questionnaire(Request $request, Founder $founder, Assessment $assessment): array
+    {
+        $answers = AssessmentQuestionnaire::answers($founder);
+        $keys = AssessmentQuestionnaire::questionKeys($assessment->stage);
+
+        return [
+            'submitted_at' => AssessmentQuestionnaire::isSubmitted($founder) ? $founder->questionnaire_submitted_at->toIso8601String() : null,
+            'answered' => count(array_intersect($keys, array_keys($answers))),
+            'total' => count($keys),
+            'can_reopen' => $request->user()->role === 'superadmin',
+            'topics' => array_map(fn (array $t) => [
+                'key' => $t['key'],
+                'name' => $t['name'],
+                'dimension' => $t['dimension'],
+                'questions' => array_map(fn (array $q) => ['text' => $q['text'], 'answer' => $answers[$q['key']] ?? null], $t['questions']),
+                'notes' => config('assessment_reviewer_notes')[$t['key']],
+            ], AssessmentQuestionnaire::forStage($assessment->stage)),
+        ];
     }
 
     /** A restricted red-flag hold hides scores and flag detail from everyone except superadmins. */

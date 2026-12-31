@@ -106,19 +106,19 @@ test('Self-Scan answers never reach the assessment', function () {
 });
 
 test('the analyst rates the areas each stage needs, and other stages areas are ignored', function () {
-    $areas = fn (int $stage) => collect(AnalystMatters::forStage($stage))->filter(AnalystMatters::isArea(...))->pluck('dimension')->all();
+    $areas = fn (int $stage) => collect(AnalystMatters::forStage($stage))->filter(AnalystMatters::isArea(...))->countBy('dimension')->all();
 
-    expect($areas(1))->toBe(['Agility', 'Network', 'Alignment', 'Operations'])
-        ->and($areas(2))->toBe(['Agility', 'Network'])
-        ->and($areas(3))->toBe(['Agility', 'Network']);
+    expect($areas(1))->toBe(['Agility' => 3, 'Alignment' => 3, 'Operations' => 3, 'Network' => 4])
+        ->and($areas(2))->toBe(['Agility' => 4, 'Network' => 6])
+        ->and($areas(3))->toBe(['Agility' => 1, 'Network' => 1]);
 
     $founder = arFounder();
     arOrder($founder, 2);
     $service = app(AssessmentService::class);
-    $assessment = $service->saveCommercial($service->forFounder($founder), ['agility_assessment' => 'minor_gap', 'operations_assessment' => 'verified'], []);
+    $assessment = $service->saveCommercial($service->forFounder($founder), ['pia_a1' => 'minor_gap', 'pia_a2' => 'verified', 'pia_o1' => 'verified', 'pia_p1' => 'verified'], []);
 
-    expect($assessment->dimension_scores['Agility']['score'])->toBe(65)
-        ->and($assessment->dimension_scores)->not->toHaveKey('Operations');
+    expect($assessment->dimension_scores['Agility']['score'])->toBe(83) // (65 + 100) / 2 = 82.5: one rating per topic, averaged
+        ->and($assessment->dimension_scores)->not->toHaveKey('Operations')->not->toHaveKey('Potential');
 });
 
 test('the migration drops old Self-Scan ratings and recalculates, but leaves an issued report alone', function () {
@@ -190,7 +190,7 @@ test('only analysts and superadmins can use the assessment page, and a final ass
 
     $admin = User::factory()->create(['role' => 'superadmin']);
     $this->actingAs($admin)->get(route('admin.founders.assessment.show', $founder))
-        ->assertInertia(fn ($page) => $page->where('editable', true)->has('matters', 7)->where('assessment.weights_missing', true));
+        ->assertInertia(fn ($page) => $page->where('editable', true)->has('matters', 15)->where('assessment.weights_missing', true));
 
     Assessment::first()->update(['status' => 'final']);
     // A final assessment leaves the draft lookup empty, so a new draft version opens instead of editing the final one.

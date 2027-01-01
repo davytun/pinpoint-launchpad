@@ -16,7 +16,7 @@
           <a href="{{ $verificationUrl }}" style="color: #2563EB; word-break: break-all; font-weight: 600;">{{ $verificationUrl }}</a>
         </p>
         <p style="margin: 0; font-size: 12px; color: #15803D; font-style: italic;">
-          Valid for 90 days. Next scheduled review: {{ now()->addDays(90)->format('d M Y') }}.
+          Valid for {{ \App\Models\FounderProfile::VALIDITY_MONTHS }} months. Next scheduled review: {{ $profile->expires_at->format('d M Y') }}.
         </p>
       </td>
     </tr>

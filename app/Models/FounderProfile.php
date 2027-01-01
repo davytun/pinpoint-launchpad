@@ -13,6 +13,9 @@ class FounderProfile extends Model
 {
     use HasUlids;
 
+    /** The Profile Validity Period in the Founder Services Agreement: 12 months from the issue date. */
+    public const VALIDITY_MONTHS = 12;
+
     protected $fillable = [
         'founder_id',
         'payment_id',

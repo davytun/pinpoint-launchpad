@@ -37,7 +37,7 @@ class VerificationController extends Controller
             ],
             'tier' => 'institutional',
             'verified_at' => '01 Feb 2026',
-            'expires_at' => '02 May 2026',
+            'expires_at' => '01 Feb 2027',
             'days_until_expiry' => 4,
             'is_sample' => true,
             'access_request_count' => 0,

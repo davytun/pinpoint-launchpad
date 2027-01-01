@@ -48,7 +48,7 @@ class PaymentObserver
                 'is_public' => true,
                 'batch' => 'Spring 2026',
                 'verified_at' => now(),
-                'expires_at' => now()->addDays(90),
+                'expires_at' => now()->addMonthsNoOverflow(FounderProfile::VALIDITY_MONTHS),
             ]
         );
 

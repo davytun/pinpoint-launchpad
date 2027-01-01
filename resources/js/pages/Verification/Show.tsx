@@ -251,7 +251,7 @@ export default function VerificationShow({
                             <span aria-hidden>→</span>
                         </a>
                         <p className="mt-10 text-[12px] text-[#8b95a8]">
-                            Valid 90 days
+                            Valid 12 months
                             {expires_at ? ` · Next audit ${expires_at}` : ''}
                             {is_sample ? ' · Not a live listing' : ''}
                         </p>

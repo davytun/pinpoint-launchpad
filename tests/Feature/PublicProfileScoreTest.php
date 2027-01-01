@@ -84,3 +84,34 @@ test('the migration removes Self-Scan scores and keeps report and typed ones', f
         ->and($fromReport->fresh()->overall_score)->toBe(72)
         ->and($typed->fresh()->overall_score)->toBe(55);
 });
+
+test('a verified profile lasts the 12 months the agreement promises, and the email says so', function () {
+    $this->travelTo('2027-01-02 10:00:00');
+    $founder = ppFounder();
+    $founder->payment->forceFill(['audit_status' => 'complete'])->save();
+    $profile = $founder->profile()->first();
+
+    expect($profile->expires_at->toDateString())->toBe('2028-01-02');
+    expect((new VerificationPageLiveMail($founder, $profile))->render())->toContain('Valid for 12 months')->toContain('02 Jan 2028')->not->toContain('90 days');
+
+    $this->travelTo('2027-12-31 10:00:00');
+    expect($profile->fresh()->isLive())->toBeTrue();
+    $this->travelTo('2028-01-03 10:00:00');
+    expect($profile->fresh()->isLive())->toBeFalse();
+});
+
+test('the migration gives live profiles 12 months and leaves expired and open-ended ones alone', function () {
+    $this->travelTo('2027-01-02 10:00:00');
+    $profile = fn (?string $verified, ?string $expires) => FounderProfile::create(['founder_id' => ppFounder()->id, 'slug' => 's'.uniqid(), 'verified_at' => $verified, 'expires_at' => $expires]);
+    $live = $profile('2026-12-01 09:00:00', '2027-03-01 09:00:00');
+    $expired = $profile('2026-06-01 09:00:00', '2026-08-30 09:00:00');
+    $openEnded = $profile('2026-12-01 09:00:00', null);
+
+    $migration = require glob(database_path('migrations/*extend_verified_profiles_to_twelve_months.php'))[0];
+    $migration->up();
+    $migration->up();
+
+    expect($live->fresh()->expires_at->toDateString())->toBe('2027-12-01')
+        ->and($expired->fresh()->expires_at->toDateString())->toBe('2026-08-30')
+        ->and($openEnded->fresh()->expires_at)->toBeNull();
+});
